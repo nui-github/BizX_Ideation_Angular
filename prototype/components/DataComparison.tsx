@@ -12,7 +12,7 @@ import {
   FileBarChart2, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, GripVertical, MoreVertical, Redo2, Merge, ClipboardList, Hourglass, PlayCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Tabs, Tag, Badge, Empty, Button, message, DatePicker, Select, Radio, Drawer, AutoComplete } from 'antd';
+import { Tabs, Tag, Badge, Empty, Button, message, DatePicker, Select, Radio, Drawer, AutoComplete, Popconfirm } from 'antd';
 import thTH from 'antd/locale/th_TH';
 import dayjs from 'dayjs';
 import 'dayjs/locale/th';
@@ -2344,7 +2344,19 @@ const mockWorkflows: Workflow[] = [
   const [showBugListDrawer, setShowBugListDrawer] = useState(false);
   // report opened from the list — highlighted inside the cell's drawer
   const [bugHighlightId, setBugHighlightId] = useState<string | null>(null);
-  const [bugReports, setBugReports] = useState<(CellBugContext & { id: string; jobId: string; flow: string; text: string; at: string })[]>([]);
+  interface CellBugReport extends CellBugContext { id: string; jobId: string; flow: string; text: string; expected: string; at: string; updatedAt?: string }
+  const [bugReports, setBugReports] = useState<CellBugReport[]>([]);
+  const [bugExpected, setBugExpected] = useState('');
+  const [bugEditId, setBugEditId] = useState<string | null>(null);
+  // Every add / edit / delete of a bug report is written to the job's history log (ocrLogs).
+  const logBugReport = (action: 'BUG_ADD' | 'BUG_EDIT' | 'BUG_DELETE', jobId: string, docName: string, details: string) => {
+    setOcrLogs(prev => [{
+      id: `log-bug-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      jobId, docName, timestamp: new Date().toISOString(), action, details, version: 1, user: CURRENT_USER_NAME
+    }, ...prev]);
+  };
+  const bugDetails = (field: string, text: string, expected: string) =>
+    `${language === 'TH' ? 'ฟิลด์' : 'Field'} "${field}": ${text}${expected ? ` (${language === 'TH' ? 'ค่าที่ควรเป็น' : 'expected'}: ${expected})` : ''}`;
   const [skipRulesByJob, setSkipRulesByJob] = useState<Record<string, SkipCompareRule[]>>({});
   const [skipDraft, setSkipDraft] = useState<SkipCompareRule | null>(null);
   // "Merge field values" rules, per job — a list like the skip rules, one rule per document.
@@ -6262,6 +6274,8 @@ const mockWorkflows: Workflow[] = [
         onClick={(e) => {
           e.stopPropagation();
           setBugReportText('');
+          setBugExpected('');
+          setBugEditId(null);
           setBugHighlightId(null);
           setBugReportCell({
             cellKey,
@@ -11127,6 +11141,8 @@ const mockWorkflows: Workflow[] = [
                           onClick={() => {
                             setBugHighlightId(r.id);
                             setBugReportText('');
+                            setBugExpected('');
+                            setBugEditId(null);
                             setBugReportCell({ cellKey: r.cellKey, fieldName: r.fieldName, part: r.part, group: r.group, docName: r.docName, value: r.value, compareValue: r.compareValue, status: r.status, rule: r.rule });
                             setShowBugListDrawer(false);
                           }}
@@ -11142,6 +11158,7 @@ const mockWorkflows: Workflow[] = [
                             {r.group && <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold font-mono">{r.group}</span>}
                           </div>
                           <p className="text-[12px] font-medium text-slate-600 mt-1.5 line-clamp-2 break-words">{r.text}</p>
+                          {r.expected && <div className="mt-1 text-[11px] font-bold text-emerald-700 break-words">{language === 'TH' ? 'ควรเป็น: ' : 'Expected: '}<span className="font-mono">{r.expected}</span></div>}
                         </button>
                       </li>
                     ))}
@@ -11154,16 +11171,18 @@ const mockWorkflows: Workflow[] = [
       )}
 
       {/* Report a bug on one field cell */}
-      {bugReportCell && selectedJob && (
+      {bugReportCell && selectedJob && (() => {
+        const closeCellDrawer = () => { setBugReportCell(null); setBugReportText(''); setBugExpected(''); setBugEditId(null); setBugHighlightId(null); };
+        return (
         <Drawer
           open
-          onClose={() => { setBugReportCell(null); setBugReportText(''); setBugHighlightId(null); }}
+          onClose={closeCellDrawer}
           size={440}
           zIndex={700}
           closeIcon={false}
           extra={
             <button
-              onClick={() => { setBugReportCell(null); setBugReportText(''); }}
+              onClick={closeCellDrawer}
               className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg border-none bg-transparent cursor-pointer transition-colors"
             >
               <X size={20} />
@@ -11197,15 +11216,34 @@ const mockWorkflows: Workflow[] = [
               ...(c.status ? [{ label: language === 'TH' ? 'ผลเปรียบเทียบ' : 'Result', value: statusLabel[c.status] || c.status }] : []),
               ...(c.rule ? [{ label: language === 'TH' ? 'กฎที่ใช้' : 'Rule', value: c.rule }] : [])
             ];
+            const cellReportsAsc = bugReports.filter(r => r.cellKey === c.cellKey);
+            const cellReports = cellReportsAsc.slice().reverse();
+            const editing = bugEditId ? bugReports.find(r => r.id === bugEditId) : undefined;
+            const resetForm = () => { setBugReportText(''); setBugExpected(''); setBugEditId(null); };
             const submit = () => {
               const text = bugReportText.trim();
+              const expected = bugExpected.trim();
               if (!text) return;
-              setBugReports(prev => [...prev, { ...c, id: `bug-${Date.now()}`, jobId: selectedJob.id, flow: selectedJob.workflowName || '', text, at: new Date().toISOString() }]);
-              message.success(language === 'TH' ? 'ส่งรายงานปัญหาแล้ว ขอบคุณที่แจ้ง' : 'Bug report sent. Thanks for reporting.');
+              if (editing) {
+                const before = `${editing.text}${editing.expected ? ` (${language === 'TH' ? 'ควรเป็น' : 'expected'}: ${editing.expected})` : ''}`;
+                setBugReports(prev => prev.map(r => r.id === editing.id ? { ...r, text, expected, updatedAt: new Date().toISOString() } : r));
+                logBugReport('BUG_EDIT', selectedJob.id, c.docName, `${bugDetails(c.fieldName, text, expected)} ← ${language === 'TH' ? 'เดิม' : 'was'}: ${before}`);
+                message.success(language === 'TH' ? 'บันทึกการแก้ไขรายงานแล้ว' : 'Report updated.');
+              } else {
+                setBugReports(prev => [...prev, { ...c, id: `bug-${Date.now()}`, jobId: selectedJob.id, flow: selectedJob.workflowName || '', text, expected, at: new Date().toISOString() }]);
+                logBugReport('BUG_ADD', selectedJob.id, c.docName, bugDetails(c.fieldName, text, expected));
+                message.success(language === 'TH' ? 'ส่งรายงานปัญหาแล้ว ขอบคุณที่แจ้ง' : 'Bug report sent. Thanks for reporting.');
+              }
               // keep the drawer open so another report can be added to the same cell
-              setBugReportText('');
+              resetForm();
             };
-            const cellReports = bugReports.filter(r => r.cellKey === c.cellKey).slice().reverse();
+            const remove = (r: CellBugReport) => {
+              setBugReports(prev => prev.filter(x => x.id !== r.id));
+              logBugReport('BUG_DELETE', selectedJob.id, r.docName, bugDetails(r.fieldName, r.text, r.expected));
+              if (bugEditId === r.id) resetForm();
+              message.success(language === 'TH' ? 'ลบรายงานแล้ว' : 'Report deleted.');
+            };
+            const fmt = (iso: string) => new Date(iso).toLocaleString(language === 'TH' ? 'th-TH' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
             return (
               <div className="flex flex-col gap-5 font-sans">
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
@@ -11229,44 +11267,100 @@ const mockWorkflows: Workflow[] = [
                       <span className="min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">{cellReports.length}</span>
                     </div>
                     <ul className="flex flex-col gap-2">
-                      {cellReports.map((r, idx) => (
-                        <li key={r.id} className={`rounded-xl border px-3 py-2.5 ${r.id === bugHighlightId ? 'border-rose-400 bg-rose-50 ring-2 ring-rose-200' : 'border-rose-100 bg-rose-50/40'}`}>
+                      {cellReports.map((r, idx) => {
+                        const no = cellReports.length - idx;
+                        return (
+                        <li key={r.id} className={`rounded-xl border px-3 py-2.5 ${r.id === bugEditId ? 'border-blue-400 bg-blue-50/40 ring-2 ring-blue-100' : r.id === bugHighlightId ? 'border-rose-400 bg-rose-50 ring-2 ring-rose-200' : 'border-rose-100 bg-rose-50/40'}`}>
                           <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
-                            <span>{language === 'TH' ? `รายงานที่ ${cellReports.length - idx}` : `Report ${cellReports.length - idx}`}</span>
-                            <span className="font-mono">{new Date(r.at).toLocaleString(language === 'TH' ? 'th-TH' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                            <span>
+                              {language === 'TH' ? `รายงานที่ ${no}` : `Report ${no}`}
+                              {r.updatedAt && <span className="ml-1.5 font-medium">{language === 'TH' ? '(แก้ไขแล้ว)' : '(edited)'}</span>}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <span className="font-mono mr-1">{fmt(r.updatedAt || r.at)}</span>
+                              <Tooltip content={language === 'TH' ? 'แก้ไขรายงาน' : 'Edit report'}>
+                                <button type="button" aria-label={language === 'TH' ? 'แก้ไขรายงาน' : 'Edit report'} onClick={() => { setBugEditId(r.id); setBugReportText(r.text); setBugExpected(r.expected); setBugHighlightId(null); }} className="p-1 rounded text-slate-400 hover:text-[#1f5df9] hover:bg-blue-50 transition-colors cursor-pointer border-none bg-transparent">
+                                  <Edit3 size={12} />
+                                </button>
+                              </Tooltip>
+                              <Popconfirm
+                                title={language === 'TH' ? 'ลบรายงานนี้?' : 'Delete this report?'}
+                                okText={language === 'TH' ? 'ลบ' : 'Delete'}
+                                cancelText={language === 'TH' ? 'ยกเลิก' : 'Cancel'}
+                                okButtonProps={{ danger: true }}
+                                onConfirm={() => remove(r)}
+                              >
+                                <button type="button" aria-label={language === 'TH' ? 'ลบรายงาน' : 'Delete report'} className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer border-none bg-transparent">
+                                  <Trash2 size={12} />
+                                </button>
+                              </Popconfirm>
+                            </span>
                           </div>
                           <p className="text-[12px] font-medium text-slate-700 mt-1 whitespace-pre-wrap break-words">{r.text}</p>
+                          {r.expected && (
+                            <div className="mt-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded px-2 py-1 w-fit max-w-full break-words">
+                              {language === 'TH' ? 'ค่าที่ควรเป็น: ' : 'Expected: '}<span className="font-mono">{r.expected}</span>
+                            </div>
+                          )}
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest" htmlFor="cell-bug-text">
-                    {cellReports.length > 0
-                      ? (language === 'TH' ? 'เพิ่มรายงานใหม่' : 'Add another report')
-                      : (language === 'TH' ? 'รายละเอียดปัญหา' : 'What is wrong?')} <span className="text-rose-500">*</span>
-                  </label>
-                  <textarea
-                    id="cell-bug-text"
-                    value={bugReportText}
-                    onChange={(e) => setBugReportText(e.target.value)}
-                    rows={6}
-                    placeholder={language === 'TH' ? 'เช่น ค่าที่ OCR อ่านผิดจากไฟล์จริง หรือผลเปรียบเทียบไม่ตรงกับที่คาดไว้ บอกด้วยว่าควรเป็นอะไร' : 'e.g. the OCR value differs from the file, or the result is not what you expected. Say what it should be.'}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] font-medium text-slate-700 outline-none focus:border-[#1f5df9] focus:ring-4 focus:ring-blue-500/10 resize-y"
-                  />
-                </div>
-
-                <div className="flex gap-3 justify-end">
-                  <Button onClick={() => { setBugReportCell(null); setBugReportText(''); }}>{cellReports.length > 0 ? (language === 'TH' ? 'ปิด' : 'Close') : (language === 'TH' ? 'ยกเลิก' : 'Cancel')}</Button>
-                  <Button type="primary" disabled={!bugReportText.trim()} onClick={submit}>{language === 'TH' ? 'ส่งรายงาน' : 'Send report'}</Button>
+                <div className={`flex flex-col gap-4 ${editing ? 'rounded-xl border border-blue-200 bg-blue-50/30 p-3' : ''}`}>
+                  {editing && (
+                    <div className="text-[11px] font-black text-[#1f5df9] flex items-center gap-1.5">
+                      <Edit3 size={12} />
+                      {language === 'TH' ? `กำลังแก้ไขรายงานที่ ${cellReportsAsc.findIndex(r => r.id === editing.id) + 1}` : `Editing report ${cellReportsAsc.findIndex(r => r.id === editing.id) + 1}`}
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest" htmlFor="cell-bug-text">
+                      {editing
+                        ? (language === 'TH' ? 'รายละเอียดปัญหา' : 'What is wrong?')
+                        : cellReports.length > 0
+                          ? (language === 'TH' ? 'เพิ่มรายงานใหม่' : 'Add another report')
+                          : (language === 'TH' ? 'รายละเอียดปัญหา' : 'What is wrong?')} <span className="text-rose-500">*</span>
+                    </label>
+                    <textarea
+                      id="cell-bug-text"
+                      value={bugReportText}
+                      onChange={(e) => setBugReportText(e.target.value)}
+                      rows={5}
+                      placeholder={language === 'TH' ? 'เช่น ค่าที่ OCR อ่านผิดจากไฟล์จริง หรือผลเปรียบเทียบไม่ตรงกับที่คาดไว้' : 'e.g. the OCR value differs from the file, or the result is not what you expected.'}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] font-medium text-slate-700 outline-none focus:border-[#1f5df9] focus:ring-4 focus:ring-blue-500/10 resize-y bg-white"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest" htmlFor="cell-bug-expected">
+                      {language === 'TH' ? 'ค่าที่ควรจะเป็น (Expected value)' : 'Expected value'}
+                    </label>
+                    <input
+                      id="cell-bug-expected"
+                      type="text"
+                      value={bugExpected}
+                      onChange={(e) => setBugExpected(e.target.value)}
+                      placeholder={language === 'TH' ? 'ค่าที่ถูกต้องของฟิลด์นี้ ถ้ารู้' : 'The correct value for this field, if you know it'}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] font-mono font-medium text-slate-700 outline-none focus:border-[#1f5df9] focus:ring-4 focus:ring-blue-500/10 bg-white"
+                    />
+                  </div>
+                  <div className="flex gap-3 justify-end">
+                    {editing
+                      ? <Button onClick={resetForm}>{language === 'TH' ? 'ยกเลิกการแก้ไข' : 'Cancel edit'}</Button>
+                      : <Button onClick={closeCellDrawer}>{cellReports.length > 0 ? (language === 'TH' ? 'ปิด' : 'Close') : (language === 'TH' ? 'ยกเลิก' : 'Cancel')}</Button>}
+                    <Button type="primary" disabled={!bugReportText.trim()} onClick={submit}>
+                      {editing ? (language === 'TH' ? 'บันทึกการแก้ไข' : 'Save changes') : (language === 'TH' ? 'ส่งรายงาน' : 'Send report')}
+                    </Button>
+                  </div>
                 </div>
               </div>
             );
           })()}
         </Drawer>
-      )}
+        );
+      })()}
 
       {/* Reject Data confirmation modal */}
        {showRejectFileModal && rejectFileTargetDocName && (
@@ -13335,6 +13429,9 @@ const mockWorkflows: Workflow[] = [
                                     : log.action === 'CONFIRM_DATA' ? <CheckCircle2 size={14} className="text-rose-500 shrink-0" />
                                     : log.action === 'UNCONFIRM_DATA' ? <XCircle size={14} className="text-slate-400 shrink-0" />
                                     : (log.action === 'REJECT_FLOW' || log.action === 'REJECTED') ? <Undo2 size={14} className="text-rose-500 shrink-0" />
+                                    : log.action === 'BUG_ADD' ? <Bug size={14} className="text-rose-500 shrink-0" />
+                                    : log.action === 'BUG_EDIT' ? <Bug size={14} className="text-blue-500 shrink-0" />
+                                    : log.action === 'BUG_DELETE' ? <Bug size={14} className="text-slate-400 shrink-0" />
                                     : <UploadCloud size={14} className="text-emerald-500 shrink-0" />}
                                   <span className="text-xs font-bold text-slate-700 truncate">
                                     {log.action === 'EDIT_DATA' ? (language === 'TH' ? 'แก้ไขข้อมูล OCR' : 'Edited OCR Data')
@@ -13344,6 +13441,9 @@ const mockWorkflows: Workflow[] = [
                                       : log.action === 'UNCONFIRM_DATA' ? (language === 'TH' ? 'กดยกเลิกการยืนยัน' : 'Unconfirmed Value')
                                       : log.action === 'REJECT_FLOW' ? (language === 'TH' ? 'ตีกลับไปขั้นตอนก่อนหน้า' : 'Rejected to Previous Job')
                                       : log.action === 'REJECTED' ? (language === 'TH' ? 'ถูกตีกลับ' : 'Rejected Back')
+                                      : log.action === 'BUG_ADD' ? (language === 'TH' ? 'แจ้งปัญหาฟิลด์' : 'Reported Field Bug')
+                                      : log.action === 'BUG_EDIT' ? (language === 'TH' ? 'แก้ไขรายงานปัญหา' : 'Edited Bug Report')
+                                      : log.action === 'BUG_DELETE' ? (language === 'TH' ? 'ลบรายงานปัญหา' : 'Deleted Bug Report')
                                       : (language === 'TH' ? 'อัปโหลดเวอร์ชันใหม่' : 'Uploaded New Version')}
                                   </span>
                                 </div>

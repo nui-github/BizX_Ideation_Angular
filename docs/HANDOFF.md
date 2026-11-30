@@ -115,7 +115,10 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   with reports keeps the icon visible with a count badge. A toolbar bug button (count badge) opens a list
   of all reports on the open job; clicking one opens its cell's drawer with that report highlighted. A
   cell is keyed by job + dataset + doc + section + item + field (`bugCellKeyOf`). Prototype only: reports
-  live in component state (`bugReports`), nothing is sent or persisted.
+  live in component state (`bugReports`), nothing is sent or persisted. A report has a description and an
+  optional expected value; each report can be edited or deleted (delete asks for confirmation), and every
+  add / edit / delete is written to the job's history log (`ocrLogs`, actions `BUG_ADD` / `BUG_EDIT` /
+  `BUG_DELETE`, via `logBugReport`) — an edit logs the previous text after the new one.
 - **Field matching rules drawer** — one toolbar button / one drawer with two rule kinds, both
   multi-rule per job and kept in client-side state keyed by job id (not persisted):
   *add up numbers* (`MergeFieldRule`: fold a document's leftover rows into the main document's items
