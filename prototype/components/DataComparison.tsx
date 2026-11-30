@@ -2363,6 +2363,8 @@ const mockWorkflows: Workflow[] = [
   const [bugReports, setBugReports] = useState<CellBugReport[]>(() => readStoredList<CellBugReport>(BUG_REPORTS_STORAGE_KEY));
   useEffect(() => { writeStoredList(BUG_REPORTS_STORAGE_KEY, bugReports); }, [bugReports]);
   const [bugExpected, setBugExpected] = useState('');
+  // the "about this cell" panel of the bug drawer can be folded away to leave room for the reports
+  const [bugInfoOpen, setBugInfoOpen] = useState(true);
   const [bugEditId, setBugEditId] = useState<string | null>(null);
   // Every add / edit / delete of a bug report is written to the job's history log (ocrLogs).
   const logBugReport = (action: 'BUG_ADD' | 'BUG_EDIT' | 'BUG_DELETE', jobId: string, docName: string, details: string) => {
@@ -11265,17 +11267,30 @@ const mockWorkflows: Workflow[] = [
             return (
               <div className="flex flex-col gap-5 font-sans">
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                    {language === 'TH' ? 'ข้อมูลของเซลล์นี้ (แนบไปกับรายงานให้อัตโนมัติ)' : 'About this cell (attached automatically)'}
-                  </div>
-                  <dl className="divide-y divide-slate-100">
-                    {rows.map(r => (
-                      <div key={r.label} className="px-4 py-2.5 grid grid-cols-[130px_1fr] gap-3 items-start">
-                        <dt className="text-[11px] font-bold text-slate-400">{r.label}</dt>
-                        <dd className={`text-[12px] font-bold text-[#010136] break-words ${r.mono ? 'font-mono' : ''}`}>{r.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => setBugInfoOpen(v => !v)}
+                    aria-expanded={bugInfoOpen}
+                    className="w-full px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors flex items-center gap-2 text-left cursor-pointer border-none"
+                  >
+                    <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform ${bugInfoOpen ? '' : '-rotate-90'}`} />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest shrink-0">
+                      {language === 'TH' ? 'ข้อมูลของเซลล์นี้' : 'About this cell'}
+                    </span>
+                    {bugInfoOpen
+                      ? <span className="text-[10px] font-bold text-slate-400 normal-case tracking-normal truncate">{language === 'TH' ? '(แนบไปกับรายงานให้อัตโนมัติ)' : '(attached automatically)'}</span>
+                      : <span className="text-[11px] font-bold text-slate-600 normal-case tracking-normal truncate">{c.fieldName} · {c.docName}{c.group ? ` · ${c.group}` : ''}</span>}
+                  </button>
+                  {bugInfoOpen && (
+                    <dl className="divide-y divide-slate-100 border-t border-slate-100">
+                      {rows.map(r => (
+                        <div key={r.label} className="px-4 py-2.5 grid grid-cols-[130px_1fr] gap-3 items-start">
+                          <dt className="text-[11px] font-bold text-slate-400">{r.label}</dt>
+                          <dd className={`text-[12px] font-bold text-[#010136] break-words ${r.mono ? 'font-mono' : ''}`}>{r.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </div>
 
                 {cellReports.length > 0 && (

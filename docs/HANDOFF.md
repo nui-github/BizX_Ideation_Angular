@@ -110,7 +110,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
 - **Skip compare drawer** — list of rules (section, field, documents) that exclude cells from
   comparison; skipped cells are ignored when a document's status is recomputed.
 - **Cell bug reports** — hovering a field cell shows a bug icon (`renderCellBugButton`); it opens a
-  drawer with the cell's context (field, doc type, flow, shipment / job, section, item, dataset,
+  drawer with the cell's context (a foldable panel — `bugInfoOpen`, folded it shows a one-line summary —
+  field, doc type, flow, shipment / job, section, item, dataset,
   shown / compared value, result, rule) and a free-text box. Several reports per cell are allowed; a cell
   with reports keeps the icon visible with a count badge. A toolbar bug button (count badge) opens a list
   of all reports on the open job; clicking one opens its cell's drawer with that report highlighted. A
