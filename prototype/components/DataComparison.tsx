@@ -6297,6 +6297,8 @@ const mockWorkflows: Workflow[] = [
           setBugExpected('');
           setBugEditId(null);
           setBugHighlightId(null);
+          // fold the cell info away when the cell already has reports, to leave room for them
+          setBugInfoOpen(count === 0);
           setBugReportCell({
             cellKey,
             fieldName: res.fieldName,
@@ -11163,6 +11165,7 @@ const mockWorkflows: Workflow[] = [
                             setBugReportText('');
                             setBugExpected('');
                             setBugEditId(null);
+                            setBugInfoOpen(false);
                             setBugReportCell({ cellKey: r.cellKey, fieldName: r.fieldName, part: r.part, group: r.group, docName: r.docName, value: r.value, compareValue: r.compareValue, status: r.status, rule: r.rule });
                             setShowBugListDrawer(false);
                           }}
