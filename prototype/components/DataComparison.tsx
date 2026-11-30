@@ -411,6 +411,20 @@ const pickRandomNoRuleCells = (candidateFields: string[], docNames: string[], co
 // browser tab never sees — persisted here so a document preview opened in a new tab (see
 // openDocPreviewInNewTab) can find jobs the current tab created after the initial page load.
 const DYNAMIC_JOBS_STORAGE_KEY = 'bizx_dynamic_jobs';
+
+// Cell bug reports (and their history-log entries) are kept in localStorage so they survive a reload.
+const BUG_REPORTS_STORAGE_KEY = 'bizx_bug_reports_v1';
+const BUG_LOGS_STORAGE_KEY = 'bizx_bug_logs_v1';
+const readStoredList = <T,>(key: string): T[] => {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+};
+const writeStoredList = (key: string, list: unknown[]) => {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage full or blocked: keep working in memory */ }
+};
 const BL_DOC_KINDS_STORAGE_KEY = 'bizx_bl_doc_kinds';
 
 // Per-dataset field value overrides for jobs whose uploaded file(s) bundle more than one
@@ -1084,7 +1098,8 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
     if (!active) return false;
     return active.endsWith(`::${fieldName}`);
   };
-  const [ocrLogs, setOcrLogs] = useState<{id: string, jobId: string, docName: string, timestamp: string, action: string, details: string, version: number, user: string}[]>([
+  const [ocrLogs, setOcrLogs] = useState<{id: string, jobId: string, docName: string, timestamp: string, action: string, details: string, version: number, user: string}[]>(() => [
+    ...readStoredList<{id: string, jobId: string, docName: string, timestamp: string, action: string, details: string, version: number, user: string}>(BUG_LOGS_STORAGE_KEY),
     { id: 'log-1', jobId: 'job-012a', docName: 'INVOICE', timestamp: new Date(Date.now() - 86400000).toISOString(), action: 'UPLOAD_NEW', details: 'อัปโหลดเอกสารเวอร์ชันเริ่มต้น', version: 1, user: 'System' },
     { id: 'log-2', jobId: 'job-012a', docName: 'INVOICE', timestamp: new Date(Date.now() - 3600000).toISOString(), action: 'EDIT_DATA', details: 'แก้ไขข้อมูลฟิลด์: Consignee Name, Consignee Tax ID', version: 1, user: 'Kunawut W.' },
     { id: 'log-3', jobId: 'job-012a', docName: 'INVOICE', timestamp: new Date().toISOString(), action: 'EDIT_DATA', details: 'แก้ไขข้อมูลฟิลด์: Port of Discharge', version: 1, user: 'Kunawut W.' },
@@ -2345,15 +2360,18 @@ const mockWorkflows: Workflow[] = [
   // report opened from the list — highlighted inside the cell's drawer
   const [bugHighlightId, setBugHighlightId] = useState<string | null>(null);
   interface CellBugReport extends CellBugContext { id: string; jobId: string; flow: string; text: string; expected: string; at: string; updatedAt?: string }
-  const [bugReports, setBugReports] = useState<CellBugReport[]>([]);
+  const [bugReports, setBugReports] = useState<CellBugReport[]>(() => readStoredList<CellBugReport>(BUG_REPORTS_STORAGE_KEY));
+  useEffect(() => { writeStoredList(BUG_REPORTS_STORAGE_KEY, bugReports); }, [bugReports]);
   const [bugExpected, setBugExpected] = useState('');
   const [bugEditId, setBugEditId] = useState<string | null>(null);
   // Every add / edit / delete of a bug report is written to the job's history log (ocrLogs).
   const logBugReport = (action: 'BUG_ADD' | 'BUG_EDIT' | 'BUG_DELETE', jobId: string, docName: string, details: string) => {
-    setOcrLogs(prev => [{
+    const entry = {
       id: `log-bug-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       jobId, docName, timestamp: new Date().toISOString(), action, details, version: 1, user: CURRENT_USER_NAME
-    }, ...prev]);
+    };
+    setOcrLogs(prev => [entry, ...prev]);
+    writeStoredList(BUG_LOGS_STORAGE_KEY, [entry, ...readStoredList(BUG_LOGS_STORAGE_KEY)]);
   };
   const bugDetails = (field: string, text: string, expected: string) =>
     `${language === 'TH' ? 'ฟิลด์' : 'Field'} "${field}": ${text}${expected ? ` (${language === 'TH' ? 'ค่าที่ควรเป็น' : 'expected'}: ${expected})` : ''}`;

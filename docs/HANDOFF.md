@@ -115,7 +115,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   with reports keeps the icon visible with a count badge. A toolbar bug button (count badge) opens a list
   of all reports on the open job; clicking one opens its cell's drawer with that report highlighted. A
   cell is keyed by job + dataset + doc + section + item + field (`bugCellKeyOf`). Prototype only: reports
-  live in component state (`bugReports`), nothing is sent or persisted. A report has a description and an
+  live in component state (`bugReports`) and are kept in localStorage (`bizx_bug_reports_v1`, with their
+  history-log entries in `bizx_bug_logs_v1`) so they survive a reload; nothing is sent anywhere. A report has a description and an
   optional expected value; each report can be edited or deleted (delete asks for confirmation), and every
   add / edit / delete is written to the job's history log (`ocrLogs`, actions `BUG_ADD` / `BUG_EDIT` /
   `BUG_DELETE`, via `logBugReport`) — an edit logs the previous text after the new one.
