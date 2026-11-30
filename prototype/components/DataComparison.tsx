@@ -8,7 +8,7 @@ import {
   Plus, Trash2, ArrowLeftRight, FileSpreadsheet, File as FileIcon, FileCode,
   CheckCircle2, XCircle, Info, Eye, Send, Filter, ArrowLeft, Save, RotateCcw,
   LayoutGrid, List, ScanEye, Bot, ChevronDown, Lock, Unlock, HelpCircle, X, Loader2, ShieldCheck, ArrowUpRight, ScanSearch, History, Edit3, UploadCloud, AlertTriangle,
-  Printer, RotateCw, ZoomIn, ZoomOut, Menu, Copy, Star, CheckCheck, StickyNote, SkipForward, Undo2,
+  Printer, RotateCw, ZoomIn, ZoomOut, Menu, Copy, Star, CheckCheck, StickyNote, SkipForward, Undo2, Bug,
   FileBarChart2, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, GripVertical, MoreVertical, Redo2, Merge, ClipboardList, Hourglass, PlayCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -2325,6 +2325,26 @@ const mockWorkflows: Workflow[] = [
   // for the chosen documents, so those cells are excluded from mismatch checks. Fields are stored
   // as "Part::FieldName" because the same field name can appear under more than one section.
   const [showSkipDrawer, setShowSkipDrawer] = useState(false);
+  // "Report a bug" on a single field cell: opens a drawer that shows where the cell is (field,
+  // document type, flow, job) and takes a free-text description. Prototype only — nothing is sent;
+  // the report is kept in memory and confirmed with a toast.
+  interface CellBugContext {
+    cellKey: string;
+    fieldName: string;
+    part?: string;
+    group?: string;
+    docName: string;
+    value: string;
+    compareValue: string;
+    status: string;
+    rule: string;
+  }
+  const [bugReportCell, setBugReportCell] = useState<CellBugContext | null>(null);
+  const [bugReportText, setBugReportText] = useState('');
+  const [showBugListDrawer, setShowBugListDrawer] = useState(false);
+  // report opened from the list — highlighted inside the cell's drawer
+  const [bugHighlightId, setBugHighlightId] = useState<string | null>(null);
+  const [bugReports, setBugReports] = useState<(CellBugContext & { id: string; jobId: string; flow: string; text: string; at: string })[]>([]);
   const [skipRulesByJob, setSkipRulesByJob] = useState<Record<string, SkipCompareRule[]>>({});
   const [skipDraft, setSkipDraft] = useState<SkipCompareRule | null>(null);
   // "Merge field values" rules, per job — a list like the skip rules, one rule per document.
@@ -6218,6 +6238,57 @@ const mockWorkflows: Workflow[] = [
           </table>
         </div>
       </div>
+    );
+  };
+
+  // One cell is identified by job + dataset + document + section + item + field, so reports stay
+  // attached to the same cell when the table is re-rendered or the dataset tab is switched.
+  const bugCellKeyOf = (docName: string, res: any) =>
+    [selectedJob?.id ?? '', selectedDatasetKey ?? '', docName, res.part ?? '', res.group ?? '', res.fieldName].join('|');
+
+  // Small bug icon in the corner of a field cell: appears on hover, and stays visible with a count
+  // badge once the cell has reports. Opens the bug-report drawer.
+  const renderCellBugButton = (docName: string, res: any, target: any) => {
+    const cellKey = bugCellKeyOf(docName, res);
+    const count = bugReports.filter(r => r.cellKey === cellKey).length;
+    const label = count > 0
+      ? (language === 'TH' ? `มีรายงานปัญหา ${count} รายการ — คลิกเพื่อดูหรือเพิ่ม` : `${count} bug report(s) — click to view or add`)
+      : (language === 'TH' ? 'แจ้งปัญหาฟิลด์นี้' : 'Report a bug on this field');
+    return (
+    <Tooltip content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          setBugReportText('');
+          setBugHighlightId(null);
+          setBugReportCell({
+            cellKey,
+            fieldName: res.fieldName,
+            part: res.part,
+            group: res.group && res.group !== 'no-group' ? String(res.group) : undefined,
+            docName,
+            value: target?.value !== undefined && target?.value !== null ? String(target.value) : '',
+            compareValue: String(target?.compareValue ?? res.sourceValue ?? ''),
+            status: String(target?.status ?? ''),
+            rule: String(target?.ruleTitle ?? '')
+          });
+        }}
+        className={`absolute top-1 right-1 w-5 h-5 rounded-[4px] flex items-center justify-center border transition-all cursor-pointer ${
+          count > 0
+            ? 'text-rose-500 bg-rose-50 border-rose-200 opacity-100'
+            : 'text-slate-300 bg-white/80 border-transparent opacity-0 group-hover/cell:opacity-100 focus-visible:opacity-100 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50'
+        }`}
+      >
+        <Bug size={11} strokeWidth={2.5} />
+        {count > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-[3px] rounded-full bg-rose-500 text-white text-[8px] font-black leading-none flex items-center justify-center shadow-sm">
+            {count}
+          </span>
+        )}
+      </button>
+    </Tooltip>
     );
   };
 
@@ -11011,6 +11082,192 @@ const mockWorkflows: Workflow[] = [
         );
       })()}
 
+      {/* All bug reports on this job */}
+      {selectedJob && (
+        <Drawer
+          open={showBugListDrawer}
+          onClose={() => setShowBugListDrawer(false)}
+          size={440}
+          zIndex={690}
+          closeIcon={false}
+          extra={
+            <button
+              onClick={() => setShowBugListDrawer(false)}
+              className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg border-none bg-transparent cursor-pointer transition-colors"
+            >
+              <X size={20} />
+            </button>
+          }
+          title={
+            <div className="flex items-center gap-2">
+              <Bug size={16} className="text-rose-500" />
+              <span className="font-black text-[#010136]">{language === 'TH' ? 'รายการแจ้งปัญหา' : 'Bug reports'}</span>
+            </div>
+          }
+        >
+          {(() => {
+            const list = bugReports.filter(r => r.jobId === selectedJob.id).slice().reverse();
+            return (
+              <div className="flex flex-col gap-4 font-sans">
+                <div className="text-xs font-bold text-slate-500 bg-slate-50 border border-slate-200 p-2.5 rounded-lg">
+                  {language === 'TH' ? 'Flow: ' : 'Flow: '}<span className="text-[#010136]">{selectedJob.workflowName || selectedJob.reference}</span>
+                  <span className="mx-2 text-slate-300">·</span>
+                  {selectedJob.reference}
+                </div>
+                {list.length === 0 ? (
+                  <div className="text-center text-sm font-medium text-slate-400 py-10">
+                    {language === 'TH' ? 'ยังไม่มีรายงานปัญหาในงานนี้ ชี้ที่เซลล์แล้วกดไอคอน bug เพื่อแจ้ง' : 'No reports on this job yet. Hover a cell and click the bug icon to report.'}
+                  </div>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {list.map(r => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBugHighlightId(r.id);
+                            setBugReportText('');
+                            setBugReportCell({ cellKey: r.cellKey, fieldName: r.fieldName, part: r.part, group: r.group, docName: r.docName, value: r.value, compareValue: r.compareValue, status: r.status, rule: r.rule });
+                            setShowBugListDrawer(false);
+                          }}
+                          className="w-full text-left rounded-xl border border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 px-3 py-2.5 transition-colors cursor-pointer bg-white"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-black text-[#010136] truncate">{r.fieldName}</span>
+                            <span className="text-[10px] font-mono font-bold text-slate-400 shrink-0">{new Date(r.at).toLocaleString(language === 'TH' ? 'th-TH' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-[#1f5df9] border border-blue-100 text-[10px] font-black">{r.docName}</span>
+                            {r.part && <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">{r.part}</span>}
+                            {r.group && <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold font-mono">{r.group}</span>}
+                          </div>
+                          <p className="text-[12px] font-medium text-slate-600 mt-1.5 line-clamp-2 break-words">{r.text}</p>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
+        </Drawer>
+      )}
+
+      {/* Report a bug on one field cell */}
+      {bugReportCell && selectedJob && (
+        <Drawer
+          open
+          onClose={() => { setBugReportCell(null); setBugReportText(''); setBugHighlightId(null); }}
+          size={440}
+          zIndex={700}
+          closeIcon={false}
+          extra={
+            <button
+              onClick={() => { setBugReportCell(null); setBugReportText(''); }}
+              className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg border-none bg-transparent cursor-pointer transition-colors"
+            >
+              <X size={20} />
+            </button>
+          }
+          title={
+            <div className="flex items-center gap-2">
+              <Bug size={16} className="text-rose-500" />
+              <span className="font-black text-[#010136]">{language === 'TH' ? 'แจ้งปัญหาฟิลด์นี้' : 'Report a bug on this field'}</span>
+            </div>
+          }
+        >
+          {(() => {
+            const c = bugReportCell;
+            const sectionLabel: Record<string, string> = language === 'TH'
+              ? { Header: 'ส่วนหัว (Header)', Description: 'รายการสินค้า (Description)', Footer: 'ส่วนท้าย (Footer)', Summary: 'สรุปยอด (Summary)', Unmatched: 'ไม่พบคู่ (Unmatched)' }
+              : { Header: 'Header', Description: 'Description', Footer: 'Footer', Summary: 'Summary', Unmatched: 'Unmatched' };
+            const statusLabel: Record<string, string> = language === 'TH'
+              ? { MATCH: 'ตรงกัน', SYNONYM: 'ตรงกัน (คำพ้อง)', MISMATCH: 'ไม่ตรงกัน', WAITING: 'รอเปรียบเทียบ', NA: 'ไม่ได้เปรียบเทียบ' }
+              : { MATCH: 'Matched', SYNONYM: 'Matched (synonym)', MISMATCH: 'Mismatched', WAITING: 'Waiting', NA: 'Not compared' };
+            const rows: { label: string; value: React.ReactNode; mono?: boolean }[] = [
+              { label: language === 'TH' ? 'ฟิลด์' : 'Field', value: c.fieldName },
+              { label: language === 'TH' ? 'ชนิดเอกสาร (Doc type)' : 'Document type', value: c.docName },
+              { label: language === 'TH' ? 'Flow' : 'Flow', value: selectedJob.workflowName || selectedJob.reference },
+              { label: language === 'TH' ? 'Shipment / งาน' : 'Shipment / job', value: `${selectedJob.reference} · ${selectedJob.id}`, mono: true },
+              ...(c.part ? [{ label: language === 'TH' ? 'ส่วนของเอกสาร' : 'Section', value: sectionLabel[c.part] || c.part }] : []),
+              ...(c.group ? [{ label: language === 'TH' ? 'รายการ (Item)' : 'Item', value: c.group, mono: true }] : []),
+              ...(selectedDatasetKey ? [{ label: language === 'TH' ? 'ชุดข้อมูล' : 'Dataset', value: selectedDatasetKey, mono: true }] : []),
+              { label: language === 'TH' ? 'ค่าที่แสดง' : 'Shown value', value: c.value || '-', mono: true },
+              ...(c.compareValue ? [{ label: language === 'TH' ? 'ค่าที่เทียบด้วย' : 'Compared with', value: c.compareValue, mono: true }] : []),
+              ...(c.status ? [{ label: language === 'TH' ? 'ผลเปรียบเทียบ' : 'Result', value: statusLabel[c.status] || c.status }] : []),
+              ...(c.rule ? [{ label: language === 'TH' ? 'กฎที่ใช้' : 'Rule', value: c.rule }] : [])
+            ];
+            const submit = () => {
+              const text = bugReportText.trim();
+              if (!text) return;
+              setBugReports(prev => [...prev, { ...c, id: `bug-${Date.now()}`, jobId: selectedJob.id, flow: selectedJob.workflowName || '', text, at: new Date().toISOString() }]);
+              message.success(language === 'TH' ? 'ส่งรายงานปัญหาแล้ว ขอบคุณที่แจ้ง' : 'Bug report sent. Thanks for reporting.');
+              // keep the drawer open so another report can be added to the same cell
+              setBugReportText('');
+            };
+            const cellReports = bugReports.filter(r => r.cellKey === c.cellKey).slice().reverse();
+            return (
+              <div className="flex flex-col gap-5 font-sans">
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    {language === 'TH' ? 'ข้อมูลของเซลล์นี้ (แนบไปกับรายงานให้อัตโนมัติ)' : 'About this cell (attached automatically)'}
+                  </div>
+                  <dl className="divide-y divide-slate-100">
+                    {rows.map(r => (
+                      <div key={r.label} className="px-4 py-2.5 grid grid-cols-[130px_1fr] gap-3 items-start">
+                        <dt className="text-[11px] font-bold text-slate-400">{r.label}</dt>
+                        <dd className={`text-[12px] font-bold text-[#010136] break-words ${r.mono ? 'font-mono' : ''}`}>{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                {cellReports.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                      {language === 'TH' ? 'รายงานที่แจ้งไว้แล้วในเซลล์นี้' : 'Already reported on this cell'}
+                      <span className="min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">{cellReports.length}</span>
+                    </div>
+                    <ul className="flex flex-col gap-2">
+                      {cellReports.map((r, idx) => (
+                        <li key={r.id} className={`rounded-xl border px-3 py-2.5 ${r.id === bugHighlightId ? 'border-rose-400 bg-rose-50 ring-2 ring-rose-200' : 'border-rose-100 bg-rose-50/40'}`}>
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
+                            <span>{language === 'TH' ? `รายงานที่ ${cellReports.length - idx}` : `Report ${cellReports.length - idx}`}</span>
+                            <span className="font-mono">{new Date(r.at).toLocaleString(language === 'TH' ? 'th-TH' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                          </div>
+                          <p className="text-[12px] font-medium text-slate-700 mt-1 whitespace-pre-wrap break-words">{r.text}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest" htmlFor="cell-bug-text">
+                    {cellReports.length > 0
+                      ? (language === 'TH' ? 'เพิ่มรายงานใหม่' : 'Add another report')
+                      : (language === 'TH' ? 'รายละเอียดปัญหา' : 'What is wrong?')} <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    id="cell-bug-text"
+                    value={bugReportText}
+                    onChange={(e) => setBugReportText(e.target.value)}
+                    rows={6}
+                    placeholder={language === 'TH' ? 'เช่น ค่าที่ OCR อ่านผิดจากไฟล์จริง หรือผลเปรียบเทียบไม่ตรงกับที่คาดไว้ บอกด้วยว่าควรเป็นอะไร' : 'e.g. the OCR value differs from the file, or the result is not what you expected. Say what it should be.'}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] font-medium text-slate-700 outline-none focus:border-[#1f5df9] focus:ring-4 focus:ring-blue-500/10 resize-y"
+                  />
+                </div>
+
+                <div className="flex gap-3 justify-end">
+                  <Button onClick={() => { setBugReportCell(null); setBugReportText(''); }}>{cellReports.length > 0 ? (language === 'TH' ? 'ปิด' : 'Close') : (language === 'TH' ? 'ยกเลิก' : 'Cancel')}</Button>
+                  <Button type="primary" disabled={!bugReportText.trim()} onClick={submit}>{language === 'TH' ? 'ส่งรายงาน' : 'Send report'}</Button>
+                </div>
+              </div>
+            );
+          })()}
+        </Drawer>
+      )}
+
       {/* Reject Data confirmation modal */}
        {showRejectFileModal && rejectFileTargetDocName && (
          <div className="fixed inset-0 z-[620] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
@@ -11511,6 +11768,25 @@ const mockWorkflows: Workflow[] = [
                       {(skipRulesByJob[selectedJob.id] || []).length > 0 && (
                         <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-slate-600 text-white text-[9px] font-black flex items-center justify-center leading-none shadow-sm">
                           {(skipRulesByJob[selectedJob.id] || []).length}
+                        </span>
+                      )}
+                    </button>
+                  </Tooltip>
+
+                  {/* Bug reports — list of every report filed on this job's cells; opens a report's drawer */}
+                  <Tooltip position={isJobPanelFullscreen ? 'bottom' : 'top'} content={language === 'TH' ? 'รายการแจ้งปัญหาของงานนี้' : 'Bug reports on this job'}>
+                    <button
+                      onClick={() => setShowBugListDrawer(true)}
+                      className={`relative p-2.5 rounded-[4px] transition-all border flex items-center justify-center cursor-pointer shadow-sm ${
+                        bugReports.some(r => r.jobId === selectedJob.id)
+                          ? 'bg-rose-50 text-rose-500 border-rose-200 hover:bg-rose-100'
+                          : 'bg-white text-slate-500 border-slate-200/60 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Bug size={15} strokeWidth={2.5} className={bugReports.some(r => r.jobId === selectedJob.id) ? 'text-rose-500' : 'text-slate-400'} />
+                      {bugReports.some(r => r.jobId === selectedJob.id) && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center leading-none shadow-sm">
+                          {bugReports.filter(r => r.jobId === selectedJob.id).length}
                         </span>
                       )}
                     </button>
@@ -12396,7 +12672,8 @@ const mockWorkflows: Workflow[] = [
                                     if ((target as any).missingInMain) {
                                       return (
                                         <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-blue-50">
-                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5">
+                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
+                                            {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 italic">
                                               {language === 'TH' ? 'ไม่มีในเอกสารหลัก' : 'Not in the main document'}
                                             </span>
@@ -12411,7 +12688,8 @@ const mockWorkflows: Workflow[] = [
                                       const composedInto = (target as any).composedInto as string | undefined;
                                       return (
                                         <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-slate-50/60">
-                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5">
+                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
+                                            {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 italic">
                                               {(target as any).groupedQty
                                                 ? (language === 'TH' ? 'ไม่เทียบรายรายการ' : 'Not compared per item')
@@ -12442,7 +12720,8 @@ const mockWorkflows: Workflow[] = [
                                     if (isCellSkipped(selectedJob?.id, docName, (res as any).part, res.fieldName)) {
                                       return (
                                         <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-slate-100/70">
-                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5">
+                                          <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
+                                            {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 line-through decoration-slate-300 break-all text-center">{target.value}</span>
                                             <Tooltip content={language === 'TH' ? 'ฟิลด์นี้ถูกตั้งค่าให้ข้ามการเปรียบเทียบ — คลิกเพื่อแก้ไขหรือยกเลิก' : 'This field is set to skip comparison — click to edit or undo'}>
                                               <button
@@ -12481,6 +12760,7 @@ const mockWorkflows: Workflow[] = [
                                             target.status === 'MISMATCH' ? 'text-rose-600' :
                                             'text-slate-300'
                                          }`}>
+                                            {renderCellBugButton(docName, res, target)}
                                             {inlineEditCell?.docName === docName && inlineEditCell?.fieldName === res.fieldName && inlineEditCell?.group === (res as any).group ? (
                                               <div className="w-full flex flex-col items-center gap-1">
                                                 <input
