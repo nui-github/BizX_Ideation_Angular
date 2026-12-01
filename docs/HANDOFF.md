@@ -275,7 +275,10 @@ These were caught while scaffolding and are already fixed — noted here so the 
     mapping (central names, constants, fallbacks, row split, transforms), multi-page documents (merge rules and
     merge policy), and save / duplicate / delete behaviour; the form also has a `prompt` value (max 4,000
     characters) with no visible label found in the bundle, so it is not documented. The Rule Set topic
-    is the most detailed: create form, header options (instance key, primary doc type for counting items),
+    is the most detailed (a second pass added the list page — card toggle, edit modal needing two doc types,
+    delete check — and the per-operator drawer defaults and validation in the compare-method table: Exact flags
+    off, Number Thai digits and currency skip on, Item Match has two unmatched options, Quantity Rollup unit
+    defaults, Value Groups validation, HS 6 digits, Date no conversion): create form, header options (instance key, primary doc type for counting items),
     document columns (add / reorder / remove, "combine from previous flow" ticked on the main column of a
     rule row), adding a rule (per-column field path from dataset names or raw paths, per-column operator with
     its drawer), array item matching (AUTO / Aligned / By index, composite primary key, fallback to index,
