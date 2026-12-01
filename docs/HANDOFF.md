@@ -237,7 +237,12 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Doc Type topic
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Dataset topic
+    covers the list page (search, card / list, 15 per page, main-table badge), the drawer form (unique name,
+    central fields with six field types — text, number, float, yes/no, date, array; the ten-type list belongs to
+    Label Schema fields), array tables (first array = main table with key `lineItems` by default, later arrays are
+    extra row arrays used for sums only), sum-of-rows computed fields with an optional filter, and the save /
+    delete rules (delete is refused while a Label Schema still maps into the dataset). The Doc Type topic
     covers the list page (search, card / list view, 15 per page, a read-only "Schema" column taken from the
     fields of Label Schemas that use the type), the three-field form (name, classifier hint, filename
     patterns — field structure is set in Label Schema, not here), the delete check against workflows, and where a
