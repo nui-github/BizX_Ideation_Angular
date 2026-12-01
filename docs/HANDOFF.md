@@ -237,7 +237,11 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Master Data topic
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Doc Type topic
+    covers the list page (search, card / list view, 15 per page, a read-only "Schema" column taken from the
+    fields of Label Schemas that use the type), the three-field form (name, classifier hint, filename
+    patterns — field structure is set in Label Schema, not here), the delete check against workflows, and where a
+    doc type is used. The Master Data topic
     covers the list page (cards / list, 20 per page), the create drawer (name, table code rules, duplicate
     code check), the table page (edit table info, search by full value or matching keys, 50 per page, add / edit /
     delete entries, how matching keys are typed) and its use by the Master Lookup rule (one match
