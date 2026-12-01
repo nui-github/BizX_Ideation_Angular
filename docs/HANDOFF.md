@@ -213,7 +213,9 @@ These were caught while scaffolding and are already fixed — noted here so the 
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
   rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA) and `#user-flow` ("User flow": Shipment → close
   the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`. The system
-  flow page has a vertical swimlane of one shipment (user / OCR + compare engine / shipment sequence), two
+  flow page has a vertical swimlane of one shipment (user / OCR + compare engine / shipment sequence; after
+  the review step a decision "ตีกลับงานก่อนหน้า?" — available from the 2nd job onward — either sends the previous
+  job back as REJECTED or continues to Done), two
   state machines (job status and document status), the compare-method list and the rules a tester needs;
   every enum and rule is read from the code (`JobStatus`, `ComparisonDocStatus`, `getJobStatus()`,
   `handleStartComparison()`, `handleConfirmExport()`, `handleRejectFlow()`, `CreateJobModal`), so when that
