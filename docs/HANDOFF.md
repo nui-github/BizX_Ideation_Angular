@@ -259,7 +259,10 @@ These were caught while scaffolding and are already fixed — noted here so the 
     its "related / not related" check when the team has no set). The page's access condition (a Settings
     permission plus a JOB_PRESET check in the route) is not documented because its nature is unclear. The
     Workflow topic
-    is detailed as well: list page (filters, sort, copy, delete rules, toggle only when not a draft), canvas
+    is detailed as well (a second pass added the four trigger types, the mail-pipeline input rule for Hybrid
+    Mail Filter, what is recorded on the Job node at save time, per-node summaries, zoom limits, and that a
+    copy is always a draft carrying every node's settings): list page (filters, sort, copy, delete rules,
+    toggle only when not a draft), canvas
     (header, adding nodes, the 14 selectable node types in 5 palette groups, connection rules, trigger warning),
     per-node settings (Job, Extract, Comparison, Workflow Connect, Classify, Email Ingest, Hybrid Mail Filter,
     Attachment Filter), save / activate rules (eight node types must be configured before saving or
