@@ -213,23 +213,22 @@ These were caught while scaffolding and are already fixed — noted here so the 
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
   rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA) and `#user-flow` ("User flow": Shipment → close
   the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
-  - *System flow page, prototype-based part:* the compare-method list (11 methods in the prototype's Rule
-    Matrix), read from the prototype code. It has not been re-checked against the live web app.
   - *System flow page, live-web part (UAT, read from the web app's public front-end bundle on 2026-12-01,
     not from the prototype):* the shipment swimlane and step table (the web creates only the first job of a
     shipment, later jobs show as "ยังไม่ได้สร้าง" until the back end creates them; upload modal with optional
     start-OCR; extract then automatic re-compare; reject only when the job has a previous job), the job-status section (WAITING / READY / EXTRACTING / REVIEWING / COMPARING /
     SENDING / DONE in progress-bar order, plus COMPLETED and REJECTED), the document-status section (file
     statuses RECEIVED / EXTRACTING / EXTRACTED / EXTRACT_FAILED, PENDING_REVIEW shown like EXTRACTED, and the
-    match badge PROCESSING / MATCHED / UNMATCHED), the tester rules, and the "Cell status" section (result
+    match badge PROCESSING / MATCHED / UNMATCHED), the compare-method table (12 operators of the web's Comparison rule set — EXACT, BILINGUAL_AI, NUMBER_TEXT, EXISTENCE, MASTER_LOOKUP, CONDITIONAL, VALUE_GROUPS, DATE_FORMAT, HS_CODE behind a feature flag, QUANTITY_ROLLUP, ITEM_MATCH for table fields only, NO_COMPARE; there is no FUZZY — plus rule-set-level options), the tester rules, and the "Cell status" section (result
     statuses `MATCH` / `MISMATCH` / `PENDING_REVIEW` / `NOT_COMPARED` plus processing / reading / empty, cell
     roles, rule and row-merge effects, tool effects such as confirm / stale confirmation / edit / bug report;
     the "ทำไม?" link on a mismatch is shown only to individually allow-listed people such as QA, not by
     role), each cell with a mini mock in the live app's colours (`CELL_STATUS_GROUPS` + `CELL_PREVIEWS`).
     The web only displays statuses and the back end changes them, so the diagrams show progress-bar order,
     not guaranteed transitions. Re-check against the live app when it changes.
-  - *User flow page:* a four-row screen flow built from real screenshots of the prototype
-    (`prototype/public/docs/shots/*.jpg`, 1440×900).
+  - *User flow page (still prototype-based, not checked against the live web app):* a four-row screen flow
+    built from real screenshots of the prototype (`prototype/public/docs/shots/*.jpg`, 1440×900). It still
+    shows all sub-jobs created up front, which the live web does not do.
   Diagrams use the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`,
   `job-status.html`, `doc-status.html` and `user-flow-shipment-export.html` (screenshots referenced by
   relative path so they open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which
