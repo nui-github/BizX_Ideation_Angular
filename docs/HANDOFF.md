@@ -216,7 +216,9 @@ These were caught while scaffolding and are already fixed — noted here so the 
   flow page has a vertical swimlane of one shipment (user / OCR + compare engine / shipment sequence; after
   the review step a decision "ตีกลับงานก่อนหน้า?" — available from the 2nd job onward — either sends the previous
   job back as REJECTED or continues to Done), two
-  state machines (job status and document status), the compare-method list and the rules a tester needs;
+  state machines (job status — one start point, main rail left→right with the work/retry states below — and
+  document status, which no longer lists `LOCKED`; only `ERROR` / `SKIPPED` remain as "not triggered by the
+  flow"), the compare-method list and the rules a tester needs;
   every enum and rule is read from the code (`JobStatus`, `ComparisonDocStatus`, `getJobStatus()`,
   `handleStartComparison()`, `handleConfirmExport()`, `handleRejectFlow()`, `CreateJobModal`), so when that
   behaviour changes update the page and the diagram together. The user flow page is a four-row screen
