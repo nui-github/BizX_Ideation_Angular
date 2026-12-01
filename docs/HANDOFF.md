@@ -212,20 +212,32 @@ These were caught while scaffolding and are already fixed — noted here so the 
 - `/docs` — a hidden page (no menu entry; type the URL) with the system documentation of Data Comparison
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
   rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA) and `#user-flow` ("User flow": Shipment → close
-  the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`. The system
-  flow page has a vertical swimlane of one shipment (user / OCR + compare engine / shipment sequence; after
-  the review step a decision "ตีกลับงานก่อนหน้า?" — available from the 2nd job onward — either sends the previous
-  job back as REJECTED or continues to Done), two
-  the job-status and document-status sections, which follow the live web app (UAT, read from its public front-end bundle on 2026-12-01 — its Status Guide, progress bar and status label map — not from the prototype): job statuses WAITING / READY / EXTRACTING / REVIEWING / COMPARING / SENDING / DONE in progress-bar order plus COMPLETED and REJECTED, and per-column file statuses RECEIVED / EXTRACTING / EXTRACTED / EXTRACT_FAILED (+ PENDING_REVIEW shown like EXTRACTED) with the match badge PROCESSING / MATCHED / UNMATCHED; the web only displays these, the back end changes them, so the diagrams show progress-bar order rather than guaranteed transitions; a "Cell status" section that follows the live web app (UAT workflow-monitor job detail, read from its public front-end bundle on 2026-12-01, not from the prototype): result statuses `MATCH` / `MISMATCH` / `PENDING_REVIEW` / `NOT_COMPARED` plus processing / reading / empty, cell roles (Main, "ไม่มีในเอกสารหลัก", summary), rule and row-merge effects (merge tip, value groups, HS hint, spread tip, message) and tool effects (confirmed, stale confirmation, edit, bug report; the "ทำไม?" link on a mismatch is shown only to individually allow-listed people such as QA, not by role), each with a mini cell mock in the live app's colours (`CELL_STATUS_GROUPS` + `CELL_PREVIEWS` in `DocsPage.tsx`; re-check against the live app when it changes — the prototype's own cell variants such as skip / composed / item match are intentionally not listed), the compare-method list and the rules a tester needs;
-  every enum and rule is read from the code (`JobStatus`, `ComparisonDocStatus`, `getJobStatus()`,
-  `handleStartComparison()`, `handleConfirmExport()`, `handleRejectFlow()`, `CreateJobModal`), so when that
-  behaviour changes update the page and the diagram together. The user flow page is a four-row screen
-  flow built from real screenshots of the app (`prototype/public/docs/shots/*.jpg`, 1440×900). Diagrams use
-  the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`, `job-status.html`,
-  `doc-status.html` and `user-flow-shipment-export.html` (screenshots referenced by relative path so they
-  open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which writes the SVGs in
-  `prototype/components/docs/` and rewrites the screenshot path to `/docs/shots`. These replace the two
-  old standalone pages that were served from `prototype/public/diagrams/`.
+  the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
+  - *System flow page, prototype-based part:* a vertical swimlane of one shipment (user / OCR + compare
+    engine / shipment sequence; after the review step a decision "ตีกลับงานก่อนหน้า?" — available from the
+    2nd job onward — either sends the previous job back as REJECTED or continues to Done), the step table,
+    the compare-method list and the tester rules. These are read from the prototype code (`JobStatus`,
+    `handleStartComparison()`, `handleConfirmExport()`, `handleRejectFlow()`, `CreateJobModal`); the step
+    table and the swimlane still use the prototype's status names and have not been re-checked against the
+    live web app.
+  - *System flow page, live-web part (UAT, read from the web app's public front-end bundle on 2026-12-01,
+    not from the prototype):* the job-status section (WAITING / READY / EXTRACTING / REVIEWING / COMPARING /
+    SENDING / DONE in progress-bar order, plus COMPLETED and REJECTED), the document-status section (file
+    statuses RECEIVED / EXTRACTING / EXTRACTED / EXTRACT_FAILED, PENDING_REVIEW shown like EXTRACTED, and the
+    match badge PROCESSING / MATCHED / UNMATCHED), the tester rules, and the "Cell status" section (result
+    statuses `MATCH` / `MISMATCH` / `PENDING_REVIEW` / `NOT_COMPARED` plus processing / reading / empty, cell
+    roles, rule and row-merge effects, tool effects such as confirm / stale confirmation / edit / bug report;
+    the "ทำไม?" link on a mismatch is shown only to individually allow-listed people such as QA, not by
+    role), each cell with a mini mock in the live app's colours (`CELL_STATUS_GROUPS` + `CELL_PREVIEWS`).
+    The web only displays statuses and the back end changes them, so the diagrams show progress-bar order,
+    not guaranteed transitions. Re-check against the live app when it changes.
+  - *User flow page:* a four-row screen flow built from real screenshots of the prototype
+    (`prototype/public/docs/shots/*.jpg`, 1440×900).
+  Diagrams use the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`,
+  `job-status.html`, `doc-status.html` and `user-flow-shipment-export.html` (screenshots referenced by
+  relative path so they open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which
+  writes the SVGs in `prototype/components/docs/` and rewrites the screenshot path to `/docs/shots`. These
+  replace the two old standalone pages that were served from `prototype/public/diagrams/`.
   `/docs` links back to `/design-process` (side menu and the narrow-screen bar).
 
 ## Running things
