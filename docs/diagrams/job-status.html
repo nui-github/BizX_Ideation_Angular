@@ -22,7 +22,7 @@
     .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
     h1 { font-size: clamp(1.5rem, 2.4vw + 0.75rem, 1.75rem); font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: 0.75rem; }
     .sub { color: var(--color-muted); font-size: 0.9rem; max-width: 70ch; margin-bottom: 1.5rem; }
-    svg { width: 100%; min-width: 1136px; display: block; }
+    svg { width: 100%; min-width: 1200px; display: block; }
     @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
   </style>
 </head>
@@ -32,7 +32,7 @@
     <h1>สถานะของงาน (Job status)</h1>
     <p class="sub">สถานะของงานในเว็บจริง (UAT) เรียงตามแถบ Progress ในหน้างาน ชื่อและความหมายอ่านจาก Status Guide ของเว็บ การเปลี่ยนสถานะทำโดยหลังบ้าน หน้าเว็บแสดงผลอย่างเดียว</p>
     <div class="diagram-container">
-<svg viewBox="0 0 1136 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="js-title js-desc">
+<svg viewBox="0 0 1200 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="js-title js-desc">
 <title id="js-title">สถานะของงาน (Job status)</title>
 <desc id="js-desc">Job status in the live web app: the progress bar runs receive files, extract, review, compare, send; the statuses wait for files, ready, extracting, reviewing, comparing, sending and done follow that order; a done job can be rejected by the next job in the chain and returns to done once it is fixed and submitted again; completed is a separate status outside the progress bar.</desc>
 <defs>
@@ -68,10 +68,12 @@
 <path d="M 636,200 H 660" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#js-arrow)"/>
 <path d="M 796,200 H 820" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#js-arrow)"/>
 <path d="M 956,200 H 980" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#js-arrow)"/>
-<path d="M 1032,232 V 340 Q 1032,348 1024,348 H 796" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#js-arrow)"/>
-<path d="M 796,372 H 1056 Q 1064,372 1064,364 V 232" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#js-arrow)"/>
-<rect x="848" y="328" width="124" height="16" rx="2" fill="#f8fafc"/><text x="910" y="340" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >งานถัดไปกดตีกลับ</text>
-<rect x="855" y="384" width="150" height="16" rx="2" fill="#f8fafc"/><text x="930" y="396" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >แก้ไขแล้วกด 'เสร็จสิ้น'</text>
+<path d="M 1010,232 V 316" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#js-arrow)"/>
+<path d="M 1086,316 V 232" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#js-arrow)"/>
+<rect x="944" y="256" width="64" height="16" rx="2" fill="#f8fafc"/><text x="1002" y="268" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="end" >งานถัดไป</text>
+<rect x="952" y="274" width="56" height="16" rx="2" fill="#f8fafc"/><text x="1002" y="286" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="end" >กดตีกลับ</text>
+<rect x="1088" y="256" width="64" height="16" rx="2" fill="#f8fafc"/><text x="1094" y="268" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >แก้ไขแล้ว</text>
+<rect x="1088" y="274" width="92" height="16" rx="2" fill="#f8fafc"/><text x="1094" y="286" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >กด 'เสร็จสิ้น'</text>
 <rect x="20" y="168" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="20" y="168" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="88" y="196" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >รอไฟล์ครบ</text><text x="88" y="214" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >WAITING</text>
 <rect x="180" y="168" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="180" y="168" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="248" y="196" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >รอดำเนินการ</text><text x="248" y="214" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >READY</text>
 <rect x="340" y="168" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="340" y="168" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="408" y="196" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >กำลัง Extract</text><text x="408" y="214" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >EXTRACTING</text>
@@ -81,10 +83,12 @@
 <rect x="980" y="168" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="980" y="168" width="136" height="64" rx="8" fill="rgba(31,93,249,0.08)" stroke="#1f5df9" stroke-width="1"/><text x="1048" y="196" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ส่งออกแล้ว</text><text x="1048" y="214" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >DONE</text>
 <text x="20" y="300" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >สถานะนอกแถบ Progress</text>
 <rect x="20" y="316" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="20" y="316" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="88" y="344" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >เสร็จสมบูรณ์</text><text x="88" y="362" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >COMPLETED</text>
-<rect x="660" y="316" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="660" y="316" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="728" y="344" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ถูกตีกลับ</text><text x="728" y="362" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >REJECTED</text>
+<rect x="980" y="316" width="136" height="64" rx="8" fill="#f8fafc"/><rect x="980" y="316" width="136" height="64" rx="8" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="1048" y="344" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ถูกตีกลับ</text><text x="1048" y="362" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >REJECTED</text>
+<text x="964" y="340" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="end" >งานก่อนหน้าในสายงาน</text>
+<text x="964" y="358" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="end" >ถูกงานถัดไปตีกลับ</text>
 <text x="180" y="340" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เอกสารทั้งหมดตรงกัน พร้อมส่งออก</text>
 <text x="180" y="358" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >(ไม่อยู่ในลำดับของแถบ Progress)</text>
-<line x1="24" y1="476" x2="1112" y2="476" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+<line x1="24" y1="476" x2="1176" y2="476" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
 <text x="24" y="504" fill="#5b6b83" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
 <rect x="120" y="495" width="14" height="10" rx="3" fill="#fff" stroke="#010136"/>
 <text x="140" y="504" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >สถานะ</text>
