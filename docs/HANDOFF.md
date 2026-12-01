@@ -237,7 +237,13 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Label Schema topic
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Workflow topic
+    is detailed as well: list page (filters, sort, copy, delete rules, toggle only when not a draft), canvas
+    (header, adding nodes, the 14 selectable node types in 5 palette groups, connection rules, trigger warning),
+    per-node settings (Job, Extract, Comparison, Workflow Connect, Classify, Email Ingest, Hybrid Mail Filter,
+    Attachment Filter), save / activate rules (eight node types must be configured before saving or
+    activating; unique name; activation needs a saved workflow) and the run history drawer; the Job node's
+    "behaviour when a job has a problem" is marked "coming later" in the web. The Label Schema topic
     is detailed too: list page and its label-count badge, basics and sample document, per-doc-type default
     template and extraction method (LLM / XML / Excel with cell picking, AI mapping suggestion and header
     anchors), field sections and types, array tables (region, key column, stop-when, row collapse), dataset
