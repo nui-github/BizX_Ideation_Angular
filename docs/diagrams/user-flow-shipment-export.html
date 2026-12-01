@@ -30,11 +30,11 @@
   <div class="frame">
     <p class="eyebrow">User flow · Data Comparison</p>
     <h1>ขั้นตอนใช้งานจริง: จากสร้าง Shipment ถึงปิดงาน</h1>
-    <p class="sub">หน้าจอทุกภาพแคปจากแอปจริง อ่านจากซ้ายไปขวา แถวถัดไปกลับทิศ ตามเลขกำกับ</p>
+    <p class="sub">ภาพหน้าจอแคปจากต้นแบบที่ขึ้น Vercel ส่วนข้อความอธิบายตามเว็บจริง (UAT) หน้าตาบางจุดจึงต่างจากเว็บจริง อ่านจากซ้ายไปขวา แถวถัดไปกลับทิศ ตามเลขกำกับ</p>
     <div class="diagram-container">
 <svg viewBox="0 0 1536 1544" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uf-title uf-desc">
 <title id="uf-title">ขั้นตอนใช้งานจริง: จากสร้าง Shipment ถึงปิดงาน</title>
-<desc id="uf-desc">Screen-by-screen user flow of Data Comparison using real screenshots in four stages: prepare the shipment, upload and compare, review the result, then complete the job and hand over to the next job or reject back to the previous one.</desc>
+<desc id="uf-desc">Screen-by-screen user flow of Data Comparison using screenshots of the Vercel prototype and captions that follow the live web app (UAT), in four stages: prepare the shipment, upload and compare, review the result, then complete the job and open the next job or reject back to the previous one.</desc>
 <defs>
 <marker id="uf-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker>
 <marker id="uf-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f5df9"/></marker>
@@ -86,7 +86,7 @@
 <rect x="588.0" y="187.0" width="64" height="16" rx="2" fill="#f8fafc"/>
 <text x="620.0" y="199.0" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้างใหม่</text>
 <rect x="1048.0" y="187.0" width="64" height="16" rx="2" fill="#f8fafc"/>
-<text x="1080.0" y="199.0" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้างแล้ว</text>
+<text x="1080.0" y="199.0" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ดูงานย่อย</text>
 <rect x="1348" y="340" width="84" height="16" rx="2" fill="#f8fafc"/>
 <text x="1426" y="352" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="end" >เปิดงานแรก</text>
 <rect x="1050.0" y="547.0" width="60" height="16" rx="2" fill="#f8fafc"/>
@@ -113,81 +113,81 @@
 <rect x="200" y="48" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="210" y="60" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >1</text>
 <text x="228" y="61" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >รายการงาน (Job)</text>
-<text x="200" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ดูทุก Shipment กด "สร้างรายการใหม่"</text>
+<text x="200" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ดู Shipment ทั้งหมด กด "สร้างรายการใหม่ (Shipment)"</text>
 <rect x="660" y="92" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/02-create-shipment.jpg" x="660" y="92" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-2)"/>
 <rect x="660" y="92" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="660" y="48" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="670" y="60" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >2</text>
 <text x="688" y="61" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >สร้าง Shipment</text>
-<text x="660" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตั้งชื่อ ระบบดึงงานย่อยจาก Preset</text>
+<text x="660" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตั้งชื่อ ระบบเลือกชุดของทีมให้ แล้วเปิดงานแรก</text>
 <rect x="1120" y="92" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/03-sub-jobs.jpg" x="1120" y="92" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-3)"/>
 <rect x="1120" y="92" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="1120" y="48" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="1130" y="60" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >3</text>
-<text x="1148" y="61" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานย่อยของ Shipment</text>
-<text x="1120" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานที่ 2 ขึ้นไปถูกล็อกจนงานก่อนหน้าเสร็จ</text>
+<text x="1148" y="61" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >หน้ากลุ่มงาน (ดูงานย่อย)</text>
+<text x="1120" y="80" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานที่ยังไม่ถูกสร้างขึ้นเป็น "ยังเริ่มไม่ได้"</text>
 <rect x="1120" y="452" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/04-compare-empty.jpg" x="1120" y="452" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-4)"/>
 <rect x="1120" y="452" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="1120" y="408" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="1130" y="420" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >4</text>
-<text x="1148" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >หน้าเปรียบเทียบ</text>
-<text x="1120" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ยังไม่มีไฟล์ ตารางว่างอยู่</text>
+<text x="1148" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >หน้างาน</text>
+<text x="1120" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ยังไม่มีไฟล์ ตารางผลเปรียบเทียบว่างอยู่</text>
 <rect x="660" y="452" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/05-upload-modal.jpg" x="660" y="452" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-5)"/>
 <rect x="660" y="452" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="660" y="408" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="670" y="420" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >5</text>
-<text x="688" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >อัปโหลดไฟล์ (Replace &amp; Merge)</text>
-<text x="660" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เลือกไฟล์ ระบบเลือก Template ให้</text>
+<text x="688" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >อัปโหลดไฟล์</text>
+<text x="660" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เลือกไฟล์ Template และหน้าที่จะอ่าน</text>
 <rect x="200" y="452" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/06-reading.jpg" x="200" y="452" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-6)"/>
 <rect x="200" y="452" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="200" y="408" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="210" y="420" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >6</text>
-<text x="228" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >กำลังอ่านไฟล์</text>
-<text x="200" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานเป็น "กำลังเปรียบเทียบข้อมูล"</text>
+<text x="228" y="421" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >กำลังอ่านไฟล์ (Extract)</text>
+<text x="200" y="440" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เสร็จแล้วระบบเทียบให้เองตามชุดกฎ</text>
 <rect x="660" y="812" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/08-review.jpg" x="660" y="812" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-7)"/>
 <rect x="660" y="812" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="660" y="768" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="670" y="780" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >7</text>
 <text x="688" y="781" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >พบฟิลด์ไม่ตรง (รอตรวจสอบ)</text>
-<text x="660" y="800" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >กด "ยืนยันใช้ค่านี้" หรือแก้ค่าที่อ่านมา</text>
+<text x="660" y="800" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ยืนยันใช้ค่านี้ แก้ค่า OCR หรือแจ้งปัญหา</text>
 <rect x="1120" y="812" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/09-matched.jpg" x="1120" y="812" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-8)"/>
 <rect x="1120" y="812" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="1120" y="768" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="1130" y="780" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >8</text>
 <text x="1148" y="781" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตรงกันครบ</text>
-<text x="1120" y="800" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ปุ่ม "เสร็จสิ้น" เปิดให้กด</text>
+<text x="1120" y="800" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ปุ่ม "เสร็จสิ้น" ใช้ได้</text>
 <rect x="1120" y="1172" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/10-done-modal.jpg" x="1120" y="1172" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-9)"/>
 <rect x="1120" y="1172" width="380" height="238" rx="6" fill="none" stroke="#1f5df9" stroke-width="1.5"/>
 <rect x="1120" y="1128" width="20" height="16" rx="2" fill="rgba(31,93,249,0.08)" stroke="#1f5df9" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="1130" y="1140" fill="#1f5df9" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >9</text>
 <text x="1148" y="1141" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ยืนยันเสร็จสิ้น</text>
-<text x="1120" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ระบบส่งต่อไปงานถัดไปให้อัตโนมัติ</text>
+<text x="1120" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ส่งงาน แล้วระบบเปิดงานถัดไปให้</text>
 <rect x="660" y="1172" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/11-next-job.jpg" x="660" y="1172" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-10)"/>
 <rect x="660" y="1172" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="660" y="1128" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="670" y="1140" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >10</text>
-<text x="688" y="1141" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานถัดไปถูกปลดล็อก</text>
-<text x="660" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >พกไฟล์ที่ใช้ซ้ำและคอมเมนต์มาด้วย</text>
+<text x="688" y="1141" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เปิดงานถัดไป</text>
+<text x="660" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >งานถัดไปสร้างที่หลังบ้าน ทำซ้ำตั้งแต่ขั้น 4</text>
 <rect x="200" y="1172" width="380" height="238" rx="6" fill="#ffffff"/>
 <image href="../../prototype/public/docs/shots/12-reject-modal.jpg" x="200" y="1172" width="380" height="238" preserveAspectRatio="xMidYMid slice" clip-path="url(#uf-clip-11)"/>
 <rect x="200" y="1172" width="380" height="238" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1"/>
 <rect x="200" y="1128" width="20" height="16" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="210" y="1140" fill="#010136" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >11</text>
 <text x="228" y="1141" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตีกลับงานก่อนหน้า</text>
-<text x="200" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ระบุเหตุผล งานนั้นเป็น "ถูกตีกลับ"</text>
+<text x="200" y="1160" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ใส่เหตุผล งานนั้นเป็น "ถูกตีกลับ"</text>
 <line x1="24" y1="1480" x2="1512" y2="1480" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
 <text x="24" y="1508" fill="#5b6b83" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
 <rect x="120" y="1497" width="20" height="14" rx="2" fill="#fff" stroke="#cbd5e1"/>
-<text x="148" y="1508" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >หน้าจอจริงของระบบ (แคปจากแอป)</text>
+<text x="148" y="1508" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ภาพจากต้นแบบ (Vercel)</text>
 <rect x="420" y="1497" width="20" height="14" rx="2" fill="rgba(31,93,249,0.08)" stroke="#1f5df9"/>
 <text x="448" y="1508" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >จุดที่ทำให้งานเสร็จ</text>
 <polygon points="620,1497 631,1504 620,1511 609,1504" fill="#fff" stroke="#010136"/>

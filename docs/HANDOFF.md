@@ -226,9 +226,12 @@ These were caught while scaffolding and are already fixed — noted here so the 
     role), each cell with a mini mock in the live app's colours (`CELL_STATUS_GROUPS` + `CELL_PREVIEWS`).
     The web only displays statuses and the back end changes them, so the diagrams show progress-bar order,
     not guaranteed transitions. Re-check against the live app when it changes.
-  - *User flow page (still prototype-based, not checked against the live web app):* a four-row screen flow
-    built from real screenshots of the prototype (`prototype/public/docs/shots/*.jpg`, 1440×900). It still
-    shows all sub-jobs created up front, which the live web does not do.
+  - *User flow page (mixed):* a four-row screen flow. The screenshots are of the prototype that is deployed on
+    Vercel (`prototype/public/docs/shots/*.jpg`, 1440×900, captured from the same code), while the box titles,
+    captions, arrow labels and the 11-step table follow the live web app (UAT). Some screenshots therefore
+    differ from the live web (e.g. the group page shows every sub-job locked, the upload dialog is "Replace &
+    Merge"); the legend and the page intro say so. Re-capture from the live web once a signed-in session is
+    available.
   Diagrams use the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`,
   `job-status.html`, `doc-status.html` and `user-flow-shipment-export.html` (screenshots referenced by
   relative path so they open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which
