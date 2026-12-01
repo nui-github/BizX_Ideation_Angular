@@ -211,8 +211,8 @@ These were caught while scaffolding and are already fixed — noted here so the 
   The page links to `/docs` (hero, side menu and the narrow-screen bar).
 - `/docs` — a hidden page (no menu entry; type the URL) with the system documentation of Data Comparison
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
-  rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA) and `#user-flow` ("User flow": Shipment → close
-  the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
+  rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA), `#user-flow` ("User flow": Shipment → close
+  the job) and `#admin-flow` ("Admin flow": what an admin sets up before users can create shipments). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
   - *System flow page, live-web part (UAT, read from the web app's public front-end bundle on 2026-12-01,
     not from the prototype):* the shipment swimlane and step table (the web creates only the first job of a
     shipment, later jobs show as "ยังไม่ได้สร้าง" until the back end creates them; upload modal with optional
@@ -232,8 +232,14 @@ These were caught while scaffolding and are already fixed — noted here so the 
     differ from the live web (e.g. the group page shows every sub-job locked, the upload dialog is "Replace &
     Merge"); the legend and the page intro say so. Re-capture from the live web once a signed-in session is
     available.
+  - *Admin flow page (live-web, UAT, read from the front-end bundle; no screenshots):* a dependency diagram
+    (`docs/diagrams/admin-flow.html`) and per-topic notes for Doc Type, Dataset, Label Schema (the three tabs of
+    `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
+    set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
+    item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`.
   Diagrams use the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`,
-  `job-status.html`, `doc-status.html` and `user-flow-shipment-export.html` (screenshots referenced by
+  `job-status.html`, `doc-status.html`, `user-flow-shipment-export.html` and `admin-flow.html` (screenshots referenced by
   relative path so they open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which
   writes the SVGs in `prototype/components/docs/` and rewrites the screenshot path to `/docs/shots`. These
   replace the two old standalone pages that were served from `prototype/public/diagrams/`.

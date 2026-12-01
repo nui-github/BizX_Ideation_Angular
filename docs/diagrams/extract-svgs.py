@@ -19,6 +19,7 @@ MAP = {
     'job-status.html': 'job-status.svg',
     'doc-status.html': 'doc-status.svg',
     'user-flow-shipment-export.html': 'user-flow.svg',
+    'admin-flow.html': 'admin-flow.svg',
 }
 REL = '../../prototype/public/docs/shots'
 OUT.mkdir(parents=True, exist_ok=True)

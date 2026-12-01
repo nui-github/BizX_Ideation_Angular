@@ -3,8 +3,9 @@ import systemFlowSvg from './docs/data-comparison-flow.svg?raw';
 import jobStatusSvg from './docs/job-status.svg?raw';
 import docStatusSvg from './docs/doc-status.svg?raw';
 import userFlowSvg from './docs/user-flow.svg?raw';
+import adminFlowSvg from './docs/admin-flow.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
-import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle } from 'lucide-react';
+import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings } from 'lucide-react';
 
 // Standalone page, served at /docs (see index.tsx). Like /design-process it is not linked from the
 // app's menu — open the URL directly. It holds the system documentation for Data Comparison as sub-pages
@@ -14,15 +15,19 @@ import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, Extern
 
 const NAVY = '#010136';
 
-type PageId = 'system-flow' | 'user-flow';
+type PageId = 'system-flow' | 'user-flow' | 'admin-flow';
 
 const GROUP = 'Data Comparison';
 const PAGES: { id: PageId; label: string; hint: string; icon: React.ElementType; title: string }[] = [
   { id: 'system-flow', label: 'Flow ของระบบ', hint: 'สำหรับ Dev / QA', icon: Workflow, title: 'Flow ของระบบ Data Comparison' },
-  { id: 'user-flow', label: 'User flow', hint: 'Shipment → ปิดงาน', icon: MousePointerClick, title: 'User flow: Shipment → ปิดงาน' }
+  { id: 'user-flow', label: 'User flow', hint: 'Shipment → ปิดงาน', icon: MousePointerClick, title: 'User flow: Shipment → ปิดงาน' },
+  { id: 'admin-flow', label: 'Admin flow', hint: 'ตั้งค่าระบบก่อนใช้งาน', icon: Settings, title: 'Admin flow: ตั้งค่าระบบ' }
 ];
 
-const pageFromHash = (): PageId => (window.location.hash.replace('#', '') === 'user-flow' ? 'user-flow' : 'system-flow');
+const pageFromHash = (): PageId => {
+  const h = window.location.hash.replace('#', '');
+  return h === 'user-flow' || h === 'admin-flow' ? h : 'system-flow';
+};
 
 // ---- content -------------------------------------------------------------------------------------
 
@@ -423,6 +428,201 @@ const UserFlowPage: React.FC = () => (
   </>
 );
 
+// ---- admin flow content (live web app, UAT; read from its front-end bundle) ----------------------------
+
+const ADMIN_ORDER = [
+  { n: 1, name: 'Doc Type', url: '/doc-type-settings · แท็บ Doc Type', needs: '—', sets: 'ชื่อประเภทเอกสาร ตัวช่วยจำแนก (Hint) รูปแบบชื่อไฟล์ และโครงสร้างฟิลด์', usedBy: 'Label Schema, Workflow (โหนด Job / Classify), Rule Set' },
+  { n: 2, name: 'Dataset', url: '/doc-type-settings · แท็บ Datasets', needs: '— (ไม่บังคับ แต่ทำก่อน Label Schema ถ้าจะใช้ชื่อกลาง)', sets: 'ฟิลด์กลาง (ชื่อกลางและประเภทข้อมูล)', usedBy: 'Label Schema เลือกชื่อกลางให้ฟิลด์ของตัวเอง, Rule Set เขียนกฎด้วยชื่อกลาง' },
+  { n: 3, name: 'Label Schema', url: '/doc-type-settings · แท็บ Label Schemas', needs: 'Doc Type (และ Dataset ถ้าใช้)', sets: 'ฟิลด์ที่ต้องดึงของแต่ละ Doc Type วิธีดึงข้อมูล ตัวอย่างเอกสาร', usedBy: 'โหนด Extract ของ Workflow' },
+  { n: 4, name: 'Rule Set', url: '/comparison-rules', needs: 'Doc Type อย่างน้อย 2 ประเภท (Master Data ถ้าใช้ Master Lookup)', sets: 'ฟิลด์ที่ต้องเทียบ และวิธีเทียบของแต่ละฟิลด์', usedBy: 'โหนด Comparison ของ Workflow (เลือกไม่บังคับ)' },
+  { n: 5, name: 'Workflow', url: '/workflow-designer', needs: 'Doc Type, Label Schema, Rule Set', sets: 'ลำดับโหนด Job → Extract → Comparison และการส่งต่อไป Workflow อื่น', usedBy: 'งาน (Job) ที่ผู้ใช้ทำ และชุด Shipment เริ่มต้น' },
+  { n: 6, name: 'ชุด Shipment เริ่มต้น', url: '/shipment-setup', needs: 'Workflow ที่เปิดใช้งานแล้ว', sets: 'ลำดับ Workflow และทีมที่ทำแต่ละขั้น ต่อหนึ่งชุด', usedBy: 'ลิ้นชัก "สร้างรายการใหม่ (Shipment)" ของทีมที่เลือก' }
+];
+
+const ADMIN_TOPICS: { n: string; title: string; route: string; sets: { h: string; items: string[] }[]; notes: string[] }[] = [
+  {
+    n: '1', title: 'Doc Type (ประเภทเอกสาร)', route: '/doc-type-settings · แท็บ Doc Type',
+    sets: [
+      { h: 'กด "เพิ่ม Doc Type" แล้วกรอก', items: [
+        'ชื่อประเภทเอกสาร เช่น Invoice, Bill of Lading (ไม่เกิน 200 ตัวอักษร)',
+        'คำนำทางเพื่อแยกแยะ (Classifier Hint) บังคับกรอก ไม่เกิน 500 ตัวอักษร อธิบายลักษณะเอกสารให้ AI จำแนกแม่นขึ้น เช่น มักมีคำว่า Invoice No., Unit Price',
+        'รูปแบบชื่อไฟล์ (Filename Patterns) พิมพ์แล้วกด Enter เช่น INV_*, INVOICE_*',
+        'โครงสร้างฟิลด์ข้อมูล (Schema) ระบุชื่อ ประเภท (ตัวอักษร ตัวเลข ทศนิยม วันที่ รายการ) คำอธิบาย และส่วนของเอกสาร'
+      ] }
+    ],
+    notes: ['ค้นหา แก้ไข และลบได้จากรายการ', 'ลบประเภทที่ถูกใช้ใน Workflow ได้ แต่ระบบเตือนรายชื่อ Workflow ก่อน และโหนดที่อ้างถึงจะแสดงสถานะไม่สมบูรณ์ (incomplete) ทันที']
+  },
+  {
+    n: '2', title: 'Dataset (ฟิลด์กลาง)', route: '/doc-type-settings · แท็บ Datasets',
+    sets: [
+      { h: 'กด "เพิ่ม Dataset" แล้วกรอก', items: [
+        'ชื่อ Dataset เช่น Commercial Invoice (ชื่อซ้ำไม่ได้) และคำอธิบาย (ไม่เกิน 500 ตัวอักษร)',
+        'ฟิลด์กลาง: ชื่อฟิลด์กลาง เช่น invoiceNo และประเภทข้อมูล',
+        'ประเภทข้อมูล: ข้อความ, ตัวเลข, ทศนิยม, ใช่/ไม่ใช่, วันที่, สกุลเงิน (ระบบแปลงเป็นรหัส ISO 4217), เครื่องหมายหีบห่อ (Shipping Mark), ชุดข้อมูล (Array ที่มีคอลัมน์ย่อย), กลุ่มคำนวณ (Group), ผลรวม (Sum ที่กรองรายการด้วย equal / contains / regex ได้)'
+      ] },
+      { h: 'เพื่ออะไร', items: ['ตั้งชื่อฟิลด์กลางไว้ครั้งเดียว แล้วให้แต่ละ Label Schema เลือกชื่อกลางให้ฟิลด์ของตัวเอง กฎเปรียบเทียบจึงเขียนด้วยชื่อกลางได้โดยไม่ผูกกับ layout ของเอกสาร'] }
+    ],
+    notes: ['ชื่อฟิลด์ซ้ำใน Dataset หรือชื่อคอลัมน์ซ้ำในชุดข้อมูลไม่ได้', 'ลบ Dataset ไม่ได้ถ้ายังมี Label Schema แปลงเข้ามาที่ Dataset นั้น']
+  },
+  {
+    n: '3', title: 'Label Schema', route: '/doc-type-settings · แท็บ Label Schemas',
+    sets: [
+      { h: 'กด "เพิ่ม Label Schema" แล้วกรอก', items: [
+        'ชื่อ Schema และคำอธิบาย',
+        'เลือกประเภทเอกสารที่ Schema นี้ครอบคลุม (หลายประเภทได้ แต่ละประเภทมีตาราง (array) ได้ 1 ตาราง)',
+        'ตัวอย่างเอกสาร: ภาพ PNG, JPEG, WEBP ไม่เกิน 5 MB หรือ Excel ไม่เกิน 15 MB ต้องบันทึก Schema ก่อนจึงอัปโหลดได้ และผู้อัปโหลดเอกสารจะเปิดดูได้เมื่อเลือก Template นี้'
+      ] },
+      { h: 'ต่อแต่ละประเภทเอกสาร', items: [
+        'วิธีดึงข้อมูล: AI อ่านเอกสาร (LLM), อ่านจากไฟล์ XML (ระบุ path ของแต่ละฟิลด์), หรืออ่านจากไฟล์ Excel (คลิกเซลล์ในไฟล์ตัวอย่าง อ่านตามแบบฟอร์มเทมเพลตหรือให้ AI อ่าน และให้ AI แนะนำการแมปได้)',
+        'ฟิลด์แบ่งเป็นส่วนหัว (Header) รายละเอียด (Detail) ส่วนท้าย (Footer) แต่ละฟิลด์ใส่ชื่อ คำอธิบายสำหรับ OCR (เขียนให้ตรงกับข้อความบนเอกสารจริงจะแม่นกว่า) และชื่อกลางจาก Dataset',
+        'แปลงเข้า Dataset: เลือก Dataset แล้วกด "เติมฟิลด์จาก Dataset" ระบบสร้างฟิลด์ตามชื่อกลางทั้งหมดพร้อมผูกชื่อกลางให้ (ฟิลด์ที่มีอยู่แล้วไม่ถูกแตะ)',
+        'ใช้เป็น Template เริ่มต้นของประเภทนี้ ใช้เมื่อผู้ใช้อัปโหลดโดยไม่เลือก Template ตั้งได้อันเดียวต่อประเภท',
+        'เอกสารหลายหน้า: กฎรวมหน้าเอกสาร (รวมหน้าต่อเนื่องเป็นเอกสารเดียวเมื่อค่าฟิลด์ที่เลือกตรงกัน เช่นเลขที่ใบกำกับ) และการรวมค่า (Merge Policy) เช่น ใช้ค่าจากหน้าสุดท้าย รวมแถวที่ถูกตัดขึ้นหน้าใหม่ ดึงรายละเอียดจากหน้าแนบ เติมช่องว่างจากแถวที่จับคู่ได้'
+      ] }
+    ],
+    notes: ['ถ้าประเภทเอกสารมีหลาย Template และไม่มีอันไหนตั้งเป็นค่าเริ่มต้น ระบบไม่เดาให้ และอ่านไฟล์ไม่สำเร็จ', 'รายการแสดงชื่อ ประเภทเอกสารและจำนวน Label เวิร์กโฟลว์ที่ผูก และเวลาแก้ไขล่าสุด มีปุ่มทำสำเนา', 'ลบ Schema ที่ถูกใช้ใน Workflow ได้ แต่ระบบเตือน และโหนดที่อ้างถึงจะแสดงสถานะไม่สมบูรณ์']
+  },
+  {
+    n: '4', title: 'Rule Set (ชุดกฎเปรียบเทียบ)', route: '/comparison-rules',
+    sets: [
+      { h: 'กด "สร้างชุดกฎเกณฑ์" แล้วกรอก', items: [
+        'ชื่อ Rule Set (ไม่เกิน 200 ตัวอักษร) คำอธิบาย (ไม่บังคับ ไม่เกิน 500) และสถานะเปิดการใช้งาน',
+        'ประเภทเอกสารที่เกี่ยวข้อง เลือกอย่างน้อย 2 รายการ (ถ้ายังไม่มีให้เพิ่มที่หน้า Doc Type ก่อน)',
+        'กด "สร้าง Rule Set" แล้วระบบพาเข้าหน้ารายละเอียดชุดกฎ'
+      ] },
+      { h: 'ในหน้ารายละเอียดชุดกฎ', items: [
+        'ตารางกฎแบ่งเป็นส่วนหัว คำอธิบาย ส่วนท้าย และส่วนสรุป แต่ละกฎระบุฟิลด์ เอกสารหลัก (MAIN) และวิธีเทียบของเอกสารที่นำมาเทียบ ลากเพื่อสลับลำดับกฎได้',
+        'เพิ่มประเภทเอกสารเป็นคอลัมน์ได้ (Add Doc Type) และตั้งค่าวิธีเทียบของแต่ละฟิลด์ (ดูรายละเอียด 12 วิธีในหน้า Flow ของระบบ)',
+        'ตัวเลือกระดับชุดกฎ: รวมข้อมูลจากโฟลว์ก่อนหน้า, วิธีจับคู่แถวของฟิลด์แบบตาราง, ระดับแถวที่เทียบ, ใช้ชื่อกลาง (Dataset) แทนชื่อฟิลด์เดิมได้ ระบบแสดงแผนว่าจะเปลี่ยนกี่ช่องและช่องไหนเปลี่ยนไม่ได้ก่อนยืนยัน'
+      ] }
+    ],
+    notes: ['ลบชุดกฎที่ถูกใช้ใน Workflow ได้ แต่ระบบเตือน และโหนดเปรียบเทียบที่อ้างถึงจะแสดงสถานะไม่สมบูรณ์', 'วิธี Master Lookup ต้องมีตาราง Master Data ก่อน (หัวข้อ 7)']
+  },
+  {
+    n: '5', title: 'Workflow (จัดการเวิร์กโฟลว์)', route: '/workflow-designer',
+    sets: [
+      { h: 'รายการเวิร์กโฟลว์', items: [
+        'ค้นหาตามชื่อ กรองสถานะ (ร่าง / ใช้งาน / ปิดใช้งาน) เรียงตามจำนวนโหนด',
+        'สร้างเวิร์คโฟลวใหม่ ทำสำเนา ดู Job ของ Workflow นี้ เปิด/ปิดใช้งาน และลบ'
+      ] },
+      { h: 'ในหน้าออกแบบ (canvas)', items: [
+        'ตั้งชื่อและคำอธิบาย ลากโหนดจากแถบด้านข้างมาวาง แล้วเชื่อมโหนดด้วยเส้น (เชื่อมวนซ้ำไม่ได้) กดไอคอนตั้งค่าที่โหนดเพื่อเปิดลิ้นชักตั้งค่า',
+        'โหนด Job: ชื่อโหนด รูปแบบเลข Job เช่น JOB-{yyyy}-{mm}-{dd}- (ระบบต่อท้ายเลขอ้างอิงงานให้) ทีมที่รับผิดชอบ Match key ประเภทเอกสารที่ต้องมี (Required doc types) และ File versioning (เก็บทุก version ไม่ทับของเดิม)',
+        'โหนด Extract (สกัดข้อมูล): Schema Bindings เลือก Label Schema ให้แต่ละ Doc Type ที่รับมาจากโหนด Job หรือ Classify ถ้า Doc Type นั้นยังไม่มี Label Schema ต้องไปสร้างก่อน',
+        'โหนด Comparison (เปรียบเทียบ): เลือก Comparison Rule Set (ไม่บังคับ) ต่อได้จากโหนด Extract เท่านั้น โหนดนี้หยุด Workflow ไว้ให้ทีมตรวจและส่งผลเปรียบเทียบ จึงจะไปต่อ',
+        'โหนดส่งต่อไปยัง Workflow อื่น (Workflow Connect): เลือก Workflow ปลายทางและทีมปลายทาง',
+        'ยังมีโหนดอื่น เช่น รับอีเมล, กรองอีเมล, กรองไฟล์แนบ, จำแนกเอกสาร, มอบหมายทีม, ตรวจสอบ, อนุมัติ, ส่งอีเมล, เชื่อมต่อระบบ และตัวเริ่ม (เอกสารใหม่ / ตามกำหนดเวลา / เริ่มด้วยตนเอง)'
+      ] }
+    ],
+    notes: ['บันทึกในลิ้นชักตั้งค่ายังไม่ถาวร ต้องกด "บันทึก Workflow" อีกครั้ง', 'โหนดที่ยังตั้งค่าไม่ครบ ระบบเตือนให้ตั้งค่าก่อนดำเนินการต่อ', 'เริ่มจากสถานะร่าง แล้วเปิดใช้งาน (ยืนยันในหน้าต่าง) ปิดใช้งานก่อนจึงจะลบได้ ลบแล้วกู้คืนไม่ได้ (ลบโหนด เส้นเชื่อม และการตั้งค่าทั้งหมด)', 'ดูประวัติการรันและผลของแต่ละโหนดได้ในหน้าเดียวกัน']
+  },
+  {
+    n: '6', title: 'ชุด Shipment เริ่มต้น', route: '/shipment-setup',
+    sets: [
+      { h: 'กด "สร้างพรีเซ็ต" แล้วกรอก', items: [
+        'ชื่อพรีเซ็ต เช่น Standard Import Process',
+        'ทีมที่ใช้งาน ทุกบัญชีในทีมที่เลือกจะใช้ชุดนี้อัตโนมัติเมื่อสร้างรายการใหม่',
+        'รายการเวิร์กโฟลว์ เพิ่มทีละรายการตามลำดับที่ต้องการ และเลือกทีมที่ทำงานในแต่ละเวิร์กโฟลว์',
+        'สวิตช์เปิดใช้งาน'
+      ] },
+      { h: 'เพื่ออะไร', items: ['กำหนดลำดับเวิร์กโฟลว์ที่ใช้แทนการเชื่อมต่อ (connect) ในเวิร์กโฟลว์ สำหรับทีมที่เลือก ผู้ใช้ในทีมกด "สร้างรายการใหม่ (Shipment)" แล้วระบบเลือกชุดนี้ให้และล็อกลำดับงานย่อย'] }
+    ],
+    notes: ['รายการมีมุมมองการ์ดและมุมมองรายการ ค้นหา แก้ไข ทำสำเนา และลบได้', 'ลบชุดที่เปิดใช้งานอยู่ได้ แต่ระบบเตือนว่ากระทบการสร้าง Shipment ใหม่ทันที และกู้คืนไม่ได้', 'ถ้าทีมไม่มีชุดที่เปิดใช้งาน ผู้ใช้ต้องกำหนดลำดับงานย่อยเองตอนสร้าง Shipment']
+  },
+  {
+    n: '7', title: 'Master Data (ไม่บังคับ)', route: '/master-data',
+    sets: [
+      { h: 'ใช้เมื่อกฎใช้วิธี Master Lookup', items: [
+        'สร้างตาราง: ชื่อตาราง รหัสตาราง (ภาษาอังกฤษ ตัวเลข _ และ - ขึ้นต้นด้วยตัวอักษร ไม่ซ้ำกัน ใช้อ้างอิงในกฎ) และคำอธิบาย',
+        'เพิ่มรายการ: ชื่อหลักในระบบ (ค่าเต็ม) และคีย์สำหรับจับคู่ (Matching Keys) เช่นชื่อย่อหรือคำที่มักสะกดผิด ระบบเทียบค่าที่อ่านจากเอกสารกับคีย์เหล่านี้'
+      ] }
+    ],
+    notes: ['ลบตารางจะลบข้อมูลทั้งหมดในตารางนั้นด้วย']
+  }
+];
+
+const AdminFlowPage: React.FC = () => (
+  <>
+    <Hero
+      eyebrow="Data Comparison · Admin"
+      title="Admin flow: ตั้งค่าระบบก่อนใช้งาน"
+      lead="สิ่งที่ Admin ต้องตั้งก่อนผู้ใช้สร้าง Shipment ได้ ตั้งแต่ Doc Type, Dataset, Label Schema, Rule Set, Workflow จนถึงชุด Shipment เริ่มต้น ตามเว็บจริง (UAT) ถอดจากโค้ดหน้าเว็บ ยังไม่ใช่ภาพแคปหน้าจอจริง"
+      sources={['/doc-type-settings', '/comparison-rules', '/workflow-designer', '/shipment-setup', '/master-data']}
+    />
+
+    <section>
+      <SectionTitle title="ความเชื่อมโยงของสิ่งที่ต้องตั้ง" subtitle="ลูกศรบอกว่าสิ่งที่ตั้งแล้วถูกนำไปใช้ที่ไหน เลขในกล่องคือลำดับตั้งค่าที่แนะนำ" />
+      <DiagramFigure svg={adminFlowSvg} className="mb-6">
+        ต้นฉบับ <code className="font-mono">docs/diagrams/admin-flow.html</code>
+      </DiagramFigure>
+    </section>
+
+    <section>
+      <SectionTitle title="ลำดับที่แนะนำ" subtitle="เรียงตามสิ่งที่ต้องมีก่อน Rule Set เลือกใส่ในโหนด Comparison หรือไม่ใส่ก็ได้ ส่วน Dataset และ Master Data ตั้งเมื่อต้องใช้" />
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <table className="w-full text-left text-[13px]">
+          <thead>
+            <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-2.5 w-12">#</th>
+              <th className="px-4 py-2.5 w-[170px]">สิ่งที่ตั้ง</th>
+              <th className="px-4 py-2.5 w-[220px]">หน้าที่ตั้ง</th>
+              <th className="px-4 py-2.5">ต้องมีก่อน</th>
+              <th className="px-4 py-2.5">ตั้งอะไร</th>
+              <th className="px-4 py-2.5">ถูกนำไปใช้ที่</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ADMIN_ORDER.map(r => (
+              <tr key={r.n} className="border-t border-slate-100 align-top">
+                <td className="px-4 py-2.5 font-mono font-bold text-[#1f5df9]">{r.n}</td>
+                <td className="px-4 py-2.5 font-bold" style={{ color: NAVY }}>{r.name}</td>
+                <td className="px-4 py-2.5"><code className="font-mono text-[11px] text-slate-500">{r.url}</code></td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium leading-relaxed">{r.needs}</td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium leading-relaxed">{r.sets}</td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium leading-relaxed">{r.usedBy}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {ADMIN_TOPICS.map(t => (
+      <section key={t.n}>
+        <SectionTitle title={`${t.n}. ${t.title}`} subtitle={t.route} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-4">
+            {t.sets.map(g => (
+              <div key={g.h}>
+                <h3 className="text-sm font-black" style={{ color: NAVY }}>{g.h}</h3>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {g.items.map(it => (
+                    <li key={it} className="flex gap-2 text-[13px] text-slate-600 font-medium leading-relaxed">
+                      <ChevronRight size={14} className="shrink-0 mt-1 text-[#1f5df9]" />
+                      <span>{it}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <h3 className="text-sm font-black" style={{ color: NAVY }}>ข้อควรรู้</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {t.notes.map(n => (
+                <li key={n} className="flex gap-2 text-[13px] text-slate-600 font-medium leading-relaxed">
+                  <Info size={14} className="shrink-0 mt-1 text-slate-400" />
+                  <span>{n}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    ))}
+  </>
+);
+
 // ---- page --------------------------------------------------------------------------------------
 
 export const DocsPage: React.FC = () => {
@@ -507,7 +707,7 @@ export const DocsPage: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 py-10 flex flex-col gap-12">
-          {page === 'system-flow' ? <SystemFlowPage /> : <UserFlowPage />}
+          {page === 'system-flow' ? <SystemFlowPage /> : page === 'user-flow' ? <UserFlowPage /> : <AdminFlowPage />}
         </main>
       </div>
     </div>
