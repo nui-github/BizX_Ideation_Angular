@@ -202,7 +202,8 @@ These were caught while scaffolding and are already fixed — noted here so the 
   highlights the section in view, on narrow screens it is a top bar; menu links smooth-scroll to
   anchors (skipped under `prefers-reduced-motion`, scoped to this page). Section order (menu and body
   match): Benefit, principles, roles, build loop, prompts, tools, mock data, copy, checklist, case study,
-  lessons, PO / customer, dev handoff. Its four diagrams (the design loop, the PO / customer review loop, the toolchain and this
+  lessons, PO / customer, dev handoff. The handoff section explains the dashed "do not follow" box of its
+  diagram with a pair of cards (what dev must follow vs demo-only parts such as the random compare result). Its four diagrams (the design loop, the PO / customer review loop, the toolchain and this
   handoff route) are drawn with the diagram-design skill; sources are
   `docs/diagrams/design-loop.html`, `docs/diagrams/po-loop.html`, `docs/diagrams/tools.html` and
   `docs/diagrams/dev-handoff.html`, and the embedded copies are the matching `.svg` files in

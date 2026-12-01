@@ -6,7 +6,7 @@ import poLoopSvg from './design-process/po-loop.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
 import {
   Target, MousePointerClick, MessagesSquare, Hammer, ScanEye, GitCommitHorizontal,
-  Copy, Check, Users, ListChecks, AlertTriangle, BookOpen, Layers, Sparkles, Lightbulb, ArrowRight, TrendingUp, ExternalLink
+  Copy, Check, X, Users, ListChecks, AlertTriangle, BookOpen, Layers, Sparkles, Lightbulb, ArrowRight, TrendingUp, ExternalLink
 } from 'lucide-react';
 
 // Standalone page, served at /design-process (see index.tsx). It is deliberately not linked from
@@ -305,6 +305,20 @@ const LESSONS = [
   { t: 'เดโมที่ดูเหมือนทำงานจริง ≠ ทำงานจริง', d: 'ถ้าฟีเจอร์ยังไม่ต่อกับข้อมูลจริง ให้บอกชัดในสรุปและในเอกสาร จะได้ไม่เข้าใจผิด' },
   { t: 'ตัดสินใจกลับได้ ถ้า commit เล็ก', d: 'เปลี่ยนใจได้เสมอ (เช่น ย้อนกลับให้เลือก key field เอง) เพราะแต่ละก้อนแยกกัน' },
   { t: 'อย่าให้ Claude เลือกแทนในเรื่อง UX ที่คลุมเครือ', d: 'ให้เสนอทางเลือก + แนะนำ แล้วคนตัดสิน ได้ผลลัพธ์ที่ตรงใจกว่าและเรียนรู้เหตุผลไปด้วย' }
+];
+
+const HANDOFF_PORT = [
+  'หน้าจอ ปุ่ม และข้อความที่ผู้ใช้เห็น',
+  'กฎการเปรียบเทียบ เช่น วิธีเทียบและเงื่อนไขผ่าน/ไม่ผ่าน',
+  'ลำดับขั้นตอนและสถานะของงาน',
+  'รูปแบบข้อมูลที่ฟีเจอร์ใช้ (docs/DATA_MODELS.md)'
+];
+
+const HANDOFF_SKIP = [
+  'การสุ่มผลเปรียบเทียบว่าตรงหรือไม่ตรง',
+  'ผลดึงข้อมูลจากเอกสารที่เตรียมไว้ล่วงหน้า',
+  'ข้อมูลตัวอย่างที่สร้างไว้ให้ดูหน้าจอ',
+  'ปุ่มหรือทางลัดที่มีไว้เดโมเท่านั้น'
 ];
 
 const HANDOFF_ITEMS = [
@@ -790,8 +804,30 @@ export const DesignProcessPage: React.FC = () => {
           {/* Swimlane of the handoff route — drawn with the diagram-design skill (profile "bizx");
               source of truth is docs/diagrams/dev-handoff.html. */}
           <DiagramFigure svg={devHandoffSvg} className="mb-6">
-              จาก prototype ถึง Angular ทีละฟีเจอร์ · ฉากเดโมไม่ต้องพอร์ต · ต้นฉบับ <code className="font-mono">docs/diagrams/dev-handoff.html</code>
+              จาก prototype ถึง Angular ทีละฟีเจอร์ · ส่วนจำลองเพื่อเดโมไม่ต้องทำตาม · ต้นฉบับ <code className="font-mono">docs/diagrams/dev-handoff.html</code>
             </DiagramFigure>
+
+          {/* What the dashed "ไม่ต้องทำตาม" box in the diagram means */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div className="rounded-xl bg-white border border-blue-200 p-5 shadow-sm">
+              <h3 className="font-black text-[15px] text-[#1f5df9]">ต้องทำตาม (ของจริง)</h3>
+              <p className="text-[13px] text-slate-600 font-medium leading-relaxed mt-1">
+                สิ่งที่ผู้ใช้เห็นและกฎที่ระบบต้องทำตาม ทีม dev สร้างใหม่ใน Angular ให้เหมือน prototype
+              </p>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600 font-medium">
+                {HANDOFF_PORT.map(x => <li key={x} className="flex gap-2"><Check size={14} className="text-[#1f5df9] mt-0.5 shrink-0" />{x}</li>)}
+              </ul>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5">
+              <h3 className="font-black text-[15px]" style={{ color: NAVY }}>ไม่ต้องทำตาม (ส่วนจำลองเพื่อเดโม)</h3>
+              <p className="text-[13px] text-slate-600 font-medium leading-relaxed mt-1">
+                โค้ดที่มีไว้ให้ prototype ดูเหมือนทำงานจริงตอนรีวิวเท่านั้น ระบบจริงจะได้ผลเหล่านี้จาก backend อยู่แล้ว
+              </p>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600 font-medium">
+                {HANDOFF_SKIP.map(x => <li key={x} className="flex gap-2"><X size={14} className="text-slate-400 mt-0.5 shrink-0" />{x}</li>)}
+              </ul>
+            </div>
+          </div>
 
           <div className="rounded-xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100">
             {HANDOFF_ITEMS.map(item => (
