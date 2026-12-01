@@ -237,7 +237,13 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Rule Set topic
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Label Schema topic
+    is detailed too: list page and its label-count badge, basics and sample document, per-doc-type default
+    template and extraction method (LLM / XML / Excel with cell picking, AI mapping suggestion and header
+    anchors), field sections and types, array tables (region, key column, stop-when, row collapse), dataset
+    mapping (central names, constants, fallbacks, row split, transforms), multi-page documents (merge rules and
+    merge policy), and save / duplicate / delete behaviour; the form also has a `prompt` value (max 4,000
+    characters) with no visible label found in the bundle, so it is not documented. The Rule Set topic
     is the most detailed: create form, header options (instance key, primary doc type for counting items),
     document columns (add / reorder / remove, "combine from previous flow" ticked on the main column of a
     rule row), adding a rule (per-column field path from dataset names or raw paths, per-column operator with
