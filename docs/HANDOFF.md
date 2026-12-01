@@ -237,7 +237,12 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`.
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Rule Set topic
+    is the most detailed: create form, header options (instance key, primary doc type for counting items),
+    document columns (add / reorder / remove, "combine from previous flow" ticked on the main column of a
+    rule row), adding a rule (per-column field path from dataset names or raw paths, per-column operator with
+    its drawer), array item matching (AUTO / Aligned / By index, composite primary key, fallback to index,
+    lookahead), migration to dataset names, and the save behaviour (rules are only kept after "บันทึกกฎเกณฑ์").
   Diagrams use the same expand-to-modal viewer. Sources are `docs/diagrams/data-comparison-flow.html`,
   `job-status.html`, `doc-status.html`, `user-flow-shipment-export.html` and `admin-flow.html` (screenshots referenced by
   relative path so they open from disk); after editing one run `python3 docs/diagrams/extract-svgs.py`, which
