@@ -237,7 +237,12 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The default Shipment set
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Master Data topic
+    covers the list page (cards / list, 20 per page), the create drawer (name, table code rules, duplicate
+    code check), the table page (edit table info, search by full value or matching keys, 50 per page, add / edit /
+    delete entries, how matching keys are typed) and its use by the Master Lookup rule (one match
+    resolves automatically, several or none go to review); the web does not warn when a table still used by a
+    rule is deleted. The default Shipment set
     topic covers the list page, the create / edit drawer (name, teams, ordered workflow steps limited to
     active workflows, active switch), copy (created inactive) and delete, and what the user sees in the create
     Shipment drawer (the team's active set is picked and locks the sub-jobs, per-step job number / team /
