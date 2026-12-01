@@ -237,7 +237,14 @@ These were caught while scaffolding and are already fixed — noted here so the 
     `/doc-type-settings`), Rule Set (`/comparison-rules`), Workflow (`/workflow-designer`), default Shipment
     set (`/shipment-setup`) and optional Master Data (`/master-data`). The 1–6 order is derived from what each
     item needs, not enforced by the web; the web's own navigation menu comes from the back end by permission,
-    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The Workflow topic
+    so pages are cited by route. Content lives in `ADMIN_ORDER` / `ADMIN_TOPICS` in `DocsPage.tsx`. The default Shipment set
+    topic covers the list page, the create / edit drawer (name, teams, ordered workflow steps limited to
+    active workflows, active switch), copy (created inactive) and delete, and what the user sees in the create
+    Shipment drawer (the team's active set is picked and locks the sub-jobs, per-step job number / team /
+    assignee come from each workflow's Job node, only the first job is created, the custom-chain fallback and
+    its "related / not related" check when the team has no set). The page's access condition (a Settings
+    permission plus a JOB_PRESET check in the route) is not documented because its nature is unclear. The
+    Workflow topic
     is detailed as well: list page (filters, sort, copy, delete rules, toggle only when not a draft), canvas
     (header, adding nodes, the 14 selectable node types in 5 palette groups, connection rules, trigger warning),
     per-node settings (Job, Extract, Comparison, Workflow Connect, Classify, Email Ingest, Hybrid Mail Filter,
