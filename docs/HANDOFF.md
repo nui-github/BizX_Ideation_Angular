@@ -213,15 +213,12 @@ These were caught while scaffolding and are already fixed — noted here so the 
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
   rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA) and `#user-flow` ("User flow": Shipment → close
   the job). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
-  - *System flow page, prototype-based part:* a vertical swimlane of one shipment (user / OCR + compare
-    engine / shipment sequence; after the review step a decision "ตีกลับงานก่อนหน้า?" — available from the
-    2nd job onward — either sends the previous job back as REJECTED or continues to Done), the step table,
-    the compare-method list and the tester rules. These are read from the prototype code (`JobStatus`,
-    `handleStartComparison()`, `handleConfirmExport()`, `handleRejectFlow()`, `CreateJobModal`); the step
-    table and the swimlane still use the prototype's status names and have not been re-checked against the
-    live web app.
+  - *System flow page, prototype-based part:* the compare-method list (11 methods in the prototype's Rule
+    Matrix), read from the prototype code. It has not been re-checked against the live web app.
   - *System flow page, live-web part (UAT, read from the web app's public front-end bundle on 2026-12-01,
-    not from the prototype):* the job-status section (WAITING / READY / EXTRACTING / REVIEWING / COMPARING /
+    not from the prototype):* the shipment swimlane and step table (the web creates only the first job of a
+    shipment, later jobs show as "ยังไม่ได้สร้าง" until the back end creates them; upload modal with optional
+    start-OCR; extract then automatic re-compare; reject only when the job has a previous job), the job-status section (WAITING / READY / EXTRACTING / REVIEWING / COMPARING /
     SENDING / DONE in progress-bar order, plus COMPLETED and REJECTED), the document-status section (file
     statuses RECEIVED / EXTRACTING / EXTRACTED / EXTRACT_FAILED, PENDING_REVIEW shown like EXTRACTED, and the
     match badge PROCESSING / MATCHED / UNMATCHED), the tester rules, and the "Cell status" section (result

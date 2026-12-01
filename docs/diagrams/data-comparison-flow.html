@@ -30,11 +30,11 @@
   <div class="frame">
     <p class="eyebrow">Swimlane · Data Comparison</p>
     <h1>เส้นทางของ Shipment ในระบบ Data Comparison</h1>
-    <p class="sub">ตั้งแต่สร้าง Shipment จนปิดงาน ใครทำอะไร และสถานะของงาน (job) เปลี่ยนตอนไหน อ้างอิงจากโค้ดจริงใน DataComparison.tsx และ CreateJobModal.tsx</p>
+    <p class="sub">ตั้งแต่สร้าง Shipment จนปิดงาน ใครทำอะไร และงานเปลี่ยนสถานะตอนไหน ตรงกับเว็บจริง (UAT) อ่านจากโค้ดหน้าเว็บ ชื่อสถานะดูในหัวข้อสถานะงานและสถานะเอกสาร</p>
     <div class="diagram-container">
 <svg viewBox="0 0 960 1192" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dcf-title dcf-desc">
 <title id="dcf-title">เส้นทางของ Shipment ในระบบ Data Comparison</title>
-<desc id="dcf-desc">Swimlane diagram of one shipment through Data Comparison across three lanes (user, OCR and compare engine, shipment sequence): create the shipment, upload files, OCR read, compare by rule, review mismatches, decide whether to reject the previous job (from the second job onward) or press Done, then unlock the next job or finish; dashed loops return to upload.</desc>
+<desc id="dcf-desc">Swimlane diagram of one shipment through Data Comparison in the live web app across three lanes (user, extract and compare engine, shipment sequence): create the shipment which creates only its first job, upload files per document column, extract, compare automatically after each extract, review mismatches by editing or confirming, decide whether to reject the previous job (from the second job onward) or submit the job, then open the next job created by the back end or finish; dashed loops return to upload.</desc>
 <defs>
 <marker id="dcf-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker>
 <marker id="dcf-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f5df9"/></marker>
@@ -68,13 +68,13 @@
 <path d="M 352,752 H 680" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#dcf-arrow)"/>
 <path d="M 256,788 V 836" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#dcf-arrow)"/>
 <rect x="436.0" y="96" width="160" height="16" rx="2" fill="#f1f5f9"/>
-<text x="516" y="108" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้างงานย่อยตาม Preset</text>
+<text x="516" y="108" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >กดสร้าง Shipment</text>
 <rect x="264" y="164" width="84" height="16" rx="2" fill="#f8fafc"/>
 <text x="270" y="176" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เปิดงานแรก</text>
 <rect x="390.0" y="200" width="60" height="16" rx="2" fill="#f1f5f9"/>
 <text x="420" y="212" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >อ่านไฟล์</text>
 <rect x="504" y="372" width="96" height="16" rx="2" fill="#f1f5f9"/>
-<text x="510" y="384" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ครบ ≥ 2 ไฟล์</text>
+<text x="510" y="384" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >Extract เสร็จ</text>
 <rect x="504" y="472" width="56" height="16" rx="2" fill="#f1f5f9"/>
 <text x="510" y="484" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตรวจผล</text>
 <rect x="306.0" y="512" width="48" height="16" rx="2" fill="#f8fafc"/>
@@ -100,13 +100,13 @@
 <rect x="168.0" y="98.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="176.0" y="107.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">1</text>
 <text x="256.0" y="124.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้าง Shipment</text>
-<text x="256.0" y="140.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >เลือก Preset ตั้งชื่อ</text>
+<text x="256.0" y="140.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ตั้งชื่อ เลือกชุดของทีม</text>
 <rect x="680.0" y="92.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="680.0" y="92.0" width="192" height="56" rx="6" fill="#ffffff" stroke="#010136" stroke-width="1"/>
 <rect x="688.0" y="98.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="696.0" y="107.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">2</text>
-<text x="776.0" y="124.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้างงานย่อยตามลำดับ</text>
-<text x="776.0" y="140.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >งานที่ 2 ขึ้นไปถูกล็อกไว้ก่อน</text>
+<text x="776.0" y="124.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >สร้างงานแรกของ Shipment</text>
+<text x="776.0" y="140.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >งานถัดไปยังไม่ถูกสร้าง</text>
 <rect x="160.0" y="196.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="160.0" y="196.0" width="192" height="56" rx="6" fill="#ffffff" stroke="#010136" stroke-width="1"/>
 <rect x="168.0" y="202.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
@@ -118,38 +118,38 @@
 <rect x="408.0" y="306.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="416.0" y="315.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">4</text>
 <text x="496.0" y="332.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >อ่านไฟล์ (OCR)</text>
-<text x="496.0" y="347.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >EXTRACTING → OCR_DONE</text>
+<text x="496.0" y="347.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >EXTRACTING → EXTRACTED</text>
 <rect x="400.0" y="404.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="400.0" y="404.0" width="192" height="56" rx="6" fill="#ffffff" stroke="#010136" stroke-width="1"/>
 <rect x="408.0" y="410.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="416.0" y="419.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">5</text>
 <text x="496.0" y="436.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >เปรียบเทียบตามกฎ</text>
-<text x="496.0" y="451.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >job → PROCESSING</text>
+<text x="496.0" y="451.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >job → COMPARING</text>
 <polygon points="496,500.0 592.0,536 496,572.0 400.0,536" fill="#f8fafc"/><polygon points="496,500.0 592.0,536 496,572.0 400.0,536" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="496" y="540" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ตรงกันทุกฟิลด์?</text>
 <rect x="160.0" y="612.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="160.0" y="612.0" width="192" height="56" rx="6" fill="#ffffff" stroke="#010136" stroke-width="1"/>
 <rect x="168.0" y="618.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="176.0" y="627.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">6</text>
 <text x="256.0" y="644.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ตรวจสอบและแก้ไข</text>
-<text x="256.0" y="659.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >job → REVIEW</text>
+<text x="256.0" y="659.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >job → REVIEWING</text>
 <rect x="160.0" y="836.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="160.0" y="836.0" width="192" height="56" rx="6" fill="rgba(31,93,249,0.08)" stroke="#1f5df9" stroke-width="1"/>
 <rect x="168.0" y="842.0" width="16" height="12" rx="2" fill="transparent" stroke="#1f5df9" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="176.0" y="851.0" fill="#1f5df9" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">7</text>
 <text x="256.0" y="868.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >กด 'เสร็จสิ้น'</text>
-<text x="256.0" y="883.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >job → READY</text>
+<text x="256.0" y="883.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >ส่งงาน (submit)</text>
 <polygon points="776,932.0 872.0,968 776,1004.0 680.0,968" fill="#f8fafc"/><polygon points="776,932.0 872.0,968 776,1004.0 680.0,968" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="776" y="972" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >มีงานถัดไป?</text>
 <rect x="400.0" y="944" width="192" height="48" rx="24.0" fill="#f8fafc"/><rect x="400.0" y="944" width="192" height="48" rx="24.0" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="496.0" y="972.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >Shipment เสร็จสมบูรณ์</text>
 <rect x="680.0" y="1044.0" width="192" height="56" rx="6" fill="#f8fafc"/>
 <rect x="680.0" y="1044.0" width="192" height="56" rx="6" fill="#ffffff" stroke="#010136" stroke-width="1"/>
 <rect x="688.0" y="1050.0" width="16" height="12" rx="2" fill="transparent" stroke="#010136" stroke-opacity="0.4" stroke-width="0.8"/>
 <text x="696.0" y="1059.0" fill="#010136" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" fill-opacity="0.8">8</text>
-<text x="776.0" y="1076.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ปลดล็อกงานถัดไป</text>
-<text x="776.0" y="1092.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >พกไฟล์และคอมเมนต์ไปด้วย</text>
+<text x="776.0" y="1076.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >เปิดงานถัดไป</text>
+<text x="776.0" y="1092.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >หลังบ้านสร้างงานให้</text>
 <polygon points="256,716 352,752 256,788 160,752" fill="#f8fafc"/><polygon points="256,716 352,752 256,788 160,752" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="256" y="756" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ตีกลับงานก่อนหน้า?</text>
 <rect x="680.0" y="724" width="192" height="56" rx="28.0" fill="#f8fafc"/><rect x="680.0" y="724" width="192" height="56" rx="28.0" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="776.0" y="748.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >กลับไปแก้งานก่อนหน้า</text><text x="776.0" y="764.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >prev job → REJECTED</text>
-<text x="648" y="322" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เทียบอัตโนมัติเมื่ออ่านครบ ≥ 2 ไฟล์</text>
-<text x="648" y="340" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >และไม่มีไฟล์ค้างอ่าน (หรือกดเทียบเอง)</text>
+<text x="648" y="322" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เทียบอัตโนมัติทุกครั้งที่ Extract เสร็จ</text>
+<text x="648" y="340" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >(เฉพาะเอกสารที่อ่านเสร็จแล้ว)</text>
 <path d="M 642,318 Q 620.0,317.0 592,336" fill="none" stroke="rgba(1,1,54,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
 <circle cx="592" cy="336" r="2" fill="#010136"/>
 <text x="652" y="634" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตีกลับได้เฉพาะงานที่ 2 ขึ้นไป</text>
