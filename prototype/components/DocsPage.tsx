@@ -4,7 +4,7 @@ import jobStatusSvg from './docs/job-status.svg?raw';
 import docStatusSvg from './docs/doc-status.svg?raw';
 import userFlowSvg from './docs/user-flow.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
-import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, CheckCircle2, XCircle, Loader2, Check, Bug, SkipForward } from 'lucide-react';
+import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle } from 'lucide-react';
 
 // Standalone page, served at /docs (see index.tsx). Like /design-process it is not linked from the
 // app's menu — open the URL directly. It holds the system documentation for Data Comparison as sub-pages
@@ -57,116 +57,115 @@ const DOC_STATUSES = [
   { code: 'ERROR / SKIPPED', th: 'ผิดพลาด / ข้าม', body: 'มีในชนิดข้อมูลและการแสดงผล แต่ flow ปัจจุบันยังไม่ตั้งค่าให้' }
 ];
 
-// Statuses a single table cell can show on the compare page. Grouped by where they come from.
+// Statuses a single cell can show in the compare table of the live web app (workflow-monitor job
+// detail). Taken from the app's own front-end code: result statuses MATCH / MISMATCH / PENDING_REVIEW /
+// NOT_COMPARED, the cp-cell--* classes and their colours, and the labels and tooltips in the cell template.
 const CELL_STATUS_GROUPS: { title: string; hint: string; rows: { code: string; th: string; look: string; body: string }[] }[] = [
   {
     title: 'ผลการเปรียบเทียบ',
-    hint: 'ได้จากการเทียบตามกฎของฟิลด์นั้น เซลล์ที่เทียบแล้วเป็นหนึ่งในค่าเหล่านี้',
+    hint: 'สถานะที่ระบบคำนวณให้ต่อเซลล์ (คอลัมน์ที่ไม่ใช่เอกสารหลัก) กำหนดสีพื้นและไอคอนของเซลล์',
     rows: [
-      { code: 'WAITING', th: 'รอเปรียบเทียบ', look: 'วงกลมหมุน ตัวอักษรจาง', body: 'ยังไม่ได้เทียบ เช่นคอลัมน์ที่ยังไม่ผ่านการตรวจ เมื่อเทียบเสร็จเปลี่ยนเป็นค่าด้านล่าง' },
-      { code: 'MATCH', th: 'ตรงกัน', look: 'พื้นเขียว ไอคอนถูก', body: 'ค่าตรงตามกฎ' },
-      { code: 'SYNONYM', th: 'ตรงกัน (คำพ้อง)', look: 'พื้นเขียว ไอคอนถูก ป้ายชื่อกฎ', body: 'รูปต่างกันแต่ถือว่าตรงตามกฎ เช่น Fuzzy, Bilingual, ตามเงื่อนไข, เทียบตามกลุ่มค่า เอาเมาส์ชี้ป้ายชื่อกฎเพื่อดูเหตุผล' },
-      { code: 'MISMATCH', th: 'ไม่ตรงกัน', look: 'พื้นชมพู ไอคอนกากบาท ค่าสีแดง', body: 'ค่าไม่ตรงตามกฎ ดับเบิลคลิกแก้ค่า OCR หรือกด "ยืนยันใช้ค่านี้" ได้ (ปิดเมื่องานเป็น READY)' },
-      { code: 'NA', th: 'ไม่ได้เปรียบเทียบ', look: 'จางลง 50%', body: 'เซลล์ที่ไม่เข้าเงื่อนไขการเทียบ ไม่นับในผลรวม' },
+      { code: 'MATCH', th: 'ตรงกัน', look: 'พื้นเขียวอ่อน ไอคอนถูกสีเขียว', body: 'ค่าตรงตามกฎของฟิลด์นั้น' },
+      { code: 'MISMATCH', th: 'ไม่ตรงกัน', look: 'พื้นชมพูอ่อน ไอคอนกากบาท ตัวอักษรที่ต่างไฮไลต์ชมพู', body: 'ค่าไม่ตรงกับเอกสารหลัก ตัวอักษรที่ต่างถูกไฮไลต์ มีปุ่ม "ยืนยันใช้ค่านี้" ดับเบิลคลิกเพื่อแก้ค่าได้ (เมื่อมีสิทธิ์แก้และงานยังไม่เสร็จ) และลิงก์ "ทำไม?" ให้ดูสาเหตุที่ OCR อ่านผิด สำหรับบัญชีที่เปิดฟีเจอร์นี้' },
+      { code: 'PENDING_REVIEW', th: 'รอตรวจสอบ', look: 'พื้นเหลืองอ่อน ไอคอนเครื่องหมายคำถามสีส้ม', body: 'ระบบยังไม่ฟันธง และ MISMATCH ที่กำลังให้ AI ตรวจซ้ำก็นับเป็นรอตรวจสอบ ในหัวรายการแสดงเป็น "N รอตรวจสอบ"' },
+      { code: 'NOT_COMPARED', th: 'แสดงคู่กัน (ไม่ตัดสิน)', look: 'พื้นเทาจาง ไม่มีไอคอน ไม่ไฮไลต์', body: 'ฟิลด์ที่ตั้งกฎให้แสดงค่าเทียบกันเฉย ๆ ไม่ตัดสินว่าตรงหรือไม่ จึงไม่นับในจำนวนที่เทียบ' },
+      { code: 'processing', th: 'กำลังตรวจสอบ', look: 'พื้นเทา สปินเนอร์', body: 'หลังผู้ใช้แก้ค่า ระบบเทียบเซลล์นั้นใหม่ ระหว่างนั้นยังไม่มีปุ่มให้กด' },
+      { code: 'reading', th: 'กำลังอ่านข้อมูล', look: 'พื้นเทา สปินเนอร์ ทั้งคอลัมน์', body: 'คอลัมน์ของเอกสารที่ OCR ยังอ่านไม่เสร็จ แถบด้านบนแจ้ง "กำลังอ่านเอกสารอีก N ฉบับ" และผลจะอัปเดตเองเมื่อครบ' },
+      { code: 'empty', th: '—', look: 'พื้นเทาจาง ขีดกลาง', body: 'ไม่มีค่าและไม่มีสถานะ เช่นเอกสารไม่มีฟิลด์นั้น ถ้าทั้งเอกสารไม่มีค่าให้เทียบ แถบเหลืองแจ้ง "<เอกสาร> ยังไม่ถูกตรวจ — ไม่พบค่าให้เทียบ"' },
     ],
   },
   {
-    title: 'บทบาทของคอลัมน์ในแถวนั้น',
-    hint: 'เกิดจากการตั้งว่าเอกสารไหนเป็นต้นทาง และเอกสารไหนมีหรือไม่มีฟิลด์นั้น',
+    title: 'บทบาทของเซลล์ในแถว',
+    hint: 'ขึ้นกับว่าคอลัมน์เป็นเอกสารหลักของกฎ หรือแถวนั้นเป็นแถวสรุป',
     rows: [
-      { code: 'Main', th: 'เอกสารหลัก', look: 'พื้นฟ้า ป้าย Main', body: 'เอกสารที่เป็นค่าอ้างอิงของแถวนั้น เอกสารอื่นเทียบกับค่านี้ (ในข้อมูลตัวอย่างคือ Invoice)' },
-      { code: 'missingInMain', th: 'ไม่มีในเอกสารหลัก', look: 'พื้นฟ้า ข้อความเอียง ป้าย Main', body: 'แถวนี้พบในเอกสารอื่นแต่ไม่มีในเอกสารหลัก เช่นรายการใน Packing List ที่ Invoice ไม่มี' },
-      { code: 'notInDoc', th: 'ไม่มีฟิลด์นี้ในเอกสาร', look: 'พื้นเทา ข้อความเอียง', body: 'เอกสารนั้นไม่มีฟิลด์นี้ ไม่นับว่าไม่ตรง' },
-      { code: '(ไม่มีไฟล์)', th: '-', look: 'ขีดกลาง', body: 'คอลัมน์เอกสารยังไม่ถูกอัปโหลด (MISSING) ไม่บล็อกการเสร็จสิ้น' },
-      { code: '(ไม่มีกฎ)', th: 'เซลล์ว่างพื้นเทา', look: 'พื้นเทา ไม่มีค่า', body: 'ฟิลด์ที่ยังไม่มีกฎเปรียบเทียบใน Compare rules จึงไม่ถูกเทียบ ต้นแบบนี้สุ่มให้เห็นตัวอย่าง 2–3 ฟิลด์ต่อส่วน' },
-      { code: 'Summary', th: 'แถวสรุปยอด', look: 'พื้นม่วง', body: 'ค่าที่คำนวณรวม เช่น Total Quantity ไม่ผ่านกฎรายเอกสาร' },
+      { code: 'base', th: 'Main (เอกสารหลัก)', look: 'พื้นฟ้าอ่อน ป้าย Main', body: 'คอลัมน์ที่เป็นค่าอ้างอิงของกฎนั้น เอกสารอื่นเทียบกับค่านี้ จึงไม่มีสถานะหรือไอคอนผลเปรียบเทียบ' },
+      { code: 'unpaired', th: 'ไม่มีในเอกสารหลัก', look: 'พื้นฟ้าอ่อน ป้าย Main ข้อความแทนค่า', body: 'แถวที่มีแต่ในเอกสารอื่นและจับคู่กับเอกสารหลักไม่ได้ ช่อง Main แสดงข้อความนี้ และแถบเตือนบอกจำนวน "N รายการที่จับคู่กับเอกสารหลักไม่ได้"' },
+      { code: 'summary', th: 'สรุปยอดรวม', look: 'พื้นม่วงอ่อน ป้ายสรุปยอดรวม', body: 'เซลล์ของกฎในส่วน Summary เป็นค่าที่คำนวณรวมของเอกสาร' },
     ],
   },
   {
-    title: 'เกิดจากกฎที่ตั้งใน Compare rules',
-    hint: 'ตั้งที่หน้า Compare rules (Rule Matrix) แล้วเห็นผลที่เซลล์ในหน้าเปรียบเทียบ',
+    title: 'เกิดจากกฎเปรียบเทียบและการรวมแถว',
+    hint: 'ตั้งที่ Compare rules และเครื่องมือ "รวมแถวรายการ" ในหน้าเปรียบเทียบ แล้วเห็นผลเป็นป้ายหรือข้อความเสริมในเซลล์',
     rows: [
-      { code: 'mergedInfo', th: 'ค่าที่ได้จากการรวมค่า', look: 'ไอคอน i ข้างค่า', body: 'กฎ Merge field value รวมฟิลด์เดียวกันจากหลายแถวที่ key เหมือนกัน เอาเมาส์ชี้เพื่อดูสูตร เช่น 10 + 20 = 30' },
-      { code: 'composedInfo', th: 'ค่าที่ประกอบจากหลายฟิลด์', look: 'ป้ายฟ้า', body: 'นำหลายฟิลด์ของเอกสารมาต่อกันตามลำดับที่เลือก เพื่อเทียบกับฟิลด์ปลายทาง' },
-      { code: 'composedInto', th: 'รวมอยู่ใน <ฟิลด์>', look: 'พื้นเทา ป้ายฟ้า', body: 'ฟิลด์ต้นทางที่ถูกนำไปรวมในฟิลด์อื่นแล้ว และเทียบไปแล้วที่แถวนั้น' },
-      { code: 'conditionalSource', th: 'ค่าเดิม: …', look: 'ค่าเดิมขีดฆ่า ป้ายชื่อกฎ', body: 'กฎตามเงื่อนไข ดึงค่าจากเอกสารต้นทางมาแทนค่าที่อ่านได้ และแสดงค่าเดิมไว้ให้ดู ผลเป็น SYNONYM' },
-      { code: 'valueGroups', th: 'เทียบตามกลุ่มค่า', look: 'ป้ายชื่อกฎ', body: 'ถ้าค่าในเอกสารอ้างอิงอยู่ในกลุ่มหนึ่ง ค่าที่ตรวจต้องอยู่ในอีกกลุ่ม ผลเป็น SYNONYM หรือ MISMATCH' },
-      { code: 'itemMatch', th: 'ใช้กับ N รายการ', look: 'ป้ายเขียวมะนาว', body: 'กฎจับคู่รายการตามชื่อ แถวนี้ใช้กับ N รายการของเอกสารอ้างอิง ถ้าจับคู่ไม่ได้ขึ้นเป็นป้ายแดง "จับคู่แถวไม่ได้"' },
-      { code: 'groupedQty', th: 'ทั้งแถว N / ไม่เทียบรายรายการ', look: 'พื้นเทา ป้ายเขียวมะนาว', body: 'เอกสารที่รวมจำนวนหลายรายการไว้แถวเดียว จึงไม่เทียบจำนวนรายรายการ ยอดรวมทั้งหมดเทียบที่แถว Total Quantity' },
-      { code: 'legacyCodes', th: 'รหัส HS ฉบับเก่า', look: 'ตัวเล็กสีเทา เช่น 1234 (HS 2017)', body: 'รหัสในฉบับ (ปี) เก่าที่ระบุไว้ในไฟล์ แสดงให้ดูอย่างเดียว ไม่ใช้เทียบ' },
+      { code: 'mergeTip', th: 'ค่าที่ได้จากการรวมค่า', look: 'ไอคอน i สีฟ้าข้างค่า', body: 'ค่านี้เกิดจากการรวมแถวที่ key เหมือนกันแล้วบวกฟิลด์ตัวเลข (รวมอัตโนมัติ หรือผู้ใช้ปรับการรวมเอง) เอาเมาส์ชี้เพื่อดูว่ารวมจากกี่แถวและสูตร เช่น 10 + 20 = 30' },
+      { code: 'VALUE_GROUPS', th: 'เทียบตามกลุ่มค่า', look: 'ป้ายเม็ดยาสีเทา', body: 'ฟิลด์ที่ใช้กฎเทียบตามกลุ่มค่า ชี้ป้ายเพื่อดูเงื่อนไขและค่าของเอกสารหลักที่ใช้เลือกกลุ่ม' },
+      { code: 'hsCodeHint', th: 'รหัส HS อีกชุด', look: 'ตัวอักษรเล็กสีเทา เช่น 8517.69 (HS 2012)', body: 'รหัส HS อีกชุดที่ระบุไว้ในไฟล์ใต้หัวคอลัมน์อื่น แสดงให้ดูอย่างเดียว ไม่ใช้เทียบ' },
+      { code: 'spread', th: 'หลายรายการเข้าได้เท่ากัน / ยอดรวมกลุ่มไม่ตรง', look: 'ข้อความเล็กสีเทาใต้ค่า', body: 'กรณีหนึ่งรายการของเอกสารหลักตรงกับหลายรายการ ระบบบอกว่ามีผู้เข้าชิงกี่รายการ และเตือนเมื่อยอดรวมของกลุ่มไม่ตรงกับเอกสารหลัก' },
+      { code: 'message', th: 'ข้อความจากกฎ', look: 'ข้อความสีเทาใต้ค่า', body: 'คำอธิบายผลที่กฎส่งมา แสดงใต้ค่า และซ่อนเมื่อเซลล์ถูกยืนยันแล้ว' },
     ],
   },
   {
-    title: 'เกิดจากเครื่องมือในหน้า Compare',
-    hint: 'ผู้ใช้ทำเองระหว่างตรวจผล สถานะนี้ทำให้เซลล์เปลี่ยนจาก MISMATCH หรือไม่ถูกนับในผล',
+    title: 'เกิดจากเครื่องมือในหน้าเปรียบเทียบ',
+    hint: 'ผู้ใช้ทำเองระหว่างตรวจผล',
     rows: [
-      { code: 'skip', th: 'ข้ามการเปรียบเทียบ', look: 'พื้นเทา ค่าขีดฆ่า ปุ่ม "ข้ามการเปรียบเทียบ"', body: 'ผู้ใช้ตั้งกฎข้ามให้ฟิลด์ของเอกสารนั้นในงานนี้ ไม่นับตอนเช็กว่าตรงครบ คลิกที่ปุ่มเพื่อแก้ไขหรือยกเลิก' },
-      { code: 'edited', th: 'แก้ค่า OCR', look: 'ช่องพิมพ์ในเซลล์', body: 'ดับเบิลคลิกเซลล์ MISMATCH แก้ค่า กด Enter แล้วยืนยันในหน้าต่าง "ยืนยันการแก้ไขข้อมูล" (แสดงค่าเดิมและค่าใหม่) คลิกที่อื่นเพื่อยกเลิก ระบบเทียบเซลล์นั้นซ้ำด้วยค่าที่แก้และบันทึกลงประวัติงาน' },
-      { code: 'confirmed', th: 'ยืนยันโดยผู้ใช้', look: 'ป้ายเขียวอ่อน เครื่องหมายถูก', body: 'กด "ยืนยันใช้ค่านี้" ในเซลล์ MISMATCH ถือว่าผ่าน นับเป็นตรง และกดยกเลิกการยืนยันได้ (ปิดเมื่องานเป็น READY)' },
-      { code: 'bug', th: 'รายงานปัญหา (Bug report)', look: 'ไอคอนแมลง มุมขวาบน ตัวเลขจำนวนรายการ', body: 'เอาเมาส์ชี้เซลล์เพื่อเห็นไอคอน กดเพื่อเปิดลิ้นชักรายงาน ถ้ามีรายงานไอคอนเป็นสีแดงค้างไว้พร้อมตัวเลข แต่ละรายการแก้ไขและลบได้ และถูกบันทึกในประวัติงาน' },
+      { code: 'confirmed', th: 'ผ่านการตรวจสอบแล้ว', look: 'พื้นเขียวอ่อน ป้ายสีเขียว ปุ่ม "ยกเลิก"', body: 'กด "ยืนยันใช้ค่านี้" ในเซลล์ MISMATCH ระบบนับเป็นตรง กด "ยกเลิก" เพื่อย้อนได้ ยืนยันได้ทั้งเอกสาร ทั้งคอลัมน์ หรือเฉพาะบางฟิลด์ (และยกเลิกทั้งเอกสารได้) ปิดเมื่องานเสร็จสิ้น' },
+      { code: 'stale', th: 'การยืนยันก่อนหน้า… ไม่ตรงกับผลเทียบนี้แล้ว', look: 'ข้อความสีส้มพร้อมไอคอนเตือน เซลล์กลับเป็น MISMATCH', body: 'เคยยืนยันไว้ แต่ค่าหรือผลเทียบเปลี่ยนไปภายหลัง (เช่นแก้ข้อมูลหรืออ่านไฟล์ใหม่) การยืนยันเดิมจึงไม่มีผล แสดงผู้ยืนยันและเวลา และต้องยืนยันใหม่' },
+      { code: 'editing', th: 'แก้ค่า OCR', look: 'ช่องพิมพ์กรอบสีน้ำเงินในเซลล์', body: 'ดับเบิลคลิกเซลล์ที่แก้ได้ พิมพ์ค่าใหม่ กด Enter แล้วยืนยันในหน้าต่างที่แสดงค่าเดิมกับค่าใหม่ กด Esc หรือคลิกที่อื่นเพื่อยกเลิก หลังบันทึกเซลล์เป็น "กำลังตรวจสอบ" แล้วเทียบใหม่' },
+      { code: 'bug', th: 'แจ้งปัญหาฟิลด์นี้ (Bug report)', look: 'ไอคอนแมลง ถ้ามีรายงานเป็นสีแดงพร้อมตัวเลขจำนวน', body: 'กดไอคอนเพื่อเปิดรายการแจ้งปัญหาของเซลล์ เพิ่มรายงานใหม่ พร้อมระบุ "ค่าที่ควรจะเป็น" ได้ แก้ไขและลบได้ และดูรวมของทั้งงานได้ที่รายการแจ้งปัญหา' },
     ],
   },
 ];
 
-// Mini copies of the compare-table cell, built with the same classes the app uses, so the examples
-// stay recognisable. Each entry is the cell's background and its content.
-const PillRule: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="mt-1 px-1.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-[20px] text-[11px] font-black tracking-tight shadow-sm w-fit max-w-full">{children}</div>
+// Mini copies of the compare-table cell, drawn with the colours the live app uses (see the notes above),
+// so the examples stay recognisable. Each entry is the cell's background and its content.
+const MUTED = '#8c8c8c';
+const VALUE_STYLE: React.CSSProperties = { fontSize: 14, fontWeight: 500, color: '#262626', wordBreak: 'break-word', textAlign: 'center' };
+const Val: React.FC<{ children: React.ReactNode; icon?: 'ok' | 'bad' | 'help' }> = ({ children, icon }) => (
+  <div className="flex items-center justify-center gap-[5px] w-full">
+    <span style={VALUE_STYLE}>{children}</span>
+    {icon === 'ok' && <Check size={14} color="#52c41a" strokeWidth={3} />}
+    {icon === 'bad' && <X size={14} color="#ff4d4f" strokeWidth={3} />}
+    {icon === 'help' && <HelpCircle size={14} color="#faad14" strokeWidth={2.5} />}
+  </div>
 );
-const MainBadge: React.FC = () => (
-  <div className="mt-1 px-1.5 py-0.5 bg-blue-100 text-blue-700 border border-blue-200 rounded-[4px] text-[8px] font-black uppercase tracking-wider shadow-sm w-fit">Main</div>
+const Diff: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span style={{ backgroundColor: '#fecdd3', color: '#9f1239', borderRadius: 2 }}>{children}</span>
 );
-const OkValue: React.FC<{ value: string }> = ({ value }) => (
-  <div className="flex items-center gap-2"><span className="break-all">{value}</span><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /></div>
+const Tag: React.FC<{ bg: string; color: string; border?: string; children: React.ReactNode; pill?: boolean }> = ({ bg, color, border, children, pill }) => (
+  <span style={{ backgroundColor: bg, color, border: border ? `1px solid ${border}` : undefined, borderRadius: pill ? 999 : 4, padding: pill ? '2px 10px' : '2px 8px', fontSize: pill ? 12 : 10, fontWeight: 700, lineHeight: 1.4, whiteSpace: 'nowrap' }}>{children}</span>
 );
-const BluePill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="px-1.5 py-1 bg-blue-50 text-[#1f5df9] border border-blue-200 rounded-[4px] text-[10px] font-bold leading-tight flex items-start gap-1 max-w-full text-left"><Info size={11} className="shrink-0 mt-px" /><span className="break-all">{children}</span></div>
+const ForceButton: React.FC = () => (
+  <span style={{ padding: '3px 12px', fontSize: 12, fontWeight: 600, color: '#389e0d', background: '#f6ffed', border: '1px solid #b7eb8f', borderRadius: 14 }}>ยืนยันใช้ค่านี้</span>
 );
-const LimePill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="px-1.5 py-1 bg-lime-50 text-lime-800 border border-lime-200 rounded-[4px] text-[10px] font-bold leading-tight flex items-start gap-1 max-w-full text-left"><Info size={11} className="shrink-0 mt-px" /><span>{children}</span></div>
+const Small: React.FC<{ children: React.ReactNode; size?: number; mono?: boolean; color?: string }> = ({ children, size = 12, mono, color = MUTED }) => (
+  <span style={{ fontSize: size, color, textAlign: 'center', lineHeight: 1.3, fontFamily: mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : undefined, fontWeight: mono ? 600 : 400 }}>{children}</span>
 );
-const Muted: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="text-[11px] font-bold text-slate-400 italic">{children}</span>
+const Spinner: React.FC = () => (
+  <span style={{ fontSize: 11, fontWeight: 600, color: MUTED }} className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" />{' '}</span>
 );
 
-const CELL_PREVIEWS: Record<string, { bg: string; text?: string; bug?: number; node: React.ReactNode }> = {
-  WAITING: { bg: 'bg-white', node: <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-300 uppercase tracking-widest"><Loader2 size={10} className="animate-spin opacity-60" />WAITING</div> },
-  MATCH: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <OkValue value="INV-2026-001" /> },
-  SYNONYM: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="Bangkok" /><PillRule>Fuzzy 92%</PillRule></> },
-  MISMATCH: { bg: 'bg-rose-50/30', text: 'text-rose-600', node: <><div className="flex items-center gap-2"><span>INV-2026-<span className="bg-rose-200 text-rose-800 rounded-[2px] font-bold px-0.5">0</span>01</span><XCircle size={14} className="text-rose-500 shrink-0" /></div><div className="mt-1 px-2.5 py-0.5 rounded bg-emerald-500 text-white font-extrabold text-[9px] uppercase tracking-wider shadow-sm flex items-center gap-1"><Check size={9} strokeWidth={4} />ยืนยันใช้ค่านี้</div></> },
-  NA: { bg: 'bg-slate-50/10 opacity-50', text: 'text-slate-300', node: <span>N/A</span> },
-  Main: { bg: 'bg-blue-50', text: 'text-slate-600', node: <><span>INV-2026-001</span><MainBadge /></> },
-  missingInMain: { bg: 'bg-blue-50', node: <><Muted>ไม่มีในเอกสารหลัก</Muted><MainBadge /></> },
-  notInDoc: { bg: 'bg-slate-50/60', node: <Muted>ไม่มีฟิลด์นี้ในเอกสาร</Muted> },
-  '(ไม่มีไฟล์)': { bg: 'bg-slate-50/5', node: <span className="text-xs font-bold text-slate-400 font-mono">-</span> },
-  '(ไม่มีกฎ)': { bg: 'bg-slate-100/60', node: <div className="h-6" /> },
-  Summary: { bg: 'bg-purple-50', text: 'text-purple-700', node: <span>1,200</span> },
-  mergedInfo: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <div className="flex items-center gap-2"><span>30</span><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /><Info size={13} className="text-[#1f5df9] shrink-0" /></div> },
-  composedInfo: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="123 Sukhumvit, Bangkok" /><BluePill>123 Sukhumvit + Bangkok</BluePill></> },
-  composedInto: { bg: 'bg-slate-50/60', node: <><Muted>ไม่มีฟิลด์นี้ในเอกสาร</Muted><BluePill>รวมอยู่ใน Address</BluePill></> },
-  conditionalSource: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="TH BKK" /><span className="text-[10px] font-semibold text-slate-400 line-through decoration-slate-300">ค่าเดิม: Bangkok Port</span><PillRule>เปรียบเทียบตามเงื่อนไข</PillRule></> },
-  valueGroups: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="CIF" /><PillRule>เทียบตามกลุ่มค่า</PillRule></> },
-  itemMatch: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="8517.62" /><LimePill>ใช้กับ 3 รายการ</LimePill></> },
-  groupedQty: { bg: 'bg-slate-50/60', node: <><Muted>ไม่เทียบรายรายการ</Muted><div className="px-1.5 py-0.5 bg-lime-50 text-lime-800 border border-lime-200 rounded-[4px] text-[9px] font-black tracking-tight w-fit">ทั้งแถว 120</div></> },
-  legacyCodes: { bg: 'bg-emerald-50', text: 'text-slate-600', node: <><OkValue value="8517.62" /><span className="text-[10px] font-semibold text-slate-400 font-mono">8517.69 (HS 2017)</span></> },
-  skip: { bg: 'bg-slate-100/70', node: <><span className="text-[11px] font-bold text-slate-400 line-through decoration-slate-300">INV-2026-001</span><div className="px-1.5 py-0.5 bg-slate-200 text-slate-600 border border-slate-300 rounded-[4px] text-[8px] font-black uppercase tracking-wider flex items-center gap-1"><SkipForward size={9} strokeWidth={3} />ข้ามการเปรียบเทียบ</div></> },
-  edited: { bg: 'bg-rose-50/30', node: <div className="w-full flex flex-col items-center gap-1"><div className="w-full text-center text-[11px] font-black text-rose-700 bg-white border border-rose-300 rounded px-1.5 py-0.5 ring-2 ring-rose-400/30">INV-2026-001</div><span className="text-[9px] font-bold text-slate-400 leading-tight">กด Enter เพื่อใช้ค่านี้ · คลิกที่อื่นเพื่อยกเลิก</span></div> },
-  confirmed: { bg: 'bg-emerald-50/10', text: 'text-emerald-700', node: <><span>INV-2026-0</span><div className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-[4px] text-[9px] font-black tracking-tight shadow-sm flex items-center gap-1"><Check size={9} className="text-emerald-600" strokeWidth={4} />ยืนยันโดยผู้ใช้</div></> },
-  bug: { bg: 'bg-rose-50/30', text: 'text-rose-600', bug: 2, node: <div className="flex items-center gap-2"><span>INV-2026-0</span><XCircle size={14} className="text-rose-500 shrink-0" /></div> },
+const CELL_PREVIEWS: Record<string, { bg: string; bug?: number; node: React.ReactNode }> = {
+  MATCH: { bg: '#f6ffed', node: <Val icon="ok">INV-2026-001</Val> },
+  MISMATCH: { bg: '#fff2f0', node: <><Val icon="bad">INV-2026-<Diff>0</Diff>01</Val><ForceButton /><span style={{ fontSize: 12, color: '#0644e0' }}>ทำไม?</span></> },
+  PENDING_REVIEW: { bg: '#fffbe6', node: <Val icon="help">INV-2026-001</Val> },
+  NOT_COMPARED: { bg: '#f1f5f999', node: <Val>INV-2026-001</Val> },
+  processing: { bg: '#fafafa', node: <span style={{ ...VALUE_STYLE, color: MUTED }} className="inline-flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /><span style={{ fontSize: 11, fontWeight: 600 }}>กำลังตรวจสอบ</span></span> },
+  reading: { bg: '#fafafa', node: <span style={{ ...VALUE_STYLE, color: MUTED }} className="inline-flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /><span style={{ fontSize: 11, fontWeight: 600 }}>กำลังอ่านข้อมูล</span></span> },
+  empty: { bg: '#f1f5f999', node: <Val>—</Val> },
+  base: { bg: '#eff6ff', node: <div className="flex items-center justify-center gap-[5px]"><span style={VALUE_STYLE}>INV-2026-001</span><Tag bg="#dbeafe" color="#1677ff" border="#bfdbfe">Main</Tag></div> },
+  unpaired: { bg: '#eff6ff', node: <div className="flex items-center justify-center gap-[5px]"><span style={VALUE_STYLE}>ไม่มีในเอกสารหลัก</span><Tag bg="#dbeafe" color="#1677ff" border="#bfdbfe">Main</Tag></div> },
+  summary: { bg: '#f9f0ff', node: <div className="flex items-center justify-center gap-[5px]"><span style={VALUE_STYLE}>1,200</span><Tag bg="#f9f0ff" color="#722ed1">สรุปยอดรวม</Tag></div> },
+  mergeTip: { bg: '#f6ffed', node: <div className="flex items-center justify-center"><Val icon="ok">30</Val><Info size={14} color="#1f5df9" style={{ marginLeft: 6 }} /></div> },
+  VALUE_GROUPS: { bg: '#f6ffed', node: <><Val icon="ok">CIF</Val><Tag bg="#f1f5f9" color="#6b707b" border="#e2e8f0" pill>เทียบตามกลุ่มค่า</Tag></> },
+  hsCodeHint: { bg: '#f6ffed', node: <><Val icon="ok">8517.62</Val><Small size={10} mono color="#a6a6a6">8517.69 (HS 2012)</Small></> },
+  spread: { bg: '#fff2f0', node: <><Val icon="bad">120</Val><Small size={11}>หลายรายการใน Packing List เข้าได้เท่ากัน: ITEM A (120), ITEM B (120)</Small></> },
+  message: { bg: '#fff2f0', node: <><Val icon="bad">TH BKK</Val><Small>ไม่ตรงกับค่าในเอกสารหลัก</Small></> },
+  confirmed: { bg: '#f6ffed', node: <><Val icon="ok">INV-2026-0</Val><div className="flex items-center gap-2"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: '#389e0d', background: '#f6ffed', border: '1px solid #b7eb8f', padding: '2px 9px', borderRadius: 12 }}><Check size={12} strokeWidth={3} />ผ่านการตรวจสอบแล้ว</span><span className="inline-flex items-center gap-0.5" style={{ fontSize: 12, color: MUTED }}><Undo2 size={11} />ยกเลิก</span></div></> },
+  stale: { bg: '#fff2f0', node: <><Val icon="bad">INV-2026-0</Val><span className="inline-flex items-start gap-1 text-left" style={{ fontSize: 12, color: '#ad6800' }}><AlertTriangle size={12} className="shrink-0 mt-0.5" />การยืนยันก่อนหน้า โดย Nui P. เมื่อ 1 ธ.ค. 2026 10:30 ไม่ตรงกับผลเทียบนี้แล้ว</span><ForceButton /></> },
+  editing: { bg: '#fff2f0', node: <div style={{ width: '100%', boxSizing: 'border-box', padding: '3px 6px', textAlign: 'center', border: '1px solid #1677ff', borderRadius: 4, background: '#fff', fontSize: 14 }}>INV-2026-001</div> },
+  bug: { bg: '#fff2f0', bug: 2, node: <Val icon="bad">INV-2026-0</Val> },
 };
 
 const CellPreview: React.FC<{ code: string }> = ({ code }) => {
   const c = CELL_PREVIEWS[code];
   if (!c) return null;
   return (
-    <div className={`relative w-[200px] rounded-md border border-slate-200 overflow-hidden ${c.bg}`} aria-hidden="true">
-      <div className={`px-4 py-4 text-[11px] font-black text-center flex flex-col items-center gap-1.5 ${c.text ?? ''}`}>
-        {c.node}
-      </div>
+    <div className="relative w-[240px] rounded-md border border-slate-200" style={{ background: c.bg }} aria-hidden="true">
+      <div className="px-3 py-3 flex flex-col items-center gap-1.5">{c.node}</div>
       {c.bug !== undefined && (
-        <span className="absolute top-1 right-1 w-5 h-5 rounded-[4px] flex items-center justify-center border text-rose-500 bg-rose-50 border-rose-200">
+        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-[4px] flex items-center justify-center border" style={{ color: '#e5484d', background: '#fff5f5', borderColor: '#f5a5a8' }}>
           <Bug size={11} strokeWidth={2.5} />
-          <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-[3px] rounded-full bg-rose-500 text-white text-[8px] font-black leading-none flex items-center justify-center shadow-sm">{c.bug}</span>
+          <span className="absolute -top-2 -right-2 min-w-[14px] h-[14px] px-[3px] rounded-full text-white text-[8px] font-black leading-none flex items-center justify-center" style={{ background: '#e5484d' }}>{c.bug}</span>
         </span>
       )}
     </div>
@@ -185,7 +184,7 @@ const CellStatusTable: React.FC = () => (
           <thead>
             <tr className="text-[11px] font-black uppercase tracking-wider text-slate-400">
               <th className="px-4 py-2 w-[210px]">ที่เซลล์</th>
-              <th className="px-4 py-2 w-[236px]">ตัวอย่าง</th>
+              <th className="px-4 py-2 w-[276px]">ตัวอย่าง</th>
               <th className="px-4 py-2">ความหมาย</th>
             </tr>
           </thead>
@@ -198,7 +197,7 @@ const CellStatusTable: React.FC = () => (
                 </td>
                 <td className="px-4 py-3">
                   <CellPreview code={r.code} />
-                  <div className="text-[11px] text-slate-400 font-medium mt-1.5 leading-snug w-[200px]">{r.look}</div>
+                  <div className="text-[11px] text-slate-400 font-medium mt-1.5 leading-snug w-[240px]">{r.look}</div>
                 </td>
                 <td className="px-4 py-3 text-slate-600 font-medium leading-relaxed">{r.body}</td>
               </tr>
@@ -343,7 +342,7 @@ const SystemFlowPage: React.FC = () => (
     </section>
 
     <section>
-      <SectionTitle title="สถานะของเซลล์ในตารางเปรียบเทียบ (Cell status)" subtitle="ตารางผลเปรียบเทียบแสดงสถานะต่อเซลล์ (ฟิลด์ × เอกสาร) ซึ่งมาจากผลการเทียบ จากกฎที่ตั้งใน Compare rules และจากเครื่องมือที่ผู้ใช้ใช้ในหน้านี้ เซลล์หนึ่งมีได้หลายป้ายพร้อมกัน เช่น MATCH ที่มีป้ายรวมค่า และมีรายงานปัญหาติดอยู่" />
+      <SectionTitle title="สถานะของเซลล์ในตารางเปรียบเทียบ (Cell status)" subtitle="ตรงกับเว็บจริง (UAT) ณ 1 ธ.ค. 2026 อ่านจากโค้ดฝั่งหน้าเว็บของหน้า workflow-monitor/jobs/:id ตารางผลเปรียบเทียบแสดงสถานะต่อเซลล์ (ฟิลด์ × เอกสาร) จากผลเทียบ จากกฎที่ตั้งไว้ และจากเครื่องมือที่ผู้ใช้ใช้ในหน้านี้ เซลล์หนึ่งมีได้หลายป้ายพร้อมกัน" />
       <CellStatusTable />
     </section>
 
