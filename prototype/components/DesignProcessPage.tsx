@@ -19,17 +19,17 @@ const NAVY = '#010136';
 const SECTIONS = [
   { id: 'benefits', label: 'Benefit' },
   { id: 'principles', label: 'หลักคิด' },
-  { id: 'loop', label: 'วงจรทำงาน' },
-  { id: 'stakeholders', label: 'PO & ลูกค้า' },
-  { id: 'prompts', label: 'วิธีสั่งงาน' },
   { id: 'roles', label: 'บทบาท' },
+  { id: 'loop', label: 'วงจรทำงาน' },
+  { id: 'prompts', label: 'วิธีสั่งงาน' },
   { id: 'tools', label: 'เครื่องมือ' },
   { id: 'mock', label: 'Mock data' },
   { id: 'copy', label: 'ภาษาในหน้าจอ' },
   { id: 'gates', label: 'เช็กลิสต์' },
   { id: 'case', label: 'ตัวอย่างจริง' },
-  { id: 'handoff', label: 'ส่งต่อทีม dev' },
-  { id: 'lessons', label: 'ข้อควรระวัง' }
+  { id: 'lessons', label: 'ข้อควรระวัง' },
+  { id: 'stakeholders', label: 'PO & ลูกค้า' },
+  { id: 'handoff', label: 'ส่งต่อทีม dev' }
 ];
 
 const BENEFITS = [
@@ -554,6 +554,27 @@ export const DesignProcessPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Roles */}
+        <section>
+          <SectionTitle id="roles" icon={Users} title="บทบาท: ใครทำอะไร" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {ROLES.map(role => (
+              <div key={role.who} className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+                <h3 className="font-black text-base" style={{ color: NAVY }}>{role.who}</h3>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {role.does.map(line => (
+                    <li key={line} className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                      <Check size={14} className="text-emerald-500 mt-0.5 shrink-0" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-[12px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">{role.not}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Loop */}
         <section>
           <SectionTitle id="loop" icon={Layers} title="วงจรทำงาน 6 ขั้น" subtitle="วนซ้ำได้ ถ้าตรวจแล้วยังไม่ตรงใจ ให้ย้อนไปขั้น 2 ชี้จุดใหม่" />
@@ -594,46 +615,6 @@ export const DesignProcessPage: React.FC = () => {
           </ol>
         </section>
 
-        {/* Working with the PO and the customer */}
-        <section>
-          <SectionTitle id="stakeholders" icon={Users} title="การทำงานกับ PO และลูกค้า" subtitle="วงรอบใหญ่ที่ครอบวงจร vibe code อยู่ จากโจทย์ ถึงรีวิว ถึงปรับแก้ แล้วทำซ้ำตาม flow เดิม" />
-
-          {/* Swimlane of the outer loop — drawn with the diagram-design skill (profile "bizx");
-              source of truth is docs/diagrams/po-loop.html. */}
-          <DiagramFigure svg={poLoopSvg} className="mb-6">
-              designer รับ requirement จาก PO คิด flow แล้ว vibe code ก่อนนำไปรีวิวกับ PO และลูกค้า ถ้ามีปรับแก้ก็กลับไปเริ่มใหม่ที่ requirement · ต้นฉบับ <code className="font-mono">docs/diagrams/po-loop.html</code>
-            </DiagramFigure>
-
-          <ol className="flex flex-col gap-3 mb-8">
-            {STAKEHOLDER_STEPS.map((step, i) => (
-              <li key={step.title} className="flex gap-4 rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
-                <span className="w-8 h-8 rounded-full bg-[#1f5df9] text-white text-sm font-black flex items-center justify-center shrink-0">{i + 1}</span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-black text-[15px]" style={{ color: NAVY }}>{step.title}</h3>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1f5df9] border border-blue-100 text-[10px] font-black">{step.who}</span>
-                  </div>
-                  <p className="text-sm text-slate-600 font-medium mt-1 leading-relaxed">{step.body}</p>
-                  <div className="mt-2 flex items-start gap-2 text-[12px] font-bold text-slate-500">
-                    <ArrowRight size={13} className="mt-0.5 text-[#1f5df9] shrink-0" />
-                    <span>ได้ผลลัพธ์: {step.out}</span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <h3 className="text-[13px] font-black text-slate-500 tracking-widest uppercase mb-3">แนวปฏิบัติตอนรีวิวและปรับแก้</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {STAKEHOLDER_RULES.map(rule => (
-              <div key={rule.t} className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
-                <h4 className="font-black text-[15px]" style={{ color: NAVY }}>{rule.t}</h4>
-                <p className="text-sm text-slate-600 font-medium mt-1 leading-relaxed">{rule.d}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* Prompts */}
         <section>
           <SectionTitle id="prompts" icon={MessagesSquare} title="วิธีสั่งงานให้ได้ผล" subtitle="ตัวอย่างประโยคที่ใช้จริงในโปรเจกต์นี้ กดคัดลอกไปปรับใช้ได้" />
@@ -655,27 +636,6 @@ export const DesignProcessPage: React.FC = () => {
                   <Lightbulb size={14} className="text-amber-500 shrink-0 mt-0.5" />
                   <span>{item.tip}</span>
                 </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Roles */}
-        <section>
-          <SectionTitle id="roles" icon={Users} title="บทบาท: ใครทำอะไร" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {ROLES.map(role => (
-              <div key={role.who} className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
-                <h3 className="font-black text-base" style={{ color: NAVY }}>{role.who}</h3>
-                <ul className="mt-3 flex flex-col gap-2">
-                  {role.does.map(line => (
-                    <li key={line} className="flex items-start gap-2 text-sm font-medium text-slate-600">
-                      <Check size={14} className="text-emerald-500 mt-0.5 shrink-0" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-4 text-[12px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">{role.not}</p>
               </div>
             ))}
           </div>
@@ -770,6 +730,59 @@ export const DesignProcessPage: React.FC = () => {
           </ol>
         </section>
 
+        {/* Lessons */}
+        <section>
+          <SectionTitle id="lessons" icon={AlertTriangle} title="ข้อควรระวังที่เจอจริง" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {LESSONS.map(lesson => (
+              <div key={lesson.t} className="rounded-xl bg-amber-50/60 border border-amber-200 p-5">
+                <h3 className="font-black text-[15px] text-amber-900">{lesson.t}</h3>
+                <p className="text-sm text-amber-900/80 font-medium mt-1 leading-relaxed">{lesson.d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Working with the PO and the customer */}
+        <section>
+          <SectionTitle id="stakeholders" icon={Users} title="การทำงานกับ PO และลูกค้า" subtitle="วงรอบใหญ่ที่ครอบวงจร vibe code อยู่ จากโจทย์ ถึงรีวิว ถึงปรับแก้ แล้วทำซ้ำตาม flow เดิม" />
+
+          {/* Swimlane of the outer loop — drawn with the diagram-design skill (profile "bizx");
+              source of truth is docs/diagrams/po-loop.html. */}
+          <DiagramFigure svg={poLoopSvg} className="mb-6">
+              designer รับ requirement จาก PO คิด flow แล้ว vibe code ก่อนนำไปรีวิวกับ PO และลูกค้า ถ้ามีปรับแก้ก็กลับไปเริ่มใหม่ที่ requirement · ต้นฉบับ <code className="font-mono">docs/diagrams/po-loop.html</code>
+            </DiagramFigure>
+
+          <ol className="flex flex-col gap-3 mb-8">
+            {STAKEHOLDER_STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4 rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+                <span className="w-8 h-8 rounded-full bg-[#1f5df9] text-white text-sm font-black flex items-center justify-center shrink-0">{i + 1}</span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-black text-[15px]" style={{ color: NAVY }}>{step.title}</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1f5df9] border border-blue-100 text-[10px] font-black">{step.who}</span>
+                  </div>
+                  <p className="text-sm text-slate-600 font-medium mt-1 leading-relaxed">{step.body}</p>
+                  <div className="mt-2 flex items-start gap-2 text-[12px] font-bold text-slate-500">
+                    <ArrowRight size={13} className="mt-0.5 text-[#1f5df9] shrink-0" />
+                    <span>ได้ผลลัพธ์: {step.out}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <h3 className="text-[13px] font-black text-slate-500 tracking-widest uppercase mb-3">แนวปฏิบัติตอนรีวิวและปรับแก้</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {STAKEHOLDER_RULES.map(rule => (
+              <div key={rule.t} className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+                <h4 className="font-black text-[15px]" style={{ color: NAVY }}>{rule.t}</h4>
+                <p className="text-sm text-slate-600 font-medium mt-1 leading-relaxed">{rule.d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Handoff */}
         <section>
           <SectionTitle id="handoff" icon={ArrowRight} title="ส่งต่อทีม dev" subtitle="prototype ไม่ได้ส่งมอบ แต่เป็นเอกสารที่มีชีวิตให้ทีม dev ดูภาพและพฤติกรรม" />
@@ -785,19 +798,6 @@ export const DesignProcessPage: React.FC = () => {
               <div key={item.f} className="p-5 flex flex-col md:flex-row md:items-baseline gap-1 md:gap-4">
                 <code className="font-mono text-[12px] font-bold text-[#1f5df9] bg-blue-50 border border-blue-100 rounded px-2 py-0.5 w-fit shrink-0 md:w-52">{item.f}</code>
                 <span className="text-sm text-slate-600 font-medium leading-relaxed">{item.d}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Lessons */}
-        <section>
-          <SectionTitle id="lessons" icon={AlertTriangle} title="ข้อควรระวังที่เจอจริง" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {LESSONS.map(lesson => (
-              <div key={lesson.t} className="rounded-xl bg-amber-50/60 border border-amber-200 p-5">
-                <h3 className="font-black text-[15px] text-amber-900">{lesson.t}</h3>
-                <p className="text-sm text-amber-900/80 font-medium mt-1 leading-relaxed">{lesson.d}</p>
               </div>
             ))}
           </div>

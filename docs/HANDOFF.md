@@ -200,7 +200,9 @@ These were caught while scaffolding and are already fixed — noted here so the 
   study, the dev handoff and lessons learned: `prototype/components/DesignProcessPage.tsx`, routed by
   pathname in `prototype/index.tsx`; on desktop (lg+) the section menu is a fixed left column that
   highlights the section in view, on narrow screens it is a top bar; menu links smooth-scroll to
-  anchors (skipped under `prefers-reduced-motion`, scoped to this page). Its four diagrams (the design loop, the PO / customer review loop, the toolchain and this
+  anchors (skipped under `prefers-reduced-motion`, scoped to this page). Section order (menu and body
+  match): Benefit, principles, roles, build loop, prompts, tools, mock data, copy, checklist, case study,
+  lessons, PO / customer, dev handoff. Its four diagrams (the design loop, the PO / customer review loop, the toolchain and this
   handoff route) are drawn with the diagram-design skill; sources are
   `docs/diagrams/design-loop.html`, `docs/diagrams/po-loop.html`, `docs/diagrams/tools.html` and
   `docs/diagrams/dev-handoff.html`, and the embedded copies are the matching `.svg` files in
