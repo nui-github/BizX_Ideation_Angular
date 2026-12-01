@@ -265,7 +265,8 @@ These were caught while scaffolding and are already fixed — noted here so the 
     Attachment Filter), save / activate rules (eight node types must be configured before saving or
     activating; unique name; activation needs a saved workflow) and the run history drawer; the Job node's
     "behaviour when a job has a problem" is marked "coming later" in the web. The Label Schema topic
-    is detailed too: list page and its label-count badge, basics and sample document, per-doc-type default
+    is detailed too (a second pass added the Excel cell-picker modes and AI mapping suggestion, header
+    anchors, the XML path picker, the row-split modes and the exact Merge Policy validation rules): list page and its label-count badge, basics and sample document, per-doc-type default
     template and extraction method (LLM / XML / Excel with cell picking, AI mapping suggestion and header
     anchors), field sections and types, array tables (region, key column, stop-when, row collapse), dataset
     mapping (central names, constants, fallbacks, row split, transforms), multi-page documents (merge rules and
