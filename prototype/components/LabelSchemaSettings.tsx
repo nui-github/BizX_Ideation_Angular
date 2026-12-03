@@ -11,7 +11,7 @@ import { Language, DocType, Workflow } from '../types';
 import { MOCK_TEAMS } from '../mock-data/teams.mock';
 import { LabelSchemaEditorV2 } from './LabelSchemaEditorV2';
 import { useDatasets } from './datasetStore';
-import { SampleDocumentField, DocTypeExtras, FieldExtras, MergeSettings, typeOptions, FieldTypeHelp } from './LabelSchemaV1Extras';
+import { SampleDocumentField, DocTypeExtras, SchemaFieldsEditor, MergeSettings } from './LabelSchemaV1Extras';
 
 // The single mocked "logged in" user in this prototype (see Layout.tsx's profile chip) — shared
 // here so any screen that stamps or filters by "who created this" / "my team" agrees on the same values.
@@ -980,6 +980,26 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     }));
   };
 
+  // Drag & drop: move a field before another one (or to the end of a section), switching its section when needed
+  const handleMoveLabel = (docTypeId: string, dragId: string, targetId: string | null, section: 'Header' | 'Description' | 'Footer') => {
+    setFormConfigs(prev => prev.map(cfg => {
+      if (cfg.docTypeId !== docTypeId) return cfg;
+      const moved = cfg.labels.find(l => l.id === dragId);
+      if (!moved) return cfg;
+      const rest = cfg.labels.filter(l => l.id !== dragId);
+      const item = { ...moved, section };
+      if (targetId === null) {
+        let last = -1;
+        rest.forEach((l, i) => { if ((l.section || 'Header') === section) last = i; });
+        rest.splice(last + 1, 0, item);
+      } else {
+        const at = rest.findIndex(l => l.id === targetId);
+        rest.splice(at < 0 ? rest.length : at, 0, item);
+      }
+      return { ...cfg, labels: rest };
+    }));
+  };
+
   const handleSave = () => {
     // 1. Schema name validation
     if (!formName.trim()) {
@@ -1918,229 +1938,19 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                               onFillFromDataset={() => handleFillFromDataset(config.docTypeId)}
                             />
 
-                            {/* 3 Sections (Header, Description, Footer) */}
-                            <div className="p-4 pt-2 space-y-6">
-                              {[
-                                {
-                                  key: 'Header' as const,
-                                  titleTh: 'ส่วนหัว (Header)',
-                                  titleEn: 'Header',
-                                  color: 'bg-blue-600',
-                                  textColor: 'text-blue-700'
-                                },
-                                {
-                                  key: 'Description' as const,
-                                  titleTh: 'คำอธิบาย (Description)',
-                                  titleEn: 'Description',
-                                  color: 'bg-emerald-500',
-                                  textColor: 'text-emerald-700'
-                                },
-                                {
-                                  key: 'Footer' as const,
-                                  titleTh: 'ส่วนท้าย (Footer)',
-                                  titleEn: 'Footer',
-                                  color: 'bg-purple-600',
-                                  textColor: 'text-purple-700'
-                                }
-                              ].map((sect) => {
-                                const sectionLabels = config.labels.filter(label => (label.section || 'Header') === sect.key);
-                                return (
-                                  <div key={sect.key} className="border border-slate-200 rounded-[8px] p-4 bg-white space-y-4 shadow-3xs">
-                                    {/* Section Sub-Header */}
-                                    <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                                      <div className="flex items-center gap-2">
-                                        <span className={`w-2.5 h-2.5 rounded-full ${sect.color}`} />
-                                        <h5 className="text-xs font-black text-slate-800 tracking-tight uppercase mb-0">
-                                          {isTh ? sect.titleTh : sect.titleEn}
-                                        </h5>
-                                        <span className="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-500 rounded-md">
-                                          {sectionLabels.length} {isTh ? 'ฟิลด์' : 'fields'}
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    {/* Fields List */}
-                                    <div className="space-y-3.5">
-                                      {sectionLabels.length === 0 ? (
-                                        <div className="py-6 text-center text-slate-400 text-xs font-medium border border-dashed border-slate-100 rounded-[8px] bg-slate-50/20">
-                                          {isTh ? 'ยังไม่มีฟิลด์ในส่วนนี้' : 'No fields defined. Click "เพิ่ม Field" to begin.'}
-                                        </div>
-                                      ) : (
-                                        <div className="space-y-4 animate-in fade-in duration-200">
-                                          {sectionLabels.map((label) => (
-                                            <div 
-                                              key={label.id} 
-                                              className={`p-2 bg-slate-50/50 rounded-[8px] border border-slate-200/50 ${label.type === 'array' ? 'space-y-3.5' : ''} transition-all`}
-                                            >
-                                              {/* Main Row */}
-                                              <div className="flex gap-4 items-center w-full">
-                                                {/* Field Name Input */}
-                                                <div className="flex-1 min-w-0">
-                                                  <input 
-                                                    type="text"
-                                                    value={label.name}
-                                                    onChange={(e) => handleUpdateLabelRow(config.docTypeId, label.id, { name: e.target.value })}
-                                                    placeholder={isTh ? 'ชื่อ field' : 'field name'}
-                                                    className="w-full px-3.5 py-2 font-mono bg-white text-slate-800 font-semibold border rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-sm h-[40px] transition-all border-slate-200 hover:border-slate-300 focus:border-[#1f5df9]"
-                                                  />
-                                                </div>
-
-                                                {/* Select Field Type */}
-                                                <div className="relative w-36">
-                                                  <select
-                                                    value={label.type || 'string'}
-                                                    onChange={(e) => {
-                                                      const newType = e.target.value;
-                                                      if ((newType === 'array' || newType === 'group') && !label.subLabels) {
-                                                        handleUpdateLabelRow(config.docTypeId, label.id, { type: newType, subLabels: [] });
-                                                      } else {
-                                                        handleUpdateLabelRow(config.docTypeId, label.id, { type: newType });
-                                                      }
-                                                    }}
-                                                    className="w-full pl-3.5 pr-8 py-2 bg-white text-slate-700 border border-slate-200 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-sm font-semibold h-[40px] appearance-none cursor-pointer"
-                                                  >
-                                                    {typeOptions(isTh).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                                  </select>
-                                                  <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
-                                                    <ChevronDown size={14} />
-                                                  </div>
-                                                </div>
-
-                                                <FieldTypeHelp isTh={isTh} />
-
-                                                {/* Dangerously delete label field */}
-                                                <button
-                                                  type="button"
-                                                  onClick={() => handleRemoveLabelRow(config.docTypeId, label.id)}
-                                                  className="p-2 text-rose-500 hover:text-rose-750 hover:bg-rose-50 active:scale-95 border border-transparent rounded-[4px] transition-all cursor-pointer flex items-center justify-center h-[40px] w-[40px]"
-                                                  title={isTh ? 'ลบ Field' : 'Delete field'}
-                                                >
-                                                  <Trash2 size={16} />
-                                                </button>
-                                              </div>
-
-                                              {/* Field Description Input */}
-                                              <div className="mt-2">
-                                                <input
-                                                  type="text"
-                                                  value={label.aiPrompt || ''}
-                                                  onChange={(e) => handleUpdateLabelRow(config.docTypeId, label.id, { aiPrompt: e.target.value })}
-                                                  placeholder={isTh ? `คำอธิบายสำหรับ OCR เช่น "The INVOICE # of the invoice"` : `Description for OCR, e.g. "The INVOICE # of the invoice"`}
-                                                  className="w-full px-3.5 py-2 bg-white/70 text-slate-600 italic border border-slate-200/70 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs h-[34px] transition-all hover:border-slate-300 focus:border-[#1f5df9] focus:not-italic placeholder:not-italic placeholder:text-slate-400"
-                                                />
-                                              </div>
-
-                                              <FieldExtras
-                                                isTh={isTh}
-                                                config={config}
-                                                label={label}
-                                                ds={datasets.find(d => d.id === config.datasetDefinitionId)}
-                                                onChange={(patch) => handleUpdateLabelRow(config.docTypeId, label.id, patch)}
-                                              />
-
-                                              {/* Sub-fields block for array / group type */}
-                                              {(label.type === 'array' || label.type === 'group') && (
-                                                <div className="mb-2 pl-6 border-l-2 border-dashed border-[#1f5df9]/40 space-y-3 pt-1">
-                                                  <div className="flex items-center justify-between">
-                                                    <span className="text-[11px] font-black text-[#010136]/75 uppercase tracking-wider flex items-center gap-1.5 label-section-title">
-                                                      <span className="w-1.5 h-1.5 rounded-full bg-[#16EA9E]" />
-                                                      {isTh ? `ฟิลด์ย่อย (Array Items: ${label.name || '?'})` : `Sub-Fields for Array Items: ${label.name || '?'}`}
-                                                    </span>
-                                                  </div>
-
-                                                  {/* Sub-fields list */}
-                                                  {(!label.subLabels || label.subLabels.length === 0) ? (
-                                                    <div className="p-4 text-center text-slate-400 text-xs font-semibold bg-white/70 border border-dashed border-slate-200/80 rounded-[8px]">
-                                                      {isTh ? 'ยังไม่มีฟิลด์ย่อย กดปุ่มด้านล่างเพื่อเริ่มกำหนดค่า' : 'No nested fields yet. Click the button below to begin.'}
-                                                    </div>
-                                                  ) : (
-                                                    <div className="space-y-2.5">
-                                                      {label.subLabels.map((subLabel) => (
-                                                        <div key={subLabel.id} className="p-3 bg-white rounded-[8px] border border-slate-200/60 shadow-3xs hover:shadow-2xs transition-all animate-in slide-in-from-top-1 duration-150 space-y-2">
-                                                          <div className="flex gap-3 items-center w-full">
-                                                            {/* Sub-Field Name Input */}
-                                                            <div className="flex-1 min-w-0">
-                                                              <input 
-                                                                type="text"
-                                                                value={subLabel.name}
-                                                                onChange={(e) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, { name: e.target.value })}
-                                                                placeholder={isTh ? 'ชื่อ field ย่อย' : 'sub-field name'}
-                                                                className="w-full px-3 py-1.5 font-mono bg-white text-slate-800 font-semibold border border-slate-200 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs h-[36px] transition-all hover:border-slate-300 focus:border-[#1f5df9]"
-                                                              />
-                                                            </div>
-
-                                                            {/* Sub-Field Type Selector */}
-                                                            <div className="relative w-32">
-                                                              <select
-                                                                value={subLabel.type || 'string'}
-                                                                onChange={(e) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, { type: e.target.value })}
-                                                                className="w-full pl-3 pr-8 py-1.5 bg-white text-slate-700 border border-slate-200 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs font-semibold h-[36px] appearance-none cursor-pointer"
-                                                              >
-                                                                {typeOptions(isTh, true).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                                              </select>
-                                                              <div className="pointer-events-none absolute inset-y-0 right-2 w-4 flex items-center text-slate-400">
-                                                                <ChevronDown size={12} />
-                                                              </div>
-                                                            </div>
-
-                                                            {/* Delete Sub-Field */}
-                                                            <button
-                                                              type="button"
-                                                              onClick={() => handleRemoveSubLabelRow(config.docTypeId, label.id, subLabel.id)}
-                                                              className="p-1.5 text-rose-500 hover:text-rose-750 hover:bg-rose-50 active:scale-95 border border-transparent rounded-[4px] transition-all cursor-pointer flex items-center justify-center h-[32px] w-[32px]"
-                                                              title={isTh ? 'ลบ field ย่อย' : 'Delete sub-field'}
-                                                            >
-                                                              <Trash2 size={13} />
-                                                            </button>
-                                                          </div>
-                                                          <input
-                                                            type="text"
-                                                            value={subLabel.aiPrompt || ''}
-                                                            onChange={(e) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, { aiPrompt: e.target.value })}
-                                                            placeholder={isTh ? `คำอธิบายคอลัมน์ เช่น "Column DESCRIPTION OF GOODS"` : `Column description, e.g. "Column DESCRIPTION OF GOODS"`}
-                                                            className="w-full px-3 py-1.5 bg-white/70 text-slate-600 italic border border-slate-200/70 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs h-[30px] transition-all hover:border-slate-300 focus:border-[#1f5df9] focus:not-italic placeholder:not-italic placeholder:text-slate-400"
-                                                          />
-                                                          <FieldExtras
-                                                            isTh={isTh}
-                                                            config={config}
-                                                            label={subLabel}
-                                                            parent={label}
-                                                            ds={datasets.find(d => d.id === config.datasetDefinitionId)}
-                                                            onChange={(patch) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, patch)}
-                                                          />
-                                                        </div>
-                                                      ))}
-                                                    </div>
-                                                  )}
-
-                                                  <Button
-                                                    type="dashed"
-                                                    onClick={() => handleAddSubLabelRow(config.docTypeId, label.id)}
-                                                    className="border-dashed border-[#1f5df9]/50 text-[#1f5df9] hover:text-[#0352cc] hover:border-[#0352cc] text-[11px] h-[26px] py-0 px-2.5 rounded-[4px] flex items-center justify-center w-full font-bold"
-                                                  >
-                                                    <Plus size={12} className="mr-1" />
-                                                    {isTh ? 'เพิ่ม Field ย่อย' : 'Add Sub Field'}
-                                                  </Button>
-                                                </div>
-                                              )}
-                                            </div>
-                                          ))}
-                                        </div>
-                                      )}
-
-                                      <button
-                                        type="button"
-                                        onClick={() => handleAddLabelRow(config.docTypeId, sect.key)}
-                                        className="w-full px-3 py-1.5 border border-dashed border-[#1f5df9]/40 hover:border-[#1f5df9]/70 hover:bg-[#1f5df9]/5 hover:text-[#1f5df9] text-[#1f5df9]/80 font-black text-xs rounded-[4px] transition-all flex items-center justify-center gap-1 bg-white cursor-pointer active:scale-98"
-                                      >
-                                        <Plus size={12} className="text-[#1f5df9]" />
-                                        <span>{isTh ? 'เพิ่ม Field' : 'Add Field'}</span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            {/* Schema Fields — laid out like the UAT drawer */}
+                            <SchemaFieldsEditor
+                              isTh={isTh}
+                              config={config}
+                              ds={datasets.find(d => d.id === config.datasetDefinitionId)}
+                              onAdd={(section) => handleAddLabelRow(config.docTypeId, section)}
+                              onUpdate={(id, patch) => handleUpdateLabelRow(config.docTypeId, id, patch)}
+                              onRemove={(id) => handleRemoveLabelRow(config.docTypeId, id)}
+                              onAddSub={(id) => handleAddSubLabelRow(config.docTypeId, id)}
+                              onUpdateSub={(id, subId, patch) => handleUpdateSubLabelRow(config.docTypeId, id, subId, patch)}
+                              onRemoveSub={(id, subId) => handleRemoveSubLabelRow(config.docTypeId, id, subId)}
+                              onMove={(dragId, targetId, section) => handleMoveLabel(config.docTypeId, dragId, targetId, section)}
+                            />
                           </motion.div>
                         )}
                       </AnimatePresence>

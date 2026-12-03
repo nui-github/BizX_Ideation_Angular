@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Select, Checkbox, Switch, Tooltip, Popover, Modal, message } from 'antd';
-import { Plus, Trash2, Info, GitMerge, FileText, Check } from 'lucide-react';
+import { Select, Input, Checkbox, Switch, Tooltip, Popover, Modal, message } from 'antd';
+import { Plus, Trash2, Info, GitMerge, FileText, Check, GripVertical } from 'lucide-react';
 import type { SchemaLabel, DocTypeSchemaConfig, MergeRule, MergePolicy } from './LabelSchemaSettings';
 import { DatasetDefinition, datasetKeys, SUM_FILTER_OPS } from './datasetStore';
 
@@ -50,7 +50,7 @@ export const FieldTypeHelp: React.FC<{ isTh: boolean }> = ({ isTh }) => (
       </dl>
     }
   >
-    <button type="button" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1f5df9] cursor-pointer bg-transparent border-0"><Info size={13} />{isTh ? 'ประเภทฟิลด์' : 'Field types'}</button>
+    <button type="button" className="inline-flex items-center gap-1 p-0 border-0 bg-transparent text-[12px] text-slate-500 hover:text-[#1f5df9] cursor-pointer"><Info size={13} />{isTh ? 'ประเภทฟิลด์' : 'Field types'}</button>
   </Popover>
 );
 
@@ -314,7 +314,7 @@ export const FieldExtras: React.FC<FieldExtrasProps> = ({ isTh, config, label, p
   if (!hasAnything) return null;
 
   return (
-    <div className="mt-2 space-y-2">
+    <div className="mt-1.5 space-y-1.5">
       {/* Excel cell / XML path */}
       {showPath && method === 'excel' && (
         <div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-bold text-slate-500 w-[76px] shrink-0">{t('ช่องใน Excel', 'Excel cell')}</span>
@@ -557,3 +557,148 @@ export const MergeSettings: React.FC<MergeSettingsProps> = ({ isTh, configs, rul
 };
 
 export const ConfirmedBadge: React.FC = () => <Check size={12} />;
+
+/* ------------------------------------------------------------------ "Schema Fields" list (laid out like the UAT drawer) */
+
+type Section = 'Header' | 'Description' | 'Footer';
+
+const SECTIONS: { key: Section; th: string; en: string; dot: string }[] = [
+  { key: 'Header', th: 'ส่วนหัว (Header)', en: 'Header', dot: 'bg-blue-600' },
+  { key: 'Description', th: 'รายการ (Description)', en: 'Description', dot: 'bg-emerald-500' },
+  { key: 'Footer', th: 'ส่วนท้าย (Footer)', en: 'Footer', dot: 'bg-purple-600' },
+];
+
+interface SchemaFieldsEditorProps {
+  isTh: boolean;
+  config: DocTypeSchemaConfig;
+  ds?: DatasetDefinition;
+  onAdd: (section: Section) => void;
+  onUpdate: (id: string, patch: Partial<SchemaLabel>) => void;
+  onRemove: (id: string) => void;
+  onAddSub: (id: string) => void;
+  onUpdateSub: (id: string, subId: string, patch: Partial<SchemaLabel>) => void;
+  onRemoveSub: (id: string, subId: string) => void;
+  /** Drop `dragId` before `targetId` (or at the end of `section` when targetId is null). */
+  onMove: (dragId: string, targetId: string | null, section: Section) => void;
+}
+
+export const SchemaFieldsEditor: React.FC<SchemaFieldsEditorProps> = ({ isTh, config, ds, onAdd, onUpdate, onRemove, onAddSub, onUpdateSub, onRemoveSub, onMove }) => {
+  const t = (th: string, en: string) => (isTh ? th : en);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const typeSel = 'schema-type-select';
+
+  const dragProps = (id: string) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      setDragId(id);
+      e.dataTransfer.effectAllowed = 'move';
+      const item = (e.currentTarget as HTMLElement).closest('[data-field-item]');
+      if (item) e.dataTransfer.setDragImage(item, 0, 0);
+    },
+    onDragEnd: () => { setDragId(null); setOverId(null); },
+  });
+
+  const removeBtn = (onClick: () => void, title: string) => (
+    <Tooltip title={title}><button type="button" aria-label={title} onClick={onClick} className="shrink-0 w-6 h-6 inline-flex items-center justify-center bg-transparent border-0 rounded-[4px] text-slate-400 cursor-pointer hover:text-rose-600 hover:bg-rose-50"><Trash2 size={14} /></button></Tooltip>
+  );
+
+  return (
+    <div className="p-4 pt-3">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-black text-slate-800 tracking-tight uppercase">Schema Fields</span>
+        <FieldTypeHelp isTh={isTh} />
+      </div>
+      <div className="flex flex-col gap-2">
+        {SECTIONS.map(sect => {
+          const fields = config.labels.filter(l => (l.section || 'Header') === sect.key);
+          return (
+            <div
+              key={sect.key}
+              className="flex flex-col gap-1.5 p-2 border border-slate-200/70 rounded-[8px] bg-slate-50/60"
+              onDragOver={e => { if (dragId) e.preventDefault(); }}
+              onDrop={e => { e.preventDefault(); if (dragId) onMove(dragId, null, sect.key); setDragId(null); setOverId(null); }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-600 uppercase"><span className={`w-2 h-2 rounded-full ${sect.dot}`} />{isTh ? sect.th : sect.en}<span className="px-1.5 py-px text-[10px] font-bold bg-white border border-slate-200 text-slate-500 rounded-[4px] normal-case tracking-normal">{fields.length}</span></span>
+              </div>
+
+              {fields.length === 0 && <div className="py-2.5 text-center text-[13px] text-slate-300 border border-dashed border-slate-200 rounded-[4px] bg-white/60">{t('ยังไม่มีฟิลด์ในส่วนนี้', 'No fields in this section yet')}</div>}
+
+              {fields.map(label => {
+                const isTable = label.type === 'array' || label.type === 'group';
+                return (
+                  <div
+                    key={label.id}
+                    data-field-item
+                    onDragOver={e => { if (dragId && dragId !== label.id) { e.preventDefault(); e.stopPropagation(); setOverId(label.id); } }}
+                    onDrop={e => { e.preventDefault(); e.stopPropagation(); if (dragId && dragId !== label.id) onMove(dragId, label.id, sect.key); setDragId(null); setOverId(null); }}
+                    className={`flex flex-col border rounded-[6px] overflow-hidden bg-white transition-opacity ${dragId === label.id ? 'opacity-35' : ''} ${overId === label.id ? 'border-[#1f5df9]' : 'border-slate-200/80'}`}
+                  >
+                    <div className="flex items-center gap-2 px-2 py-1.5 bg-slate-50">
+                      <span {...dragProps(label.id)} title={t('ลากเพื่อเรียงลำดับ', 'Drag to reorder')} className="flex items-center shrink-0 cursor-grab text-slate-400 active:cursor-grabbing"><GripVertical size={14} /></span>
+                      <Input size="small" className="flex-1 min-w-0 !font-mono" maxLength={200} value={label.name} placeholder={t('ชื่อ field', 'field name')} onChange={e => onUpdate(label.id, { name: e.target.value })} />
+                      <Select
+                        size="small"
+                        className={`${typeSel} !w-[150px] shrink-0`}
+                        classNames={{ popup: { root: POPUP } }}
+                        value={label.type || 'string'}
+                        options={typeOptions(isTh)}
+                        onChange={v => onUpdate(label.id, (v === 'array' || v === 'group') && !label.subLabels ? { type: v, subLabels: [] } : { type: v })}
+                      />
+                      {removeBtn(() => onRemove(label.id), t('ลบ Field', 'Delete field'))}
+                    </div>
+                    <input
+                      type="text"
+                      value={label.aiPrompt || ''}
+                      onChange={e => onUpdate(label.id, { aiPrompt: e.target.value })}
+                      placeholder={t('คำอธิบายสำหรับ OCR เช่น "The INVOICE # of the invoice"', 'Description for OCR, e.g. "The INVOICE # of the invoice"')}
+                      className="w-full border-0 border-t border-dashed border-slate-200/80 px-2 py-1 text-xs italic bg-transparent text-slate-600 placeholder:text-slate-300 focus:outline-none focus:bg-slate-50 focus:not-italic"
+                    />
+                    <div className="px-3 pb-2">
+                      <FieldExtras isTh={isTh} config={config} label={label} ds={ds} onChange={patch => onUpdate(label.id, patch)} />
+                    </div>
+
+                    {isTable && (
+                      <div className="flex flex-col gap-1.5 px-2.5 py-2 bg-white border-t border-slate-200/80">
+                        {(label.subLabels || []).map(sub => (
+                          <div key={sub.id} className="flex flex-col border border-slate-200/80 rounded-[4px] overflow-hidden">
+                            <div className="flex items-center gap-2 px-2 py-1 bg-slate-50/70">
+                              <Input size="small" className="flex-1 min-w-0 !font-mono" maxLength={200} value={sub.name} placeholder={t('ชื่อ field ย่อย', 'sub-field name')} onChange={e => onUpdateSub(label.id, sub.id, { name: e.target.value })} />
+                              <Select
+                                size="small"
+                                className="!w-[130px] shrink-0"
+                                classNames={{ popup: { root: POPUP } }}
+                                value={sub.type || 'string'}
+                                options={typeOptions(isTh, true)}
+                                onChange={v => onUpdateSub(label.id, sub.id, { type: v })}
+                              />
+                              {removeBtn(() => onRemoveSub(label.id, sub.id), t('ลบ field ย่อย', 'Delete sub-field'))}
+                            </div>
+                            <input
+                              type="text"
+                              value={sub.aiPrompt || ''}
+                              onChange={e => onUpdateSub(label.id, sub.id, { aiPrompt: e.target.value })}
+                              placeholder={t('คำอธิบายคอลัมน์ เช่น "Column DESCRIPTION OF GOODS"', 'Column description, e.g. "Column DESCRIPTION OF GOODS"')}
+                              className="w-full border-0 border-t border-dashed border-slate-200/80 px-2 py-1 text-xs italic bg-transparent text-slate-600 placeholder:text-slate-300 focus:outline-none focus:bg-slate-50 focus:not-italic"
+                            />
+                            <div className="px-3 pb-1.5">
+                              <FieldExtras isTh={isTh} config={config} label={sub} parent={label} ds={ds} onChange={patch => onUpdateSub(label.id, sub.id, patch)} />
+                            </div>
+                          </div>
+                        ))}
+                        <button type="button" onClick={() => onAddSub(label.id)} className={`${addBtn} !self-stretch justify-center`}><Plus size={12} />{t('เพิ่ม Field ย่อย', 'Add Sub Field')}</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              <button type="button" onClick={() => onAdd(sect.key)} className={`${addBtn} !self-stretch justify-center !h-[28px]`}><Plus size={12} />{t('เพิ่ม Field', 'Add Field')}</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
