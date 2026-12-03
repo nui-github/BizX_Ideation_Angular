@@ -77,9 +77,8 @@ export interface LabelSchemaEditorV2Props {
   formDocTypes: string[];
   formConfigs: DocTypeSchemaConfig[];
   errorMsg: string;
-  selectedDocTypeToAdd: string | undefined; setSelectedDocTypeToAdd: (v: string | undefined) => void;
-  onAddDocType: () => void;
-  onRemoveDocType: (docTypeId: string) => void;
+  /** A schema has exactly one document type: set it (replacing the current one, with its fields). */
+  onSetDocType: (docTypeId: string) => void;
   onUpdateDocType: (docTypeId: string, updates: Partial<DocTypeSchemaConfig>) => void;
   onPickSampleFile: (docTypeId: string, method: 'xml' | 'excel') => void;
   onAddLabel: (docTypeId: string, section: Section) => void;
@@ -509,6 +508,25 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     });
   };
 
+  // Switch the schema's one document type. Fields already read for the old type are dropped, so ask first.
+  const changeDocType = (id: string) => {
+    if (config && id === config.docTypeId) return;
+    const apply = () => {
+      (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
+      window.clearTimeout(readTimer.current);
+      setUploads({}); setReading({}); setGenerated({}); setAnswers({}); setMissingAns({}); setPdfSamples({});
+      setEditKey(null); setPicked(null); setAddOpen(false);
+      p.onSetDocType(id); bump();
+    };
+    if (config && config.labels.length > 0) {
+      Modal.confirm({
+        title: t('เปลี่ยนประเภทเอกสาร?', 'Change the document type?'),
+        content: t('field ที่ตั้งไว้ของประเภทเอกสารเดิมจะถูกล้าง ต้องอัปโหลดไฟล์ตัวอย่างและเริ่มสร้างสคีมาใหม่', 'The fields set for the current document type are cleared; you upload a sample and start the schema again.'),
+        okText: t('เปลี่ยน', 'Change'), cancelText: t('ยกเลิก', 'Cancel'), centered: true, zIndex: 2200, onOk: apply,
+      });
+    } else apply();
+  };
+
   const colSpan = method === 'ai' ? 5 : 6;
   const titleText = p.isEditing ? t('ตั้งค่า Label schema ของคุณ', 'Configure Your Label Schema') : t('สร้างสคีมาใหม่ในระบบ', 'Create New Label Schema');
   const mergeField = enabledItems.find(i => canonOf(i.label) === 'invoiceNo')?.label.name || t('เลขที่ใบกำกับสินค้า', 'Invoice number');
@@ -574,21 +592,18 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[12.5px] text-[#6b707b]">{t('ประเภทเอกสาร', 'Document types')} <span className="text-rose-500">*</span></span>
-              <div role="tablist" className="flex flex-wrap items-center gap-1">
-                {p.formConfigs.map(c => {
-                  const on = c.docTypeId === activeId;
-                  return (
-                    <span key={c.docTypeId} className={`inline-flex items-center h-[32px] rounded-[6px] border ${on ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9]' : 'bg-white border-[#d9d9d9] text-[#010819]'}`}>
-                      <button type="button" role="tab" aria-selected={on} onClick={() => { setActiveId(c.docTypeId); setPicked(null); }} className="h-full pl-3 pr-1.5 text-[13px] font-medium cursor-pointer">{docTypeName(c.docTypeId)}</button>
-                      <button type="button" onClick={() => { p.onRemoveDocType(c.docTypeId); bump(); }} className="h-full pr-2 pl-0.5 text-[#a0a3ac] hover:text-[#f04542] cursor-pointer" aria-label={t(`ลบ ${docTypeName(c.docTypeId)}`, `Remove ${docTypeName(c.docTypeId)}`)}><X size={12} /></button>
-                    </span>
-                  );
-                })}
-              </div>
-              <Select className="w-52" size="middle" placeholder={t('เลือกประเภทเอกสาร', 'Select Document Type')} value={p.selectedDocTypeToAdd} onChange={v => p.setSelectedDocTypeToAdd(v)}
-                options={p.docTypes.filter(d => !p.formDocTypes.includes(d.id)).map(d => ({ label: `[${d.id}] ${d.name}`, value: d.id }))} />
-              <button type="button" className={`${btnSmall} !h-[32px]`} disabled={!p.selectedDocTypeToAdd} onClick={() => { p.onAddDocType(); bump(); }}>+ {t('เพิ่ม', 'Add')}</button>
+              <span className="text-[12.5px] text-[#6b707b]">{t('ประเภทเอกสาร', 'Document type')} <span className="text-rose-500">*</span></span>
+              <Select
+                className="w-72"
+                size="middle"
+                showSearch
+                optionFilterProp="label"
+                placeholder={t('เลือกประเภทเอกสาร', 'Select Document Type')}
+                value={config?.docTypeId}
+                options={p.docTypes.map(d => ({ label: `[${d.id}] ${d.name}`, value: d.id }))}
+                onChange={(v: string) => changeDocType(v)}
+              />
+              <span className="text-[12.5px] text-[#a0a3ac]">{t('1 สคีมามีได้ 1 ประเภทเอกสาร', 'One schema covers one document type')}</span>
             </div>
 
             {!config ? (

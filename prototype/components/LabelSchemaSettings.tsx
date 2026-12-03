@@ -1583,9 +1583,11 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
           formDocTypes={formDocTypes}
           formConfigs={formConfigs}
           errorMsg={errorMsg}
-          selectedDocTypeToAdd={selectedDocTypeToAdd} setSelectedDocTypeToAdd={setSelectedDocTypeToAdd}
-          onAddDocType={handleAddNewDocTypeClick}
-          onRemoveDocType={handleRemoveDocTypeConfig}
+          onSetDocType={(id) => {
+            setFormDocTypes([id]);
+            setFormConfigs([{ docTypeId: id, labels: [], extractionMethod: 'ai' }]);
+            setExpandedDocTypes({ [id]: true });
+          }}
           onUpdateDocType={handleUpdateDocTypeConfig}
           onPickSampleFile={handlePickSampleFile}
           onAddLabel={handleAddLabelRow}
