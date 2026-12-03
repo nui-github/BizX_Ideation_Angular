@@ -23,6 +23,22 @@ import { useDatasets } from './datasetStore';
 
 type Section = 'Header' | 'Description' | 'Footer';
 type Method = 'ai' | 'xml' | 'excel';
+
+// Sample files the editor accepts, and which ways of reading each one allows.
+type UploadKind = 'image' | 'pdf' | 'xlsx' | 'xml';
+const ACCEPT = '.jpg,.jpeg,.png,.pdf,.xml,.xls,.xlsx';
+const kindOfFile = (name: string): UploadKind | null => {
+  const e = (name.split('.').pop() || '').toLowerCase();
+  if (e === 'jpg' || e === 'jpeg' || e === 'png') return 'image';
+  if (e === 'pdf') return 'pdf';
+  if (e === 'xml') return 'xml';
+  if (e === 'xls' || e === 'xlsx') return 'xlsx';
+  return null;
+};
+const KIND_BADGE: Record<UploadKind, string> = { image: 'IMG', pdf: 'PDF', xlsx: 'XLSX', xml: 'XML' };
+/** Images and PDFs are read by the AI only; Excel by the AI or by cells; XML by its paths only. */
+const methodsFor = (k?: UploadKind): Method[] => (!k ? ['ai', 'excel', 'xml'] : k === 'xlsx' ? ['ai', 'excel'] : k === 'xml' ? ['xml'] : ['ai']);
+const defaultMethodFor = (k: UploadKind): Method => (k === 'xlsx' ? 'excel' : k === 'xml' ? 'xml' : 'ai');
 type Tone = 'neutral' | 'ok' | 'bad' | 'warn' | 'blue';
 
 const TONES: Record<Tone, string> = {
@@ -196,7 +212,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [split, setSplit] = useState<'none' | 'rule'>('rule');
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
-  const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: 'image' | 'pdf' | 'other'; size: number; at: string }>>({});
+  const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: UploadKind; size: number; at: string; sheets?: string[]; html?: Record<string, string>; text?: string }>>({});
+  const [sampleSheet, setSampleSheet] = useState('');
   const [reading, setReading] = useState<Record<string, boolean>>({});
   const [leftView, setLeftView] = useState<'file' | 'mock'>('file');
   const readTimer = useRef<number | undefined>(undefined);
@@ -316,18 +333,47 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const candidates = config ? datasetsFor(config.docTypeId) : [];
   const datasetName = datasets.find(d => d.id === config?.datasetDefinitionId)?.name;
   const isReading = !!(config && reading[config.docTypeId]);
-  const ext = method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : (upload?.kind === 'image' ? 'IMG' : 'PDF');
+  const ext = upload ? KIND_BADGE[upload.kind] : method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : 'PDF';
+  const allowedMethods = methodsFor(upload?.kind);
 
-  // Keep a picked file for preview (before or after the schema is read).
-  const stashUpload = (docTypeId: string, f: File) => {
-    const kind: 'image' | 'pdf' | 'other' = f.type.startsWith('image/') ? 'image' : (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) ? 'pdf' : 'other';
+  // Keep a picked file for preview (before or after the schema is read). Returns false when the type is not accepted.
+  const stashUpload = (docTypeId: string, f: File): boolean => {
+    const kind = kindOfFile(f.name);
+    if (!kind) {
+      message.error(t('รองรับเฉพาะไฟล์ jpg, png, pdf, xml, xls และ xlsx', 'Only jpg, png, pdf, xml, xls and xlsx files are accepted'));
+      return false;
+    }
     const now = new Date();
     setUploads(prev => {
       if (prev[docTypeId]) URL.revokeObjectURL(prev[docTypeId].url);
       return { ...prev, [docTypeId]: { url: URL.createObjectURL(f), name: f.name, kind, size: f.size, at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } };
     });
     setPdfSamples(prev => ({ ...prev, [docTypeId]: f.name }));
-    setLeftView('file');
+    setLeftView('file'); setSampleSheet('');
+    // the file decides how it can be read: images and PDFs by AI, Excel by cells (or AI), XML by paths
+    p.onUpdateDocType(docTypeId, {
+      extractionMethod: defaultMethodFor(kind),
+      ...(kind === 'xml' ? { xmlSampleFileName: f.name } : kind === 'xlsx' ? { excelSampleFileName: f.name } : { sampleFileName: f.name }),
+    });
+    const patch = (extra: object) => setUploads(prev => (prev[docTypeId]?.name === f.name ? { ...prev, [docTypeId]: { ...prev[docTypeId], ...extra } } : prev));
+    if (kind === 'xml') {
+      f.text().then(txt => patch({ text: txt.slice(0, 30000) })).catch(() => undefined);
+    } else if (kind === 'xlsx') {
+      import('xlsx').then(async XLSX => {
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        const names = wb.SheetNames.slice(0, 12);
+        const html: Record<string, string> = {};
+        names.forEach(n => {
+          const ws = wb.Sheets[n];
+          const r = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1');
+          const cut = { ...ws, '!ref': XLSX.utils.encode_range({ s: r.s, e: { r: Math.min(r.e.r, 59), c: Math.min(r.e.c, 25) } }) };
+          html[n] = XLSX.utils.sheet_to_html(cut);
+        });
+        patch({ sheets: names, html });
+        setSampleSheet(names[0] || '');
+      }).catch(() => message.error(t('อ่านไฟล์ Excel นี้ไม่ได้', 'This Excel file could not be read')));
+    }
+    return true;
   };
 
   // "Read" the sample and rebuild the field list from what it finds.
@@ -348,23 +394,20 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   };
 
   // Changing the sample of a schema that is already generated: preview it and read it again straight away.
-  const readNewSample = (docTypeId: string, f: File) => { stashUpload(docTypeId, f); startRead(docTypeId, f.name); };
+  const readNewSample = (docTypeId: string, f: File) => { if (stashUpload(docTypeId, f)) startRead(docTypeId, f.name); };
 
   const pickSample = () => {
     if (!config) return;
     bump();
-    if (method === 'ai') {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.pdf,image/*';
-      input.onchange = (e: any) => {
-        const f: File | undefined = e.target.files?.[0];
-        if (f) { if (needsSetup) stashUpload(config.docTypeId, f); else readNewSample(config.docTypeId, f); }
-      };
-      input.click();
-    } else {
-      p.onPickSampleFile(config.docTypeId, method);
-    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = ACCEPT;
+    input.onchange = (e: any) => {
+      const f: File | undefined = e.target.files?.[0];
+      if (!f) return;
+      if (needsSetup) stashUpload(config.docTypeId, f); else readNewSample(config.docTypeId, f);
+    };
+    input.click();
   };
 
   const update = (it: Item, upd: Partial<SchemaLabel>) => {
@@ -637,7 +680,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     {upload ? (
                       <>
                         <span className="flex items-center gap-2 font-medium">
-                          <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{upload.kind === 'image' ? 'IMG' : 'PDF'}</span>
+                          <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{KIND_BADGE[upload.kind]}</span>
                           {upload.name}
                         </span>
                         <span className="text-[#6b707b] text-[12.5px]">{(upload.size / 1024).toFixed(0)} KB</span>
@@ -646,7 +689,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     ) : (
                       <>
                         <button type="button" className={`${btnSmall} !h-[32px]`} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เลือกไฟล์ตัวอย่าง', 'Choose a sample file')}</button>
-                        <span className="text-[12.5px] text-[#6b707b]">{t('PDF หรือรูปภาพ จำเป็นต้องมี ระบบใช้อ่านเพื่อเสนอ field ให้', 'A PDF or an image is required; the system reads it to propose the fields.')}</span>
+                        <span className="text-[12.5px] text-[#6b707b]">{t('รองรับ jpg, png, pdf, xml, xls, xlsx จำเป็นต้องมี ระบบใช้อ่านเพื่อเสนอ field ให้', 'jpg, png, pdf, xml, xls or xlsx; required. The system reads it to propose the fields.')}</span>
                       </>
                     )}
                   </div>
@@ -668,11 +711,11 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 <div className="flex flex-wrap gap-x-6 gap-y-2.5 items-center px-3.5 py-3 border border-dashed border-[#d9d9d9] rounded-[6px]">
                   <span className="flex items-center gap-2 font-medium">
                     <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{ext}</span>
-                    {(upload && method === 'ai' ? upload.name : sampleFile) || (method === 'ai' ? 'invoice-northwind-0042.pdf' : method === 'xml' ? 'invoice-northwind-0042.xml' : 'invoice-northwind-0042.xlsx')}
+                    {(upload ? upload.name : sampleFile) || (method === 'ai' ? 'invoice-northwind-0042.pdf' : method === 'xml' ? 'invoice-northwind-0042.xml' : 'invoice-northwind-0042.xlsx')}
                   </span>
-                  <span className="text-[#6b707b] text-[12.5px]">{upload && method === 'ai' ? t(`${(upload.size / 1024).toFixed(0)} KB · อัปโหลดเมื่อ ${upload.at}`, `${(upload.size / 1024).toFixed(0)} KB · uploaded ${upload.at}`) : t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
+                  <span className="text-[#6b707b] text-[12.5px]">{upload ? t(`${(upload.size / 1024).toFixed(0)} KB · อัปโหลดเมื่อ ${upload.at}`, `${(upload.size / 1024).toFixed(0)} KB · uploaded ${upload.at}`) : t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
                   <button type="button" className={btnSmall} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เปลี่ยนไฟล์ตัวอย่าง', 'Change sample file')}</button>
-                  <span className="text-[#6b707b] text-[12.5px]">{upload && method === 'ai'
+                  <span className="text-[#6b707b] text-[12.5px]">{upload
                       ? t('เปลี่ยนไฟล์แล้วระบบอ่านใหม่และสร้างรายการ field ทางขวาให้ (ต้นแบบนี้จำลองการอ่านจากชื่อไฟล์ ไม่ได้ OCR จริง)', 'Changing the file makes the system read it again and rebuild the field list on the right (the prototype simulates the read from the file name; no real OCR).')
                       : t('เอกสารตัวอย่างใช้ตอนตั้งค่าเท่านั้น ระบบเก็บไว้ดูภายหลังได้ (ต้นแบบนี้ยังไม่อ่านไฟล์จริง)', 'The sample is only for setup and kept for later viewing (this prototype does not read the file).')}</span>
                 </div>
@@ -681,8 +724,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 items-center" role="radiogroup" aria-label={t('ระบบอ่านไฟล์แบบไหน', 'How the system reads the file')}>
                   <span className="text-[12.5px]">{t('ระบบอ่านไฟล์แบบนี้ด้วย', 'The system also reads files as')}</span>
                   {(['ai', 'excel', 'xml'] as Method[]).map(m => (
-                    <label key={m} className="inline-flex gap-1.5 items-center cursor-pointer">
-                      <input type="radio" name="v2-method" checked={method === m} onChange={() => { p.onUpdateDocType(config.docTypeId, { extractionMethod: m }); bump(); }} />
+                    <label key={m} className={`inline-flex gap-1.5 items-center ${allowedMethods.includes(m) ? 'cursor-pointer' : 'cursor-not-allowed opacity-45'}`} title={allowedMethods.includes(m) ? undefined : t('ไฟล์ตัวอย่างชนิดนี้อ่านด้วยวิธีนี้ไม่ได้', 'This kind of sample file cannot be read this way')}>
+                      <input type="radio" name="v2-method" checked={method === m} disabled={!allowedMethods.includes(m)} onChange={() => { p.onUpdateDocType(config.docTypeId, { extractionMethod: m }); bump(); }} />
                       {p.isTh ? METHOD_LABEL[m].th : METHOD_LABEL[m].en}
                     </label>
                   ))}
@@ -691,11 +734,40 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   <div className="border border-[#cddbfe] bg-[#fbfcff] rounded-[6px] px-3.5 py-2.5 flex flex-col gap-2">
                     <strong>Excel</strong>
                     <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-                      <label className="flex gap-1.5 items-center">{t('วิธีอ่าน', 'How to read')} <select className={inputCls}><option>{t('ค่าเริ่มต้นของระบบ', 'System default')}</option><option>{t('AI อ่านตาราง (markdown)', 'AI reads a table (markdown)')}</option><option>{t('อ่านตามช่องที่กำหนด', 'Read the cells I set')}</option><option>{t('OCR เหมือน PDF', 'OCR like a PDF')}</option></select></label>
-                      <label className="flex gap-1.5 items-center"><input type="checkbox" /> {t('อ่านทุก sheet', 'Read every sheet')}</label>
-                      <label className="flex gap-1.5 items-center">{t('sheet ตัวอย่าง', 'Sample sheet')} <select className={inputCls}><option>Invoice</option><option>Packing</option></select></label>
+                      <label className="flex gap-1.5 items-center">{t('วิธีอ่าน', 'How to read')}
+                        <select className={inputCls} value={config.xlsxReadMode || ''} onChange={e => { p.onUpdateDocType(config.docTypeId, { xlsxReadMode: e.target.value }); bump(); }}>
+                          <option value="">{t('ค่าเริ่มต้นของระบบ', 'System default')}</option>
+                          <option value="markdown">{t('AI อ่านตาราง (markdown)', 'AI reads a table (markdown)')}</option>
+                          <option value="cells">{t('อ่านตามช่องที่กำหนด', 'Read the cells I set')}</option>
+                          <option value="ocr">{t('OCR เหมือน PDF', 'OCR like a PDF')}</option>
+                        </select>
+                      </label>
+                      <label className="flex gap-1.5 items-center"><input type="checkbox" checked={!!config.xlsxAllSheets} onChange={e => { p.onUpdateDocType(config.docTypeId, { xlsxAllSheets: e.target.checked }); bump(); }} /> {t('อ่านทุก sheet', 'Read every sheet')}</label>
+                      <label className="flex gap-1.5 items-center">{t('sheet ตัวอย่าง', 'Sample sheet')}
+                        <select className={inputCls} value={sampleSheet || upload?.sheets?.[0] || 'Invoice'} onChange={e => setSampleSheet(e.target.value)}>
+                          {(upload?.sheets && upload.sheets.length ? upload.sheets : ['Invoice', 'Packing']).map(n => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
                     </div>
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('อ่านตามช่องที่กำหนด: ตารางฟิลด์ด้านล่างมีคอลัมน์ "ช่องใน Excel" ให้กรอกตำแหน่งเซลล์ของแต่ละค่า', 'Read the cells I set: the field table below has an "Excel cell" column for each value\'s position.')}</p>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                      <label className="flex gap-1.5 items-center">{t('AI อ่านเฉพาะคอลัมน์', 'Columns the AI reads')}
+                        <input className={`${inputCls} w-[280px]`} disabled value={(config.markdownColumns || []).join(', ')} placeholder={t('เช่น ITEM, DESCRIPTION, QTY', 'e.g. ITEM, DESCRIPTION, QTY')} />
+                      </label>
+                      <label className="flex gap-1.5 items-center">{t('อ่านทีละ', 'Read')}
+                        <input className={`${inputCls} w-[100px]`} disabled value={config.markdownRowsPerPart ?? 120} readOnly />
+                        {t('แถวต่อรอบ', 'rows per pass')}
+                      </label>
+                      <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'Can only be set through the API for now')}</Tag>
+                    </div>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">
+                      {(config.xlsxReadMode || '') === 'cells'
+                        ? t('อ่านตามช่องที่กำหนด: ตาราง field ด้านล่างได้คอลัมน์ "ช่องใน Excel" กดช่องในตัวอย่างเพื่อเลือก (xlsxRef) ปุ่ม "AI ช่วยหาช่อง" เติมเฉพาะช่องที่ว่าง และตารางสินค้าตั้งคอลัมน์ key, เงื่อนไขหยุดอ่าน (xlsxStopWhen) และส่วนของ field (xlsxPart) ได้ใน drawer', 'Read the cells I set: the field table below gets an "Excel cell" column; click a cell in the sample to pick it (xlsxRef). "AI find cells" fills only the empty ones, and for the item table the key column, the stop condition (xlsxStopWhen) and the field part (xlsxPart) are set in the drawer.')
+                        : (config.xlsxReadMode || '') === 'markdown'
+                          ? t('AI อ่านตาราง (markdown): ส่งตารางให้ AI อ่านเป็น markdown เหมาะกับไฟล์ที่ตารางซับซ้อน ไม่ต้องกำหนดช่อง', 'AI reads a table (markdown): the sheet is sent to the AI as markdown, good for complex tables; no cells to set.')
+                          : (config.xlsxReadMode || '') === 'ocr'
+                            ? t('OCR เหมือน PDF: แปลงชีตเป็นภาพแล้วอ่านเหมือนเอกสารทั่วไป', 'OCR like a PDF: the sheet is turned into an image and read like any document.')
+                            : t('ค่าเริ่มต้นของระบบ: ระบบเลือกวิธีอ่านให้เองตามลักษณะไฟล์', 'System default: the system picks how to read it from the file.')}
+                    </p>
                   </div>
                 )}
                 {method === 'xml' && (
@@ -720,7 +792,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {/* sample | fields */}
                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-5 items-start">
                   <div className="xl:sticky xl:top-3 flex flex-col gap-2 min-w-0">
-                    {upload && method === 'ai' && (
+                    {upload && (
                       <div className="flex items-center gap-1" role="tablist" aria-label={t('มุมมองเอกสาร', 'Document view')}>
                         {([['file', t('ไฟล์ที่อัปโหลด', 'Uploaded file')], ['mock', t('ตัวอย่างจำลอง (ดูตำแหน่งที่อ่าน)', 'Mock view (see where it reads)')]] as const).map(([k, label]) => (
                           <button key={k} type="button" role="tab" aria-selected={leftView === k} onClick={() => setLeftView(k)}
@@ -728,11 +800,30 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                         ))}
                       </div>
                     )}
-                    {upload && method === 'ai' && leftView === 'file' ? (
+                    {upload && leftView === 'file' ? (
                       <div className="relative bg-white border border-[#d9d9d9] rounded-[4px] overflow-hidden min-h-[420px]">
                         {upload.kind === 'image' && <img src={upload.url} alt={upload.name} className="w-full h-auto block" />}
                         {upload.kind === 'pdf' && <iframe title={upload.name} src={`${upload.url}#toolbar=0&navpanes=0`} className="w-full h-[640px] border-0 block" />}
-                        {upload.kind === 'other' && <div className="py-20 text-center text-[#6b707b] text-[13px]">{t('เปิดตัวอย่างไฟล์ชนิดนี้ไม่ได้ในต้นแบบ', 'This file type cannot be previewed in the prototype.')}<div className="font-mono mt-1">{upload.name}</div></div>}
+                        {upload.kind === 'xlsx' && (
+                          <div className="flex flex-col">
+                            {upload.sheets && upload.sheets.length > 1 && (
+                              <div className="flex flex-wrap gap-1 p-2 border-b border-[#f0f0f0] bg-[#fafafa]" role="tablist">
+                                {upload.sheets.map(n => (
+                                  <button key={n} type="button" role="tab" aria-selected={(sampleSheet || upload.sheets![0]) === n} onClick={() => setSampleSheet(n)}
+                                    className={`h-[26px] px-2.5 text-[12px] rounded-[4px] border cursor-pointer ${(sampleSheet || upload.sheets![0]) === n ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9]' : 'bg-white border-[#d9d9d9]'}`}>{n}</button>
+                                ))}
+                              </div>
+                            )}
+                            {upload.html
+                              ? <div className="overflow-auto max-h-[640px] p-2 text-[12px] font-mono [&_table]:border-collapse [&_td]:border [&_td]:border-[#e5e7eb] [&_td]:px-1.5 [&_td]:py-0.5 [&_td]:whitespace-nowrap" dangerouslySetInnerHTML={{ __html: upload.html[sampleSheet || upload.sheets![0]] || '' }} />
+                              : <div className="py-20 text-center text-[#6b707b] text-[13px]">{t('กำลังเปิดไฟล์ Excel ...', 'Opening the Excel file ...')}</div>}
+                          </div>
+                        )}
+                        {upload.kind === 'xml' && (
+                          upload.text !== undefined
+                            ? <pre className="m-0 p-3 text-[11.5px] leading-[1.5] font-mono whitespace-pre-wrap break-all overflow-auto max-h-[640px]">{upload.text}</pre>
+                            : <div className="py-20 text-center text-[#6b707b] text-[13px]">{t('กำลังเปิดไฟล์ XML ...', 'Opening the XML file ...')}</div>
+                        )}
                         {isReading && (
                           <div className="absolute inset-0 bg-white/75 flex flex-col items-center justify-center gap-2 text-[13px] text-[#1f5df9]" role="status">
                             <span className="inline-block w-6 h-6 rounded-full border-2 border-[#1f5df9] border-t-transparent animate-spin" aria-hidden="true" />
@@ -741,7 +832,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                         )}
                       </div>
                     ) : (
-                      <Paper items={items} docName={upload && method === 'ai' ? upload.name.replace(/\.[^.]+$/, '') : docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
+                      <Paper items={items} docName={upload ? upload.name.replace(/\.[^.]+$/, '') : docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
                     )}
                     <p className="text-[12.5px] text-[#6b707b] m-0">{t('เส้นประคือที่ที่ระบบอ่าน field ที่เลือกจะมีกรอบสีน้ำเงิน แถบเหลืองคือสิ่งที่ระบบใช้ตัดสินใจรวมหน้า ดูหัวข้อ "เอกสารหลายหน้า" ด้านล่าง', 'Dotted lines are where the system reads; the picked field gets a blue frame. The yellow band is what decides merging pages; see "Multi-page documents" below.')}</p>
                   </div>
