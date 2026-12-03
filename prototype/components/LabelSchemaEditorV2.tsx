@@ -992,7 +992,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                           <div className="flex flex-wrap gap-2 items-center justify-between">
                             <strong>{t('Rule Set ที่ใช้ Template นี้', 'Rule Sets that use this template')}</strong>
                             {usage.length > 0 && (incomplete
-                              ? <Tag tone="bad">{t(`ขาด field ใน ${incomplete} จาก ${usage.length} ชุด`, `Missing fields in ${incomplete} of ${usage.length}`)}</Tag>
+                              ? <Tag tone="bad">{t(`ยังไม่ครบ ${incomplete} ชุด`, `${incomplete} incomplete`)}</Tag>
                               : <Tag tone="ok">{t('ครบทุกชุด', 'All complete')}</Tag>)}
                           </div>
                           {usage.length === 0 ? (
@@ -1012,7 +1012,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                     <div key={rs.name} className="border border-[#f0f0f0] rounded-[6px] px-3 py-2.5 flex flex-col gap-1.5">
                                       <div className="flex flex-wrap gap-2 items-center justify-between">
                                         <span className="font-medium">{rs.name}</span>
-                                        {lack.length ? <Tag tone="bad">{t(`ขาด ${lack.length}`, `${lack.length} missing`)}</Tag> : <Tag tone="ok">{t('ครบ', 'Complete')}</Tag>}
+                                        {lack.length ? <Tag tone="bad">{t(`ขาด ${lack.length} field`, `Missing ${lack.length}`)}</Tag> : <Tag tone="ok">{t('ครบ', 'Complete')}</Tag>}
                                       </div>
                                       <div className="flex flex-wrap gap-1.5 items-center text-[12.5px] text-[#6b707b]">
                                         <span>{t('เทียบกับ', 'Compared with')}</span>
