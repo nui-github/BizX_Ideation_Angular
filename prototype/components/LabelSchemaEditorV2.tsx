@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Drawer, Select, Input, Button, Tooltip, Modal } from 'antd';
+import { Drawer, Select, Input, Button, Tooltip, Modal, message } from 'antd';
 import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
 import {
   CANONICAL_NAMES, MISSING_CANONICALS, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
-  readFor, rowValue
+  readFor, rowValue, proposeLabels
 } from './labelSchemaV2Mock';
 
 // Label schema editor, "v2": a full-screen drawer that follows the sketch artifact
@@ -195,6 +195,11 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [quirksOn, setQuirksOn] = useState<Record<string, boolean>>(() => Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
   const [split, setSplit] = useState<'none' | 'rule'>('rule');
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
+  // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
+  const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: 'image' | 'pdf' | 'other'; size: number; at: string }>>({});
+  const [reading, setReading] = useState<Record<string, boolean>>({});
+  const [leftView, setLeftView] = useState<'file' | 'mock'>('file');
+  const readTimer = useRef<number | undefined>(undefined);
   const [advOpen, setAdvOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addKind, setAddKind] = useState<'read' | 'sum'>('read');
@@ -221,6 +226,9 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   useEffect(() => {
     if (p.open) return;
     setEditKey(null); setPicked(null); setActiveId(undefined); setCount(0);
+    (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
+    window.clearTimeout(readTimer.current);
+    setUploads({}); setReading({}); setLeftView('file');
     setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule');
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
@@ -278,7 +286,32 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     method === 'xml' ? config?.xmlSampleFileName
     : method === 'excel' ? config?.excelSampleFileName
     : (config && (config.sampleFileName || pdfSamples[config.docTypeId])) || undefined;
-  const ext = method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : 'PDF';
+  const upload = config ? uploads[config.docTypeId] : undefined;
+  const isReading = !!(config && reading[config.docTypeId]);
+  const ext = method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : (upload?.kind === 'image' ? 'IMG' : 'PDF');
+
+  // New sample picked: show the file, then "read" it again and rebuild the field list from what it finds.
+  // (The prototype does not OCR the file; what is found is guessed from the file name, see proposeLabels.)
+  const readNewSample = (docTypeId: string, f: File) => {
+    const kind: 'image' | 'pdf' | 'other' = f.type.startsWith('image/') ? 'image' : (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) ? 'pdf' : 'other';
+    const now = new Date();
+    setUploads(prev => {
+      if (prev[docTypeId]) URL.revokeObjectURL(prev[docTypeId].url);
+      return { ...prev, [docTypeId]: { url: URL.createObjectURL(f), name: f.name, kind, size: f.size, at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } };
+    });
+    setPdfSamples(prev => ({ ...prev, [docTypeId]: f.name }));
+    setLeftView('file'); setReading(r => ({ ...r, [docTypeId]: true }));
+    setEditKey(null); setPicked(null); setAddOpen(false);
+    window.clearTimeout(readTimer.current);
+    readTimer.current = window.setTimeout(() => {
+      const labels = proposeLabels(f.name);
+      p.onUpdateDocType(docTypeId, { sampleFileName: f.name, labels });
+      setAnswers({}); setMissingAns({});
+      setReading(r => ({ ...r, [docTypeId]: false }));
+      message.success(t(`อ่านไฟล์ใหม่แล้ว พบ ${labels.length} field`, `Read the new file: found ${labels.length} fields`));
+      bump();
+    }, 1800);
+  };
 
   const pickSample = () => {
     if (!config) return;
@@ -288,8 +321,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
       input.type = 'file';
       input.accept = '.pdf,image/*';
       input.onchange = (e: any) => {
-        const f = e.target.files?.[0];
-        if (f) { setPdfSamples(prev => ({ ...prev, [config.docTypeId]: f.name })); p.onUpdateDocType(config.docTypeId, { sampleFileName: f.name }); }
+        const f: File | undefined = e.target.files?.[0];
+        if (f) readNewSample(config.docTypeId, f);
       };
       input.click();
     } else {
@@ -528,11 +561,13 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 <div className="flex flex-wrap gap-x-6 gap-y-2.5 items-center px-3.5 py-3 border border-dashed border-[#d9d9d9] rounded-[6px]">
                   <span className="flex items-center gap-2 font-medium">
                     <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{ext}</span>
-                    {sampleFile || (method === 'ai' ? 'invoice-northwind-0042.pdf' : method === 'xml' ? 'invoice-northwind-0042.xml' : 'invoice-northwind-0042.xlsx')}
+                    {(upload && method === 'ai' ? upload.name : sampleFile) || (method === 'ai' ? 'invoice-northwind-0042.pdf' : method === 'xml' ? 'invoice-northwind-0042.xml' : 'invoice-northwind-0042.xlsx')}
                   </span>
-                  <span className="text-[#6b707b] text-[12.5px]">{t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
+                  <span className="text-[#6b707b] text-[12.5px]">{upload && method === 'ai' ? t(`${(upload.size / 1024).toFixed(0)} KB · อัปโหลดเมื่อ ${upload.at}`, `${(upload.size / 1024).toFixed(0)} KB · uploaded ${upload.at}`) : t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
                   <button type="button" className={btnSmall} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เปลี่ยนไฟล์ตัวอย่าง', 'Change sample file')}</button>
-                  <span className="text-[#6b707b] text-[12.5px]">{t('เอกสารตัวอย่างใช้ตอนตั้งค่าเท่านั้น ระบบเก็บไว้ดูภายหลังได้ (ต้นแบบนี้ยังไม่อ่านไฟล์จริง)', 'The sample is only for setup and kept for later viewing (this prototype does not read the file).')}</span>
+                  <span className="text-[#6b707b] text-[12.5px]">{upload && method === 'ai'
+                      ? t('เปลี่ยนไฟล์แล้วระบบอ่านใหม่และสร้างรายการ field ทางขวาให้ (ต้นแบบนี้จำลองการอ่านจากชื่อไฟล์ ไม่ได้ OCR จริง)', 'Changing the file makes the system read it again and rebuild the field list on the right (the prototype simulates the read from the file name; no real OCR).')
+                      : t('เอกสารตัวอย่างใช้ตอนตั้งค่าเท่านั้น ระบบเก็บไว้ดูภายหลังได้ (ต้นแบบนี้ยังไม่อ่านไฟล์จริง)', 'The sample is only for setup and kept for later viewing (this prototype does not read the file).')}</span>
                 </div>
 
                 {/* method */}
@@ -578,12 +613,35 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {/* sample | fields */}
                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-5 items-start">
                   <div className="xl:sticky xl:top-3 flex flex-col gap-2 min-w-0">
-                    <Paper items={items} docName={docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
+                    {upload && method === 'ai' && (
+                      <div className="flex items-center gap-1" role="tablist" aria-label={t('มุมมองเอกสาร', 'Document view')}>
+                        {([['file', t('ไฟล์ที่อัปโหลด', 'Uploaded file')], ['mock', t('ตัวอย่างจำลอง (ดูตำแหน่งที่อ่าน)', 'Mock view (see where it reads)')]] as const).map(([k, label]) => (
+                          <button key={k} type="button" role="tab" aria-selected={leftView === k} onClick={() => setLeftView(k)}
+                            className={`h-[28px] px-3 text-[12.5px] rounded-[6px] border cursor-pointer ${leftView === k ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9] font-medium' : 'bg-white border-[#d9d9d9] text-[#010819]'}`}>{label}</button>
+                        ))}
+                      </div>
+                    )}
+                    {upload && method === 'ai' && leftView === 'file' ? (
+                      <div className="relative bg-white border border-[#d9d9d9] rounded-[4px] overflow-hidden min-h-[420px]">
+                        {upload.kind === 'image' && <img src={upload.url} alt={upload.name} className="w-full h-auto block" />}
+                        {upload.kind === 'pdf' && <iframe title={upload.name} src={`${upload.url}#toolbar=0&navpanes=0`} className="w-full h-[640px] border-0 block" />}
+                        {upload.kind === 'other' && <div className="py-20 text-center text-[#6b707b] text-[13px]">{t('เปิดตัวอย่างไฟล์ชนิดนี้ไม่ได้ในต้นแบบ', 'This file type cannot be previewed in the prototype.')}<div className="font-mono mt-1">{upload.name}</div></div>}
+                        {isReading && (
+                          <div className="absolute inset-0 bg-white/75 flex flex-col items-center justify-center gap-2 text-[13px] text-[#1f5df9]" role="status">
+                            <span className="inline-block w-6 h-6 rounded-full border-2 border-[#1f5df9] border-t-transparent animate-spin" aria-hidden="true" />
+                            {t('ระบบกำลังอ่านเอกสารและถอด field ...', 'Reading the document and picking out fields ...')}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <Paper items={items} docName={upload && method === 'ai' ? upload.name.replace(/\.[^.]+$/, '') : docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
+                    )}
                     <p className="text-[12.5px] text-[#6b707b] m-0">{t('เส้นประคือที่ที่ระบบอ่าน field ที่เลือกจะมีกรอบสีน้ำเงิน แถบเหลืองคือสิ่งที่ระบบใช้ตัดสินใจรวมหน้า ดูหัวข้อ "เอกสารหลายหน้า" ด้านล่าง', 'Dotted lines are where the system reads; the picked field gets a blue frame. The yellow band is what decides merging pages; see "Multi-page documents" below.')}</p>
                   </div>
 
                   <div className="flex flex-col gap-3 min-w-0">
-                    <div className="overflow-x-auto">
+                    {isReading && <div className="border border-[#cddbfe] bg-[#e6edfe] rounded-[6px] px-3.5 py-2 text-[13px] text-[#1f5df9]" role="status">{t('กำลังอ่านไฟล์ใหม่ แล้วจะสร้างรายการ field ใหม่ให้แทนรายการเดิม ...', 'Reading the new file; the field list below will be replaced ...')}</div>}
+                    <div className={`overflow-x-auto transition-opacity ${isReading ? 'opacity-40 pointer-events-none' : ''}`}>
                       <table className="w-full border-collapse min-w-[620px]">
                         <thead>
                           <tr className="bg-[#fafafa]">

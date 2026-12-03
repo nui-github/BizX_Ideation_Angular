@@ -132,3 +132,54 @@ export const MERGE_AFTER = [
   { code: 'CSM-01-0252', name: 'PLATFORM-LARGE', qty: '100' },
   { code: 'CSM-01-0260', name: 'PLATFORM-MINI, GREY, FOLDABLE', qty: '50', filled: true }
 ];
+
+/* ------------------------------------------------------------------ simulated "read the new sample" */
+
+export type SampleKind = 'invoice' | 'packing' | 'bl' | 'po';
+
+/** Guess what kind of document a sample is from its file name (the prototype does not OCR the file). */
+export const detectSampleKind = (fileName: string): SampleKind => {
+  const n = fileName.toLowerCase();
+  if (/packing|pack[-_ ]?list|\bpl\b|pl[-_]/.test(n)) return 'packing';
+  if (/lading|\bb\/?l\b|bol|bl[-_]/.test(n)) return 'bl';
+  if (/\bpo\b|po[-_]|purchase|\bpi\b|pi[-_]|proforma/.test(n)) return 'po';
+  return 'invoice';
+};
+
+type Row = [name: string, type: string, section: 'Header' | 'Description' | 'Footer', hint?: string];
+
+const PROPOSALS: Record<SampleKind, Row[]> = {
+  invoice: [
+    ['Invoice Number', 'string', 'Header', 'The INVOICE NO. of the invoice'], ['Invoice Date', 'date', 'Header'], ['Seller', 'string', 'Header'], ['Buyer', 'string', 'Header'],
+    ['Incoterm', 'string', 'Header'], ['Currency', 'currency', 'Header'], ['Port of Loading', 'string', 'Header'], ['Port of Discharge', 'string', 'Header'], ['Tax ID', 'string', 'Header'],
+    ['Item Code', 'string', 'Description'], ['Item Description', 'string', 'Description'], ['HS Code', 'string', 'Description'], ['Quantity', 'number', 'Description'],
+    ['Unit', 'string', 'Description'], ['Unit Price', 'decimal', 'Description'], ['Line Amount', 'decimal', 'Description'],
+    ['Total Amount', 'decimal', 'Footer'], ['Total Packages', 'string', 'Footer'],
+  ],
+  packing: [
+    ['Invoice Number', 'string', 'Header'], ['Invoice Date', 'date', 'Header'], ['Seller', 'string', 'Header'], ['Buyer', 'string', 'Header'],
+    ['Port of Loading', 'string', 'Header'], ['Port of Discharge', 'string', 'Header'], ['Vessel Name', 'string', 'Header'],
+    ['Item Code', 'string', 'Description'], ['Item Description', 'string', 'Description'], ['Quantity', 'number', 'Description'], ['Unit', 'string', 'Description'],
+    ['Total Packages', 'string', 'Footer'], ['Gross Weight', 'decimal', 'Footer'], ['Net Weight', 'decimal', 'Footer'],
+  ],
+  bl: [
+    ['B/L Number', 'string', 'Header'], ['Shipper', 'string', 'Header'], ['Consignee', 'string', 'Header'], ['Vessel Name', 'string', 'Header'],
+    ['Port of Loading', 'string', 'Header'], ['Port of Discharge', 'string', 'Header'],
+    ['Item Description', 'string', 'Description'], ['Quantity', 'number', 'Description'],
+    ['Total Packages', 'string', 'Footer'], ['Gross Weight', 'decimal', 'Footer'],
+  ],
+  po: [
+    ['PO Number', 'string', 'Header'], ['PO Date', 'date', 'Header'], ['Buyer', 'string', 'Header'], ['Seller', 'string', 'Header'],
+    ['Incoterm', 'string', 'Header'], ['Payment Term', 'string', 'Header'], ['Currency', 'currency', 'Header'],
+    ['Item Code', 'string', 'Description'], ['Item Description', 'string', 'Description'], ['Quantity', 'number', 'Description'], ['Unit Price', 'decimal', 'Description'], ['Line Amount', 'decimal', 'Description'],
+    ['Total Amount', 'decimal', 'Footer'],
+  ],
+};
+
+/** The fields the system "finds" on a new sample file (canonical left undefined = proposed from the name). */
+export const proposeLabels = (fileName: string): SchemaLabel[] => {
+  const stamp = Date.now();
+  return PROPOSALS[detectSampleKind(fileName)].map(([name, type, section, hint], i) => ({
+    id: `l-${stamp}-${i}`, name, type, section, aiPrompt: hint || '', required: true, compare: false,
+  }));
+};
