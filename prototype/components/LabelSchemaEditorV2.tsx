@@ -199,12 +199,15 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   const [advOpen, setAdvOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const [addKind, setAddKind] = useState<'read' | 'sum' | 'group'>('read');
+  const [addKind, setAddKind] = useState<'read' | 'sum'>('read');
   const [addSection, setAddSection] = useState<Section>('Header');
   const [addName, setAddName] = useState('');
   const [addType, setAddType] = useState('string');
   const [addHint, setAddHint] = useState('');
   const [addSumCol, setAddSumCol] = useState('Quantity');
+  const [addSumFilter, setAddSumFilter] = useState('');
+  const [addSumOp, setAddSumOp] = useState('equals');
+  const [addSumVal, setAddSumVal] = useState('');
 
   // field editor (side drawer) state
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -329,8 +332,11 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const submitAdd = () => {
     if (!config) return;
     let patch: Partial<SchemaLabel>;
-    if (addKind === 'sum') patch = { name: `Total ${addSumCol}`, type: 'decimal', aiPrompt: `Sum of column ${addSumCol} in the line-item table` };
-    else if (addKind === 'group') patch = { name: addName.trim() || 'Group', type: 'array', subLabels: [] };
+    if (addKind === 'sum') {
+      const fv = addSumFilter ? addSumVal.trim() : '';
+      const rows = fv ? `only rows where Unit ${addSumOp === 'equals' ? 'equals' : 'contains'} "${fv}"` : 'all rows';
+      patch = { name: `Total ${addSumCol}${fv ? ` (${fv})` : ''}`, type: addSumCol === 'Quantity' ? 'number' : 'decimal', aiPrompt: `Sum of column ${addSumCol} in the line-item table, ${rows}` };
+    }
     else patch = { name: addName.trim() || 'New field', type: addType, aiPrompt: addHint.trim() };
     const section: Section = addKind === 'sum' ? 'Footer' : addSection;
     pendingAdd.current = { docTypeId: config.docTypeId, section, patch };
@@ -633,17 +639,13 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                             )}
                           </div>
                           <div className="border border-[#f0f0f0] rounded-[6px] p-2.5 flex flex-col gap-2" style={addKind === 'sum' ? { borderColor: '#1f5df9' } : undefined}>
-                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'sum'} onChange={() => setAddKind('sum')} />{t('ผลรวมจากตารางสินค้า', 'Total from the item table')}</label>
+                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'sum'} onChange={() => setAddKind('sum')} />{t('ผลรวมจากตารางสินค้า (เป็น field ส่วนท้ายเอกสาร)', 'Total from the item table (a footer field)')}</label>
                             {addKind === 'sum' && (
-                              <div className="pl-6"><label className="flex gap-1.5 items-center">{t('รวมคอลัมน์', 'Sum column')} <select value={addSumCol} onChange={e => setAddSumCol(e.target.value)} className={inputCls}><option>Quantity</option><option>Line Amount</option></select></label></div>
-                            )}
-                          </div>
-                          <div className="border border-[#f0f0f0] rounded-[6px] p-2.5 flex flex-col gap-2" style={addKind === 'group' ? { borderColor: '#1f5df9' } : undefined}>
-                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'group'} onChange={() => setAddKind('group')} />{t('กลุ่มของ field ที่อยู่ด้วยกัน', 'A group of fields that belong together')}</label>
-                            {addKind === 'group' && (
-                              <div className="pl-6 flex flex-col gap-2">
-                                <label className="flex gap-1.5 items-center">{t('ชื่อกลุ่ม', 'Group name')} <input type="text" value={addName} onChange={e => setAddName(e.target.value)} placeholder={t('เช่น Buyer Address', 'e.g. Buyer Address')} className={inputCls} /></label>
-                                <span className="text-[12.5px] text-[#6b707b]">{t('เช่น ที่อยู่ผู้ซื้อ (ชื่อ, ถนน, ประเทศ) กดแก้ในแถวของกลุ่มเพื่อเพิ่มคอลัมน์', 'E.g. buyer address (name, street, country). Add columns from the group row afterwards.')}</span>
+                              <div className="pl-6 flex flex-wrap gap-x-4 gap-y-2 items-center">
+                                <label className="flex gap-1.5 items-center">{t('รวมคอลัมน์', 'Sum column')} <select value={addSumCol} onChange={e => setAddSumCol(e.target.value)} className={inputCls}><option value="Quantity">{t('จำนวน', 'Quantity')}</option><option value="Line Amount">{t('จำนวนเงิน', 'Amount')}</option></select></label>
+                                <label className="flex gap-1.5 items-center">{t('เฉพาะแถวที่', 'Only rows where')} <select value={addSumFilter} onChange={e => setAddSumFilter(e.target.value)} className={inputCls}><option value="">{t('ทุกแถว', 'All rows')}</option><option value="unit">{t('หน่วย', 'Unit')}</option></select></label>
+                                <select aria-label={t('วิธีกรอง', 'How to filter')} value={addSumOp} onChange={e => setAddSumOp(e.target.value)} className={inputCls}><option value="equals">{t('เท่ากับ', 'equals')}</option><option value="contains">{t('มีคำ', 'contains')}</option></select>
+                                <input type="text" aria-label={t('ค่าที่กรอง', 'Value to filter')} value={addSumVal} onChange={e => setAddSumVal(e.target.value)} placeholder="PCS" className={`${inputCls} w-20`} />
                               </div>
                             )}
                           </div>
