@@ -1,0 +1,888 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Drawer, Select, Input, Button } from 'antd';
+import { X, Plus, AlertCircle, Upload } from 'lucide-react';
+import type { DocType, Workflow } from '../types';
+import { MOCK_TEAMS } from '../mock-data/teams.mock';
+import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
+import {
+  CANONICAL_NAMES, MISSING_CANONICALS, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
+  readFor, rowValue
+} from './labelSchemaV2Mock';
+
+// Label schema editor, "v2": a full-screen drawer that follows the sketch artifact
+// (https://claude.ai/artifact/WX2eTWsU8EGRHR4s9e5Bsx, "แบบใหม่"). The sample document is on the left and
+// the fields the system read from it on the right; picking a field outlines it on the document and
+// "แก้" opens a side drawer for that field. It edits the same form state as the v1 drawer (owned by
+// LabelSchemaSettings), so both UIs save the same schema.
+//
+// Prototype-only: there is no OCR. The sample document is drawn from the schema's own fields and the
+// values on it come from labelSchemaV2Mock.ts. Saved with the schema: name, description, teams, doc
+// types, extraction method, sample file names and per-field name / type / description / central name /
+// on-off. Not saved (screen only): the multi-page rules, table quirks, transforms and the "was this
+// value right" answers.
+
+type Section = 'Header' | 'Description' | 'Footer';
+type Method = 'ai' | 'xml' | 'excel';
+type Tone = 'neutral' | 'ok' | 'bad' | 'warn' | 'blue';
+
+const TONES: Record<Tone, string> = {
+  neutral: 'bg-[#f1f2f3] text-[#6b707b] border-[#d9d9d9]',
+  ok: 'bg-[#e5fff2] text-[#00994d] border-[#a8e9c8]',
+  bad: 'bg-[#fde8e7] text-[#f04542] border-[#f8c4c3]',
+  warn: 'bg-[#fef8e6] text-[#c79305] border-[#f9e3a1]',
+  blue: 'bg-[#e6edfe] text-[#1f5df9] border-[#cddbfe]'
+};
+const Tag: React.FC<{ tone?: Tone; children: React.ReactNode; className?: string }> = ({ tone = 'neutral', children, className = '' }) => (
+  <span className={`inline-block text-xs leading-5 px-[7px] border rounded-[4px] whitespace-normal ${TONES[tone]} ${className}`}>{children}</span>
+);
+
+const SECTION_ORDER: Section[] = ['Header', 'Description', 'Footer'];
+const SECTION_TITLE: Record<Section, { th: string; en: string }> = {
+  Header: { th: 'หัวเอกสาร', en: 'Header' },
+  Description: { th: 'ตารางรายการสินค้า lineItems', en: 'Line-item table (lineItems)' },
+  Footer: { th: 'ท้ายเอกสาร', en: 'Footer' }
+};
+const METHOD_LABEL: Record<Method, { th: string; en: string }> = {
+  ai: { th: 'AI อ่านจากหน้าเอกสาร (PDF, รูป)', en: 'AI reads the page (PDF, image)' },
+  excel: { th: 'Excel', en: 'Excel' },
+  xml: { th: 'XML', en: 'XML' }
+};
+const TRANSFORMS = [
+  { th: 'ตัดช่องว่าง', en: 'Trim spaces', on: true }, { th: 'ตัวพิมพ์ใหญ่', en: 'Uppercase' }, { th: 'ตัวพิมพ์เล็ก', en: 'Lowercase' },
+  { th: 'ทำตัวเลขให้เป็นมาตรฐาน', en: 'Normalize number' }, { th: 'ทำวันที่ให้เป็นมาตรฐาน', en: 'Normalize date' },
+  { th: 'ตัดเครื่องหมาย', en: 'Remove punctuation' }, { th: 'ทำรหัสให้เป็นมาตรฐาน', en: 'Normalize code' },
+  { th: 'ดึงเฉพาะตัวเลข', en: 'Extract number' }, { th: 'ดึงค่าที่ยอมรับ', en: 'Extract accepted value' }
+];
+
+const inputCls = 'font-sans text-sm text-[#010819] bg-white border border-[#d9d9d9] rounded-[6px] px-[11px] py-1 min-h-[32px] max-w-full focus:outline-none focus:border-[#1f5df9] focus:ring-2 focus:ring-[#1f5df9]/15';
+const btnCls = 'font-sans text-sm border border-[#d9d9d9] bg-white text-[#010819] px-[15px] min-h-[32px] rounded-[6px] cursor-pointer hover:border-[#1f5df9] hover:text-[#1f5df9]';
+const btnSmall = 'font-sans text-[12.5px] border border-[#d9d9d9] bg-white text-[#010819] px-2.5 min-h-[26px] rounded-[6px] cursor-pointer hover:border-[#1f5df9] hover:text-[#1f5df9]';
+const linkBtn = 'font-sans text-sm border border-transparent bg-transparent text-[#1f5df9] px-1.5 min-h-[32px] rounded-[6px] cursor-pointer hover:bg-[#e6edfe]';
+const swCls = 'appearance-none w-9 h-5 rounded-full bg-[#bfbfbf] relative cursor-pointer m-0 shrink-0 transition-colors checked:bg-[#1f5df9] after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-[left] checked:after:left-[18px]';
+
+// An item on the form: a field or a column (sub-field) of a table field.
+interface Item { label: SchemaLabel; parent?: SchemaLabel; section: Section }
+const keyOf = (it: Item) => (it.parent ? `${it.parent.id}/${it.label.id}` : it.label.id);
+
+const canonOf = (l: SchemaLabel): string | null => (l.canonical !== undefined ? (l.canonical || null) : readFor(l).canon);
+
+export interface LabelSchemaEditorV2Props {
+  open: boolean;
+  isTh: boolean;
+  isEditing: boolean;
+  docTypes: DocType[];
+  workflows: Pick<Workflow, 'id' | 'name'>[];
+  formName: string; setFormName: (v: string) => void;
+  formDesc: string; setFormDesc: (v: string) => void;
+  formTeams: string[]; setFormTeams: (v: string[]) => void;
+  formDocTypes: string[];
+  formConfigs: DocTypeSchemaConfig[];
+  errorMsg: string;
+  selectedDocTypeToAdd: string | undefined; setSelectedDocTypeToAdd: (v: string | undefined) => void;
+  onAddDocType: () => void;
+  onRemoveDocType: (docTypeId: string) => void;
+  onUpdateDocType: (docTypeId: string, updates: Partial<DocTypeSchemaConfig>) => void;
+  onPickSampleFile: (docTypeId: string, method: 'xml' | 'excel') => void;
+  onAddLabel: (docTypeId: string, section: Section) => void;
+  onUpdateLabel: (docTypeId: string, labelId: string, updates: Partial<SchemaLabel>) => void;
+  onRemoveLabel: (docTypeId: string, labelId: string) => void;
+  onAddSub: (docTypeId: string, parentId: string) => void;
+  onUpdateSub: (docTypeId: string, parentId: string, subId: string, updates: Partial<SchemaLabel>) => void;
+  onRemoveSub: (docTypeId: string, parentId: string, subId: string) => void;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+/* ------------------------------------------------------------------ sample document */
+
+const Paper: React.FC<{
+  items: Item[]; docName: string; picked: string | null; onPick: (key: string) => void; attach: boolean; t: (th: string, en: string) => string;
+}> = ({ items, docName, picked, onPick, attach, t }) => {
+  const on = (it: Item) => it.label.enabled !== false;
+  const header = items.filter(i => i.section === 'Header' && !i.parent && on(i));
+  const footer = items.filter(i => i.section === 'Footer' && !i.parent && on(i));
+  const columns = items.filter(i => i.section === 'Description' && i.label.type !== 'array' && on(i));
+  const hl = (k: string) => (picked === k || (picked || '').startsWith(`${k}/`)
+    ? 'outline outline-2 outline-offset-2 outline-[#1f5df9] bg-[#e6edfe] border-b-transparent' : '');
+  const hasDesc = columns.some(c => canonOf(c.label) === 'lineItems.description');
+  const caption = (it: Item) => readFor(it.label).printed;
+  const cell = (it: Item) => {
+    const r = readFor(it.label);
+    return r.unsure && !it.label.name ? '' : r.value;
+  };
+  const none = header.length + footer.length + columns.length === 0;
+
+  return (
+    <>
+      <div className="bg-[#fffef9] border border-[#d9d9d9] rounded-[4px] shadow-[0_2px_10px_rgba(1,8,25,.06)] px-[22px] pt-[22px] pb-[26px] font-mono text-[11.5px] leading-[1.55] text-[#1d2433] flex flex-col gap-3 overflow-x-auto" aria-label={t('เอกสารตัวอย่าง หน้า 1', 'Sample document, page 1')}>
+        <div className="text-center text-[15px] font-semibold tracking-[0.12em] uppercase">{docName}</div>
+        {none && <div className="py-8 text-center font-sans text-xs text-[#a0a3ac]">{t('ยังไม่มีฟิลด์ เพิ่มฟิลด์ทางขวาแล้วจะเห็นตำแหน่งบนเอกสารที่นี่', 'No fields yet. Add one on the right and it shows here.')}</div>}
+        {header.length > 0 && (
+          <div className="grid grid-cols-2 gap-x-[18px] gap-y-2.5">
+            {header.map(it => (
+              <div key={it.label.id}>
+                <div className="text-[#6d7480] text-[10.5px] tracking-[.04em]">{caption(it)}</div>
+                <button type="button" onClick={() => onPick(keyOf(it))}
+                  className={`text-left border-b border-dotted border-[#7f9cf3] rounded-[2px] cursor-pointer font-mono ${hl(keyOf(it))}`}>
+                  {cell(it) || '—'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {columns.length > 0 && (
+          <table className="border-collapse w-full min-w-[420px]">
+            <thead>
+              <tr>{columns.map(c => (
+                <th key={keyOf(c)} className="border border-[#c9ccd2] bg-[#eef0f3] px-[5px] py-[3px] text-left text-[10.5px] font-normal">
+                  <button type="button" onClick={() => onPick(keyOf(c))}
+                    className={`cursor-pointer font-mono border-b border-dotted border-[#7f9cf3] ${hl(keyOf(c))}`}>{caption(c)}</button>
+                </th>))}
+              </tr>
+            </thead>
+            <tbody>
+              {[0, 1, 2].map(r => (
+                <tr key={r}>{columns.map(c => {
+                  const canon = canonOf(c.label);
+                  const v = rowValue(c.label, canon, r);
+                  const marker = attach && canon === 'lineItems.description' && r === 2;
+                  const num = c.label.type === 'number' || c.label.type === 'decimal';
+                  return <td key={keyOf(c)} className={`border border-[#c9ccd2] px-[5px] py-[3px] whitespace-nowrap align-top ${num ? 'text-right' : ''} ${marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{v}</td>;
+                })}</tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {footer.length > 0 && (
+          <div className="grid grid-cols-2 gap-x-[18px] gap-y-2.5">
+            {footer.map(it => (
+              <div key={it.label.id}>
+                <div className="text-[#6d7480] text-[10.5px] tracking-[.04em]">{caption(it)}</div>
+                <button type="button" onClick={() => onPick(keyOf(it))}
+                  className={`text-left border-b border-dotted border-[#7f9cf3] rounded-[2px] cursor-pointer font-mono ${hl(keyOf(it))}`}>{cell(it) || '—'}</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="text-right text-[10px] text-[#8a909b]">{t('หน้า 1 / 2', 'Page 1 / 2')}</div>
+      </div>
+
+      {hasDesc && (
+        <div className="bg-[#fffef9] border border-[#d9d9d9] rounded-[4px] shadow-[0_2px_10px_rgba(1,8,25,.06)] px-[22px] pt-[22px] pb-[26px] font-mono text-[11.5px] leading-[1.55] text-[#1d2433] flex flex-col gap-3 overflow-x-auto" aria-label={t('เอกสารตัวอย่าง หน้า 2', 'Sample document, page 2')}>
+          <div className="text-center text-[12.5px] font-semibold tracking-[0.12em] uppercase">ATTACHMENT TO INVOICE NO. INV-2026/0042</div>
+          <table className="border-collapse w-full min-w-[420px]">
+            <thead><tr><th className="border border-[#c9ccd2] bg-[#eef0f3] px-[5px] py-[3px] text-left text-[10.5px] font-normal">ITEM CODE</th><th className="border border-[#c9ccd2] bg-[#eef0f3] px-[5px] py-[3px] text-left text-[10.5px] font-normal">DESCRIPTION OF GOODS</th></tr></thead>
+            <tbody><tr><td className="border border-[#c9ccd2] px-[5px] py-[3px]">CSM-01-0260</td><td className={`border border-[#c9ccd2] px-[5px] py-[3px] ${attach ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>PLATFORM-MINI, GREY, FOLDABLE</td></tr></tbody>
+          </table>
+          <div className="text-right text-[10px] text-[#8a909b]">{t('หน้า 2 / 2', 'Page 2 / 2')}</div>
+        </div>
+      )}
+    </>
+  );
+};
+
+/* ------------------------------------------------------------------ main component */
+
+export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
+  const t = (th: string, en: string) => (p.isTh ? th : en);
+
+  const [activeId, setActiveId] = useState<string | undefined>(undefined);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [count, setCount] = useState(0);
+  const bump = () => setCount(c => c + 1);
+
+  // screen-only state (not saved with the schema)
+  const [answers, setAnswers] = useState<Record<string, 'ok' | 'wrong' | 'absent' | 'reread' | 'checked'>>({});
+  const [missingAns, setMissingAns] = useState<Record<string, 'none' | 'find'>>({});
+  const [quirksOn, setQuirksOn] = useState<Record<string, boolean>>(() => Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
+  const [split, setSplit] = useState<'none' | 'rule'>('rule');
+  const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
+  const [advOpen, setAdvOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addKind, setAddKind] = useState<'read' | 'sum' | 'group'>('read');
+  const [addSection, setAddSection] = useState<Section>('Header');
+  const [addName, setAddName] = useState('');
+  const [addType, setAddType] = useState('string');
+  const [addHint, setAddHint] = useState('');
+  const [addSumCol, setAddSumCol] = useState('Quantity');
+
+  // field editor (side drawer) state
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ name: string; type: string; hint: string; meaning: string; canon: string; xpath: string; ans: 'ok' | 'wrong' | 'absent' | null }>(
+    { name: '', type: 'string', hint: '', meaning: '', canon: '', xpath: '', ans: null });
+
+  const pendingAdd = useRef<{ docTypeId: string; section: Section; patch: Partial<SchemaLabel> } | null>(null);
+
+  // Closing the editor clears everything that only lives on screen, so the next schema opens fresh.
+  useEffect(() => {
+    if (p.open) return;
+    setEditKey(null); setPicked(null); setActiveId(undefined); setCount(0);
+    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule');
+    setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
+    pendingAdd.current = null;
+  }, [p.open]);
+
+  // Keep the active tab valid: first doc type when opening, a neighbour after one is removed.
+  useEffect(() => {
+    if (!p.open) return;
+    if (!activeId || !p.formConfigs.some(c => c.docTypeId === activeId)) {
+      setActiveId(p.formConfigs[0]?.docTypeId);
+      setPicked(null);
+    }
+  }, [p.open, p.formConfigs, activeId]);
+
+  // A field added with "เพิ่ม field" is created empty by the parent; fill in what was typed once it exists.
+  useEffect(() => {
+    const pend = pendingAdd.current;
+    if (!pend) return;
+    const cfg = p.formConfigs.find(c => c.docTypeId === pend.docTypeId);
+    const created = cfg ? [...cfg.labels].reverse().find(l => (l.section || 'Header') === pend.section && !l.name.trim()) : undefined;
+    if (created) {
+      pendingAdd.current = null;
+      p.onUpdateLabel(pend.docTypeId, created.id, pend.patch);
+      setPicked(created.id);
+    }
+  }, [p.formConfigs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const config = p.formConfigs.find(c => c.docTypeId === activeId);
+  const docTypeName = (id: string) => p.docTypes.find(d => d.id === id)?.name || id;
+  const method: Method = (config?.extractionMethod || 'ai') as Method;
+
+  const items: Item[] = useMemo(() => {
+    const out: Item[] = [];
+    (config?.labels || []).forEach(l => {
+      const section = (l.section || 'Header') as Section;
+      out.push({ label: l, section });
+      (l.subLabels || []).forEach(s => out.push({ label: s, parent: l, section }));
+    });
+    return out;
+  }, [config]);
+
+  const enabledItems = items.filter(i => i.label.enabled !== false && i.label.type !== 'array');
+  const mappedCount = enabledItems.filter(i => canonOf(i.label)).length;
+  const freshCount = enabledItems.length - mappedCount;
+  const unsureCount = enabledItems.filter(i => readFor(i.label).unsure && !answers[keyOf(i)]).length;
+  const offCount = items.filter(i => i.label.enabled === false && i.label.type !== 'array').length;
+
+  const have = useMemo(() => {
+    const s = new Set<string>();
+    enabledItems.forEach(i => { const c = canonOf(i.label); if (c && answers[keyOf(i)] !== 'absent') s.add(c); });
+    return s;
+  }, [enabledItems, answers]);
+
+  const sampleFile =
+    method === 'xml' ? config?.xmlSampleFileName
+    : method === 'excel' ? config?.excelSampleFileName
+    : (config && (config.sampleFileName || pdfSamples[config.docTypeId])) || undefined;
+  const ext = method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : 'PDF';
+
+  const pickSample = () => {
+    if (!config) return;
+    bump();
+    if (method === 'ai') {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.pdf,image/*';
+      input.onchange = (e: any) => {
+        const f = e.target.files?.[0];
+        if (f) { setPdfSamples(prev => ({ ...prev, [config.docTypeId]: f.name })); p.onUpdateDocType(config.docTypeId, { sampleFileName: f.name }); }
+      };
+      input.click();
+    } else {
+      p.onPickSampleFile(config.docTypeId, method);
+    }
+  };
+
+  const update = (it: Item, upd: Partial<SchemaLabel>) => {
+    if (!config) return;
+    if (it.parent) p.onUpdateSub(config.docTypeId, it.parent.id, it.label.id, upd);
+    else p.onUpdateLabel(config.docTypeId, it.label.id, upd);
+  };
+
+  /* ---- field editor ---- */
+  const editing = editKey ? items.find(i => keyOf(i) === editKey) : undefined;
+  const openEditor = (it: Item) => {
+    const r = readFor(it.label);
+    setDraft({
+      name: it.label.name, type: it.label.type || 'string', hint: it.label.aiPrompt || '', meaning: it.label.friendlyName || '',
+      canon: canonOf(it.label) || '', xpath: (method === 'xml' ? it.label.xmlPath : it.label.excelCellRef) || '', ans: null
+    });
+    void r;
+    setEditKey(keyOf(it));
+    setPicked(keyOf(it));
+  };
+  const applyEditor = () => {
+    if (!editing) return;
+    const upd: Partial<SchemaLabel> = { name: draft.name, type: draft.type, aiPrompt: draft.hint, friendlyName: draft.meaning, canonical: draft.canon };
+    if (draft.type === 'array' && !editing.label.subLabels) upd.subLabels = [];
+    if (method === 'xml') upd.xmlPath = draft.xpath; else if (method === 'excel') upd.excelCellRef = draft.xpath;
+    update(editing, upd);
+    if (draft.ans) setAnswers(a => ({ ...a, [editKey as string]: draft.ans === 'wrong' ? 'reread' : draft.ans === 'ok' ? 'checked' : 'absent' }));
+    bump();
+    setEditKey(null);
+  };
+
+  /* ---- add field ---- */
+  const submitAdd = () => {
+    if (!config) return;
+    let patch: Partial<SchemaLabel>;
+    if (addKind === 'sum') patch = { name: `Total ${addSumCol}`, type: 'decimal', aiPrompt: `Sum of column ${addSumCol} in the line-item table` };
+    else if (addKind === 'group') patch = { name: addName.trim() || 'Group', type: 'array', subLabels: [] };
+    else patch = { name: addName.trim() || 'New field', type: addType, aiPrompt: addHint.trim() };
+    const section: Section = addKind === 'sum' ? 'Footer' : addSection;
+    pendingAdd.current = { docTypeId: config.docTypeId, section, patch };
+    p.onAddLabel(config.docTypeId, section);
+    setAddName(''); setAddHint(''); setAddOpen(false); bump();
+  };
+
+  const attachOn = !!quirksOn.attach && split === 'rule';
+  const paperPick = (k: string) => setPicked(k);
+
+  /* ---- field table ---- */
+  const renderRows = (section: Section) => {
+    const rows = items.filter(i => i.section === section);
+    return rows.map(it => {
+      const l = it.label;
+      const isArr = l.type === 'array';
+      const read = readFor(l);
+      const key = keyOf(it);
+      const ans = answers[key];
+      const off = l.enabled === false;
+      const canon = canonOf(l);
+      const sel = picked === key;
+      const idAttr = `pick-${key.replace('/', '-')}`;
+      return (
+        <tr key={key} className={sel ? 'bg-[#e6edfe]' : ''}>
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top" style={off ? { opacity: .4 } : undefined}>
+            <label htmlFor={idAttr} className={`cursor-pointer flex flex-col ${it.parent ? 'pl-4' : ''}`}>
+              <input type="radio" name="v2-pick" id={idAttr} className="absolute opacity-0 pointer-events-none" checked={sel} onChange={() => setPicked(key)} />
+              <b className="font-medium">{l.name || t('(ยังไม่ตั้งชื่อ)', '(unnamed)')}</b>
+              <span className="text-[12.5px] text-[#6b707b]">{isArr ? t('ตาราง', 'table') : t(`พิมพ์ว่า ${read.printed}`, `printed as ${read.printed}`)}</span>
+            </label>
+          </td>
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top" style={off ? { opacity: .4 } : undefined}>
+            {isArr ? <span className="text-[#6b707b] text-[12.5px]">{t(`${l.subLabels?.length || 0} คอลัมน์`, `${l.subLabels?.length || 0} columns`)}</span> : (
+              <>
+                <span className="font-mono text-[12.5px]">{ans === 'absent' ? <span className="text-[#6b707b]">{t('ไม่มีในเอกสารนี้', 'not on this document')}</span> : read.value}</span>
+                {ans === 'reread' && <> <Tag tone="blue">{t('อ่านตัวอย่างใหม่แล้ว', 'sample re-read')}</Tag></>}
+                {ans === 'checked' && <> <Tag tone="ok">{t('ตรวจแล้ว', 'checked')}</Tag></>}
+                {!ans && read.unsure && <> <Tag tone="warn">{t('ไม่แน่ใจ ช่วยตรวจ', 'unsure, please check')}</Tag></>}
+              </>
+            )}
+          </td>
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top" style={off ? { opacity: .4 } : undefined}>
+            {isArr ? null : canon
+              ? <span className="font-mono text-[12.5px]">{canon}</span>
+              : <><Tag tone="warn">{t('ยังไม่อยู่ใน Dataset', 'not in the Dataset')}</Tag><div className="text-[12.5px] text-[#6b707b]">{t('อ่านเก็บไว้ แต่ Rule Set ร่างกฎจากค่านี้ไม่ได้', 'Read and kept, but a Rule Set cannot draft a rule from it')}</div></>}
+          </td>
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top" style={off ? { opacity: .4 } : undefined}>
+            {p.isTh ? TYPE_NAMES[l.type || 'string']?.th : TYPE_NAMES[l.type || 'string']?.en}
+          </td>
+          {method !== 'ai' && (
+            <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top" style={off ? { opacity: .4 } : undefined}>
+              {isArr ? null : (
+                <input
+                  value={(method === 'xml' ? l.xmlPath : l.excelCellRef) || ''}
+                  onChange={e => { update(it, method === 'xml' ? { xmlPath: e.target.value } : { excelCellRef: e.target.value }); bump(); }}
+                  placeholder={method === 'xml' ? '/Invoice/Header/InvoiceNo' : 'Sheet1!B4'}
+                  aria-label={method === 'xml' ? t('path ใน XML', 'Path in XML') : t('ช่องใน Excel', 'Cell in Excel')}
+                  className={`${inputCls} font-mono w-[150px] !min-h-[28px] text-xs`}
+                />
+              )}
+            </td>
+          )}
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top whitespace-nowrap text-right">
+            <button type="button" className={linkBtn} onClick={() => openEditor(it)}>{t('แก้', 'Edit')}</button>
+            {isArr && config && (
+              <button type="button" className={linkBtn} onClick={() => { p.onAddSub(config.docTypeId, l.id); bump(); }}>{t('+ คอลัมน์', '+ column')}</button>
+            )}
+            {!isArr && (
+              <input type="checkbox" className={swCls} checked={!off} aria-label={t(`อ่าน ${l.name}`, `Read ${l.name}`)}
+                onChange={e => { update(it, { enabled: e.target.checked }); bump(); }} />
+            )}
+            {isArr && config && (
+              <button type="button" className={`${linkBtn} !text-[#f04542]`} onClick={() => { p.onRemoveLabel(config.docTypeId, l.id); bump(); }}>{t('ลบ', 'Delete')}</button>
+            )}
+          </td>
+        </tr>
+      );
+    });
+  };
+
+  const colSpan = method === 'ai' ? 5 : 6;
+  const titleText = p.isEditing ? t('ตั้งค่า Label schema ของคุณ', 'Configure Your Label Schema') : t('สร้างสคีมาใหม่ในระบบ', 'Create New Label Schema');
+  const steps = [t('Doc Type', 'Doc Type'), t('Dataset (ชื่อกลาง)', 'Dataset (central names)'), 'Label Schema', 'Rule Set', t('เลือกใน Workflow', 'Pick in Workflow')];
+  const mergeField = enabledItems.find(i => canonOf(i.label) === 'invoiceNo')?.label.name || t('เลขที่ใบกำกับสินค้า', 'Invoice number');
+
+  return (
+    <>
+      <Drawer
+        open={p.open}
+        onClose={p.onClose}
+        size="100vw"
+        placement="right"
+        closeIcon={false}
+        destroyOnHidden
+        title={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-sans">
+            <span className="font-semibold text-base text-[#1f5df9]">BizX</span>
+            <span className="text-[13px] text-[#6b707b] font-normal">{t('ตั้งค่า', 'Settings')} / Label Schema / <b className="text-[#010819] font-medium">{p.formName || titleText}</b></span>
+            <Tag tone="blue">UI v2</Tag>
+          </div>
+        }
+        extra={<button onClick={p.onClose} className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg border-none bg-transparent cursor-pointer" aria-label={t('ปิด', 'Close')}><X size={20} /></button>}
+        styles={{ body: { padding: 0, background: '#fafafa' } }}
+        footer={
+          <div className="flex items-center justify-between gap-3 px-2 py-1">
+            <span className="text-xs font-semibold text-[#a0a3ac]">{t('ค่าบนเอกสารตัวอย่างเป็นตัวอย่างสมมติ ระบบจริงจะอ่านจากไฟล์ที่อัปโหลด', 'Values on the sample are made up; the real system reads the uploaded file.')}</span>
+            <div className="flex gap-3">
+              <Button onClick={p.onClose} className="text-slate-500 font-bold px-6 rounded-[4px] border border-slate-200 text-xs uppercase tracking-wider h-[40px]">{t('ยกเลิก', 'Cancel')}</Button>
+              <Button onClick={p.onSave} type="primary" className="bg-[#1f5df9] hover:!bg-[#104BE3] text-white font-black px-6 rounded-[4px] border-none text-xs uppercase tracking-wider h-[40px]">{t('บันทึก Template', 'Save Template')}</Button>
+            </div>
+          </div>
+        }
+      >
+        <div className="max-w-[1240px] mx-auto px-4 pt-5 pb-14 flex flex-col gap-4 font-sans text-sm leading-[1.6] text-[#010819]">
+          <header className="flex flex-col gap-2.5">
+            <ol className="flex flex-wrap gap-1.5 list-none m-0 p-0" aria-label={t('ขั้นตอนการตั้งค่า', 'Setup steps')}>
+              {steps.map((s, i) => {
+                const state = i < 2 ? 'done' : i === 2 ? 'now' : 'todo';
+                return (
+                  <li key={s} aria-current={state === 'now' ? 'step' : undefined}
+                    className={`flex items-center gap-1.5 text-[13px] pl-1 pr-2.5 py-[3px] border rounded-full ${state === 'now' ? 'text-[#1f5df9] border-[#1f5df9] bg-[#e6edfe] font-semibold' : 'text-[#6b707b] border-[#f0f0f0] bg-white'}`}>
+                    <span className={`inline-grid place-items-center w-5 h-5 rounded-full text-xs font-semibold ${state === 'now' ? 'bg-[#1f5df9] text-white' : state === 'done' ? 'bg-[#e5fff2] text-[#00994d]' : 'bg-[#f1f2f3]'}`}>{state === 'done' ? '✓' : i + 1}</span>
+                    {s}
+                  </li>
+                );
+              })}
+            </ol>
+            <h1 className="text-xl font-semibold leading-snug m-0">{t('ขั้น Label Schema: บอกระบบว่าต้องอ่านอะไรจากเอกสารแบบนี้', 'Label Schema step: tell the system what to read from this kind of document')}</h1>
+            <p className="text-[#6b707b] max-w-[78ch] m-0">
+              {t('Label Schema หนึ่งตัวคือ Template ของเอกสารหนึ่งหน้าตา ผู้ใช้อัปโหลดเอกสารตัวอย่างหนึ่งใบ ระบบเสนอ field พร้อมค่าที่อ่านได้และชื่อกลาง ผู้ใช้ตรวจกับเอกสาร แล้วแก้เฉพาะตัวที่ผิด ค่าและชื่อบริษัทในหน้านี้สมมติขึ้นทั้งหมด',
+                'One Label Schema is the template for one look of a document. Upload a sample; the system proposes fields with the values it read and their central names; check them against the document and fix only the wrong ones. Values and company names here are made up.')}
+            </p>
+          </header>
+
+          {p.errorMsg && (
+            <div className="p-3.5 bg-red-50 text-rose-600 rounded-xl text-xs font-bold flex items-center gap-2 border border-red-100"><AlertCircle size={15} /><span>{p.errorMsg}</span></div>
+          )}
+
+          <div className="flex flex-wrap gap-x-6 gap-y-1.5 items-baseline">
+            <span>{t('คุณเลือกหรือกรอกไปแล้ว', 'You have picked or typed')} <b className="text-[22px] font-semibold text-[#1f5df9] tabular-nums">{count}</b> {t('ครั้ง', 'times')}</span>
+            <span className="text-[#6b707b] text-[12.5px]">{t('หน้าจอ v1 Template ขนาดนี้ใช้ประมาณ 140 ครั้ง หรือ 35 ถึง 40 ครั้งถ้าใช้ปุ่ม "ดึง field จาก Dataset" (ค่าประมาณจากการนับช่องในฟอร์ม)', 'On the v1 screen a template this size takes about 140, or 35 to 40 with "pull fields from the Dataset" (estimated from the form fields).')}</span>
+          </div>
+
+          <div className="bg-white border border-[#f0f0f0] rounded-lg p-5 flex flex-col gap-4 min-w-0">
+            {/* name / teams / doc types */}
+            <div className="flex flex-wrap gap-3 items-start justify-between">
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-wrap gap-2 items-center">{t('ชื่อ Template', 'Template name')} <span className="text-rose-500">*</span>
+                  <input type="text" value={p.formName} maxLength={200} onChange={e => { p.setFormName(e.target.value); }} onBlur={bump}
+                    placeholder={t('เช่น Import standard v2', 'e.g. Import standard v2')} className={`${inputCls} min-w-[260px]`} />
+                </label>
+                <p className="text-[12.5px] text-[#6b707b] m-0">
+                  {config ? t(`ประเภทเอกสาร ${docTypeName(config.docTypeId)} · ชื่อกลางจาก Dataset "เอกสารการค้าระหว่างประเทศ"`, `Document type ${docTypeName(config.docTypeId)} · central names from the Dataset "International trade documents"`) : t('ยังไม่ได้เลือกประเภทเอกสาร', 'No document type yet')}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 min-w-[280px]">
+                <label className="text-[12.5px]">{t('ทีมที่ใช้ Template นี้', 'Teams using this template')} <span className="text-rose-500">*</span></label>
+                <Select mode="multiple" allowClear className="w-full" placeholder={t('เลือกทีม', 'Select team')} value={p.formTeams}
+                  onChange={(vals: string[]) => { bump(); if (vals.includes('ALL') && !p.formTeams.includes('ALL')) p.setFormTeams(['ALL']); else p.setFormTeams(vals.filter(v => v !== 'ALL')); }}
+                  options={[{ value: 'ALL', label: t('ทุกทีม (All Team)', 'All Team') }, ...MOCK_TEAMS.map(team => ({ ...team, disabled: p.formTeams.includes('ALL') }))]} />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12.5px] text-[#6b707b]">{t('ประเภทเอกสาร', 'Document types')} <span className="text-rose-500">*</span></span>
+              <div role="tablist" className="flex flex-wrap items-center gap-1">
+                {p.formConfigs.map(c => {
+                  const on = c.docTypeId === activeId;
+                  return (
+                    <span key={c.docTypeId} className={`inline-flex items-center rounded-[6px] border ${on ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9]' : 'bg-white border-[#d9d9d9] text-[#010819]'}`}>
+                      <button type="button" role="tab" aria-selected={on} onClick={() => { setActiveId(c.docTypeId); setPicked(null); }} className="pl-3 pr-1.5 py-1 text-[13px] font-medium cursor-pointer">{docTypeName(c.docTypeId)}</button>
+                      <button type="button" onClick={() => { p.onRemoveDocType(c.docTypeId); bump(); }} className="pr-2 pl-0.5 py-1 text-[#a0a3ac] hover:text-[#f04542] cursor-pointer" aria-label={t(`ลบ ${docTypeName(c.docTypeId)}`, `Remove ${docTypeName(c.docTypeId)}`)}><X size={12} /></button>
+                    </span>
+                  );
+                })}
+              </div>
+              <Select className="w-52" size="small" placeholder={t('เลือกประเภทเอกสาร', 'Select Document Type')} value={p.selectedDocTypeToAdd} onChange={v => p.setSelectedDocTypeToAdd(v)}
+                options={p.docTypes.filter(d => !p.formDocTypes.includes(d.id)).map(d => ({ label: `[${d.id}] ${d.name}`, value: d.id }))} />
+              <button type="button" className={btnSmall} disabled={!p.selectedDocTypeToAdd} onClick={() => { p.onAddDocType(); bump(); }}>+ {t('เพิ่ม', 'Add')}</button>
+            </div>
+
+            {!config ? (
+              <div className="py-14 text-center text-[#a0a3ac] text-[13px]">{t('เลือกประเภทเอกสารด้านบนเพื่อเริ่มกำหนดฟิลด์', 'Pick a document type above to start defining fields.')}</div>
+            ) : (
+              <>
+                {/* sample file */}
+                <div className="flex flex-wrap gap-x-6 gap-y-2.5 items-center px-3.5 py-3 border border-dashed border-[#d9d9d9] rounded-[6px]">
+                  <span className="flex items-center gap-2 font-medium">
+                    <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{ext}</span>
+                    {sampleFile || (method === 'ai' ? 'invoice-northwind-0042.pdf' : method === 'xml' ? 'invoice-northwind-0042.xml' : 'invoice-northwind-0042.xlsx')}
+                  </span>
+                  <span className="text-[#6b707b] text-[12.5px]">{t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
+                  <button type="button" className={btnSmall} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เปลี่ยนไฟล์ตัวอย่าง', 'Change sample file')}</button>
+                  <span className="text-[#6b707b] text-[12.5px]">{t('เอกสารตัวอย่างใช้ตอนตั้งค่าเท่านั้น ระบบเก็บไว้ดูภายหลังได้ (ต้นแบบนี้ยังไม่อ่านไฟล์จริง)', 'The sample is only for setup and kept for later viewing (this prototype does not read the file).')}</span>
+                </div>
+
+                {/* method */}
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 items-center" role="radiogroup" aria-label={t('ระบบอ่านไฟล์แบบไหน', 'How the system reads the file')}>
+                  <span className="text-[12.5px]">{t('ระบบอ่านไฟล์แบบนี้ด้วย', 'The system also reads files as')}</span>
+                  {(['ai', 'excel', 'xml'] as Method[]).map(m => (
+                    <label key={m} className="inline-flex gap-1.5 items-center cursor-pointer">
+                      <input type="radio" name="v2-method" checked={method === m} onChange={() => { p.onUpdateDocType(config.docTypeId, { extractionMethod: m }); bump(); }} />
+                      {p.isTh ? METHOD_LABEL[m].th : METHOD_LABEL[m].en}
+                    </label>
+                  ))}
+                </div>
+                {method === 'excel' && (
+                  <div className="border border-[#cddbfe] bg-[#fbfcff] rounded-[6px] px-3.5 py-2.5 flex flex-col gap-2">
+                    <strong>Excel</strong>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                      <label className="flex gap-1.5 items-center">{t('วิธีอ่าน', 'How to read')} <select className={inputCls}><option>{t('ค่าเริ่มต้นของระบบ', 'System default')}</option><option>{t('AI อ่านตาราง (markdown)', 'AI reads a table (markdown)')}</option><option>{t('อ่านตามช่องที่กำหนด', 'Read the cells I set')}</option><option>{t('OCR เหมือน PDF', 'OCR like a PDF')}</option></select></label>
+                      <label className="flex gap-1.5 items-center"><input type="checkbox" /> {t('อ่านทุก sheet', 'Read every sheet')}</label>
+                      <label className="flex gap-1.5 items-center">{t('sheet ตัวอย่าง', 'Sample sheet')} <select className={inputCls}><option>Invoice</option><option>Packing</option></select></label>
+                    </div>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('อ่านตามช่องที่กำหนด: ตารางฟิลด์ด้านล่างมีคอลัมน์ "ช่องใน Excel" ให้กรอกตำแหน่งเซลล์ของแต่ละค่า', 'Read the cells I set: the field table below has an "Excel cell" column for each value\'s position.')}</p>
+                  </div>
+                )}
+                {method === 'xml' && (
+                  <div className="border border-[#cddbfe] bg-[#fbfcff] rounded-[6px] px-3.5 py-2.5 flex flex-col gap-1.5">
+                    <strong>XML</strong>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ตารางฟิลด์ด้านล่างมีคอลัมน์ "path ใน XML" ให้กรอกเส้นทางของแต่ละค่า เส้นทางนี้ยังไม่ได้ออกแบบละเอียด', 'The field table below has a "Path in XML" column for each value. This path is not designed in detail yet.')}</p>
+                  </div>
+                )}
+
+                {/* summary */}
+                <div className="bg-[#e6edfe] border border-[#cddbfe] rounded-[6px] px-3.5 py-[9px]">
+                  {t('ระบบอ่านเอกสารตัวอย่างแล้วเสนอ', 'The system read the sample and proposes')} <strong>{enabledItems.length + offCount}</strong> field {t('ใช้ชื่อกลางที่มีอยู่ใน Dataset', 'using central names already in the Dataset:')} <strong>{mappedCount}</strong> {t('ชื่อ กดชื่อ field เพื่อดูว่าอ่านจากตรงไหนในเอกสาร กด "แก้" ถ้าค่าไม่ถูก ปิดสวิตช์ถ้าไม่ต้องการอ่านค่านั้น', 'names. Pick a field to see where it is read; press Edit if the value is wrong; switch it off to skip it.')}
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <span className="text-[#6b707b]">{t('ผลกับเอกสารตัวอย่าง', 'Result on the sample')}</span>
+                  <Tag tone="ok">{t('อ่านได้และมีชื่อกลาง', 'read, has central name')} {mappedCount}</Tag>
+                  <Tag tone="warn">{t('ยังไม่อยู่ใน Dataset', 'not in the Dataset')} {freshCount}</Tag>
+                  {unsureCount > 0 && <Tag tone="warn">{t('ไม่แน่ใจ', 'unsure')} {unsureCount}</Tag>}
+                  <Tag>{t('ปิดไว้', 'off')} {offCount}</Tag>
+                </div>
+
+                {/* sample | fields */}
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-5 items-start">
+                  <div className="xl:sticky xl:top-3 flex flex-col gap-2 min-w-0">
+                    <Paper items={items} docName={docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('เส้นประคือที่ที่ระบบอ่าน field ที่เลือกจะมีกรอบสีน้ำเงิน แถบเหลืองคือสิ่งที่ระบบใช้ตัดสินใจรวมหน้า ดูหัวข้อ "เอกสารหลายหน้า" ด้านล่าง', 'Dotted lines are where the system reads; the picked field gets a blue frame. The yellow band is what decides merging pages; see "Multi-page documents" below.')}</p>
+                  </div>
+
+                  <div className="flex flex-col gap-3 min-w-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse min-w-[620px]">
+                        <thead>
+                          <tr className="bg-[#fafafa]">
+                            {[t('สิ่งที่อ่าน', 'What is read'), t('ค่าที่อ่านได้จากตัวอย่าง', 'Value read from the sample'), t('ชื่อกลางใน Dataset', 'Central name in the Dataset'), t('ชนิด', 'Type')].map(h => (
+                              <th key={h} scope="col" className="text-left align-top py-2.5 px-2 border-b border-[#f0f0f0] text-[12.5px] font-semibold">{h}</th>))}
+                            {method !== 'ai' && <th scope="col" className="text-left align-top py-2.5 px-2 border-b border-[#f0f0f0] text-[12.5px] font-semibold">{method === 'xml' ? t('path ใน XML', 'Path in XML') : t('ช่องใน Excel', 'Excel cell')}</th>}
+                            <th scope="col" className="py-2.5 px-2 border-b border-[#f0f0f0]"><span className="sr-only">{t('แก้และเปิดปิด', 'Edit and on/off')}</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {SECTION_ORDER.map(sec => (
+                            <React.Fragment key={sec}>
+                              <tr><td colSpan={colSpan} className="bg-[#fafafa] font-semibold text-[13px] text-[#6b707b] px-2 py-[7px] border-b border-[#f0f0f0]">
+                                {p.isTh ? SECTION_TITLE[sec].th : SECTION_TITLE[sec].en}
+                                {sec === 'Description' && <span className="font-normal"> · {t('Template หนึ่งมีตารางหลักได้ตารางเดียว', 'a template has one main table')}</span>}
+                              </td></tr>
+                              {items.filter(i => i.section === sec).length === 0
+                                ? <tr><td colSpan={colSpan} className="px-2 py-4 text-center text-[12.5px] text-[#a0a3ac] border-b border-[#f0f0f0]">{t('ยังไม่มีฟิลด์ในส่วนนี้', 'No fields in this section yet.')}</td></tr>
+                                : renderRows(sec)}
+                            </React.Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div>
+                      <button type="button" onClick={() => setAddOpen(o => !o)} aria-expanded={addOpen}
+                        className={`inline-flex items-center min-h-[32px] px-[15px] rounded-[6px] text-[#1f5df9] font-medium cursor-pointer border ${addOpen ? 'bg-[#e6edfe] border-solid border-[#1f5df9]' : 'bg-white border-dashed border-[#1f5df9]'}`}>
+                        <Plus size={13} className="mr-1" /> {t('เพิ่ม field', 'Add field')}
+                      </button>
+                      {addOpen && (
+                        <div className="mt-2 border border-[#f0f0f0] rounded-[6px] p-3 flex flex-col gap-2 bg-white">
+                          <p className="text-[12.5px] text-[#6b707b] m-0">{t('สำหรับค่าที่ระบบหาไม่เจอ หรือ field ที่คำนวณจากตาราง', 'For values the system could not find, or fields calculated from the table.')}</p>
+                          <div className="border border-[#f0f0f0] rounded-[6px] p-2.5 flex flex-col gap-2" style={addKind === 'read' ? { borderColor: '#1f5df9' } : undefined}>
+                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'read'} onChange={() => setAddKind('read')} />{t('อ่านจากเอกสาร', 'Read from the document')}</label>
+                            {addKind === 'read' && (
+                              <div className="pl-6 flex flex-col gap-2">
+                                <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                                  <label className="flex gap-1.5 items-center">{t('ชื่อ', 'Name')} <input type="text" value={addName} onChange={e => setAddName(e.target.value)} placeholder={t('เช่น PO Number', 'e.g. PO Number')} className={inputCls} /></label>
+                                  <label className="flex gap-1.5 items-center">{t('ชนิด', 'Type')} <select value={addType} onChange={e => setAddType(e.target.value)} className={inputCls}>{Object.entries(TYPE_NAMES).filter(([k]) => k !== 'array').map(([k, v]) => <option key={k} value={k}>{p.isTh ? v.th : v.en}</option>)}</select></label>
+                                  <label className="flex gap-1.5 items-center">{t('ส่วน', 'Section')} <select value={addSection} onChange={e => setAddSection(e.target.value as Section)} className={inputCls}><option value="Header">{t('หัวเอกสาร', 'Header')}</option><option value="Footer">{t('ท้ายเอกสาร', 'Footer')}</option></select></label>
+                                </div>
+                                <label className="flex gap-1.5 items-center">{t('ค่าอยู่ตรงไหน', 'Where is the value')} <input type="text" value={addHint} onChange={e => setAddHint(e.target.value)} placeholder={t('เช่น ตัวเลขหลังคำว่า PO NO. มุมขวาบน', 'e.g. the number after "PO NO." at the top right')} className={`${inputCls} min-w-[280px]`} /></label>
+                              </div>
+                            )}
+                          </div>
+                          <div className="border border-[#f0f0f0] rounded-[6px] p-2.5 flex flex-col gap-2" style={addKind === 'sum' ? { borderColor: '#1f5df9' } : undefined}>
+                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'sum'} onChange={() => setAddKind('sum')} />{t('ผลรวมจากตารางสินค้า', 'Total from the item table')}</label>
+                            {addKind === 'sum' && (
+                              <div className="pl-6"><label className="flex gap-1.5 items-center">{t('รวมคอลัมน์', 'Sum column')} <select value={addSumCol} onChange={e => setAddSumCol(e.target.value)} className={inputCls}><option>Quantity</option><option>Line Amount</option></select></label></div>
+                            )}
+                          </div>
+                          <div className="border border-[#f0f0f0] rounded-[6px] p-2.5 flex flex-col gap-2" style={addKind === 'group' ? { borderColor: '#1f5df9' } : undefined}>
+                            <label className="flex gap-2 items-center cursor-pointer"><input type="radio" name="v2-addkind" checked={addKind === 'group'} onChange={() => setAddKind('group')} />{t('กลุ่มของ field ที่อยู่ด้วยกัน', 'A group of fields that belong together')}</label>
+                            {addKind === 'group' && (
+                              <div className="pl-6 flex flex-col gap-2">
+                                <label className="flex gap-1.5 items-center">{t('ชื่อกลุ่ม', 'Group name')} <input type="text" value={addName} onChange={e => setAddName(e.target.value)} placeholder={t('เช่น Buyer Address', 'e.g. Buyer Address')} className={inputCls} /></label>
+                                <span className="text-[12.5px] text-[#6b707b]">{t('เช่น ที่อยู่ผู้ซื้อ (ชื่อ, ถนน, ประเทศ) กดแก้ในแถวของกลุ่มเพื่อเพิ่มคอลัมน์', 'E.g. buyer address (name, street, country). Add columns from the group row afterwards.')}</span>
+                              </div>
+                            )}
+                          </div>
+                          <button type="button" onClick={submitAdd} className="self-start min-h-[32px] px-[15px] rounded-[6px] bg-[#1f5df9] hover:bg-[#064bf9] text-white cursor-pointer">{t('เพิ่ม field', 'Add field')}</button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* missing central names | rule sets */}
+                <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                  <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                    <strong>{t('ชื่อกลางใน Dataset ที่ Template นี้ยังไม่มี', 'Central names in the Dataset this template lacks')}</strong>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบหาค่าเหล่านี้ไม่เจอในเอกสารตัวอย่าง ใส่ค่าคงที่ได้ถ้าเอกสารแบบนี้ไม่พิมพ์แต่รู้ค่า', 'The system did not find these in the sample. Add a constant if the document does not print it but you know it.')}</p>
+                    <div className="flex flex-col gap-2">
+                      {MISSING_CANONICALS.filter(m => !have.has(m.canon)).map(m => {
+                        const a = missingAns[m.canon];
+                        return (
+                          <div key={m.canon} className="flex flex-wrap gap-2 items-center justify-between border-b border-[#f0f0f0] pb-2">
+                            <span>{p.isTh ? m.th : m.en} <span className="font-mono text-[12.5px] text-[#6b707b]">{m.canon}</span></span>
+                            {a === 'none' ? <Tag>{t('เอกสารแบบนี้ไม่มี', 'not on this document')}</Tag>
+                              : a === 'find' ? <Tag tone="blue">{t('กำลังหาในเอกสารตัวอย่าง', 'searching the sample')}</Tag>
+                              : <span className="flex gap-2">
+                                  <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.canon]: 'none' })); bump(); }}>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</button>
+                                  <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.canon]: 'find' })); bump(); }}>{t('มี ช่วยหาอีกครั้ง', 'Yes, look again')}</button>
+                                </span>}
+                          </div>
+                        );
+                      })}
+                      {MISSING_CANONICALS.every(m => have.has(m.canon)) && <span className="text-[12.5px] text-[#6b707b]">{t('ครบทุกชื่อกลางแล้ว', 'Every central name is covered.')}</span>}
+                    </div>
+                  </div>
+                  <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                    <strong>{t('Rule Set ที่จะใช้ Template นี้', 'Rule Sets that will use this template')}</strong>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('นับจากชื่อกลางที่กฎของแต่ละชุดอ่านจากเอกสารนี้', 'Counted from the central names each set\'s rules read from this document.')}</p>
+                    <div className="flex flex-col gap-2">
+                      {RULE_SETS.map(rs => {
+                        const lack = rs.needs.filter(c => !have.has(c));
+                        return (
+                          <div key={rs.name} className="flex flex-wrap gap-2 items-center justify-between">
+                            <span>{rs.name}</span>
+                            {lack.length
+                              ? <Tag tone="bad">{t(`ได้ ${rs.needs.length - lack.length} จาก ${rs.needs.length} ขาด`, `${rs.needs.length - lack.length} of ${rs.needs.length}, missing`)} {lack.join(', ')}</Tag>
+                              : <Tag tone="ok">{t(`ครบ ${rs.needs.length} จาก ${rs.needs.length}`, `all ${rs.needs.length} of ${rs.needs.length}`)}</Tag>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* multi-page */}
+                <section className="border-t border-[#f0f0f0] pt-4 flex flex-col gap-4" aria-labelledby="v2-pages-title">
+                  <div className="flex flex-wrap gap-3 items-center justify-between">
+                    <div>
+                      <h2 id="v2-pages-title" className="text-base font-semibold m-0">{t('เอกสารหลายหน้า', 'Multi-page documents')}</h2>
+                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบอ่านทีละหน้า แล้วรวมหน้าตามที่ตั้งไว้ตรงนี้ ตัวอย่างนี้มี 2 หน้า ระบบพบ 2 อย่างที่ต้องตั้งและเปิดไว้ให้แล้ว', 'The system reads page by page, then merges as set here. This sample has 2 pages; the system found 2 things to set and switched them on.')}</p>
+                    </div>
+                    <Tag tone="blue">{t('ตั้งแล้ว 2 อย่าง จากที่ระบบพบในตัวอย่าง', '2 set, found in the sample')}</Tag>
+                  </div>
+                  <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                    <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                      <strong>{t('ก่อนรวมหน้า', 'Before merging')}</strong>
+                      <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                        <thead><tr>{[t('หน้า', 'Page'), t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                        <tbody>{MERGE_BEFORE.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.page}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className={`py-1 pr-2 border-b border-[#f0f0f0] ${r.marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{r.name}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                      </table></div>
+                      <span className="text-[12.5px] text-[#6b707b]">{t('4 แถว สินค้า CSM-01-0260 ซ้ำสองแถว และแถวแรกไม่มีชื่อสินค้าจริง', '4 rows; CSM-01-0260 appears twice and the first has no real item name')}</span>
+                    </div>
+                    <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                      <strong>{t('หลังรวมหน้า', 'After merging')}</strong>
+                      <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                        <thead><tr>{[t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                        <tbody>{MERGE_AFTER.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.name} {r.filled && <Tag tone="ok">{t('เติมจากใบแนบ', 'filled from attachment')}</Tag>}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                      </table></div>
+                      <span className="text-[12.5px] text-[#6b707b]">{t('3 แถว ตรงกับจำนวนรายการในใบกำกับ', '3 rows, matching the number of items on the invoice')}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <strong>{t('หน้าไหนเป็นเอกสารใบเดียวกัน', 'Which pages are one document')}</strong>
+                    <div className={`border rounded-[6px] px-3 py-2.5 ${split === 'none' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
+                      <label className="flex gap-2 items-start cursor-pointer"><input type="radio" name="v2-split" className="mt-1" checked={split === 'none'} onChange={() => { setSplit('none'); bump(); }} />
+                        <span>{t('อ่านแต่ละหน้าแยกกัน ไม่รวมหน้า (ค่าเริ่มต้น เมื่อไม่มีกฎรวมหน้า)', 'Read each page separately, no merging (default when there is no merge rule)')}</span></label>
+                    </div>
+                    <div className={`border rounded-[6px] px-3 py-2.5 flex flex-col gap-2 ${split === 'rule' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
+                      <label className="flex gap-2 items-start cursor-pointer"><input type="radio" name="v2-split" className="mt-1" checked={split === 'rule'} onChange={() => { setSplit('rule'); bump(); }} />
+                        <span>{t('หน้าที่', 'Pages where')} <b>{mergeField}</b> {t('เท่ากันเป็นใบเดียวกัน', 'is equal are one document')} <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag> <span className="text-[12.5px] text-[#6b707b]">{t('หน้า 2 พิมพ์ INV-2026/0042 เหมือนหน้า 1', 'page 2 prints INV-2026/0042 like page 1')}</span></span></label>
+                      {split === 'rule' && (
+                        <div className="pl-6 flex flex-col gap-2">
+                          <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                            <label className="flex gap-1.5 items-center">{t('ใช้ field', 'Field')} <select className={inputCls} onChange={bump}>{enabledItems.map(i => <option key={keyOf(i)}>{i.label.name}</option>)}</select></label>
+                            <label className="flex gap-1.5 items-center">{t('ถือว่าเท่ากันเมื่อ', 'Equal when')} <select className={inputCls} onChange={bump}><option>{t('ตรงกันทุกตัว', 'identical')}</option><option>{t('มีคำนี้อยู่', 'contains')}</option><option>{t('ตรงกับรูปแบบ (regex)', 'matches (regex)')}</option><option>{t('ตัวเลขห่างกันไม่เกิน', 'numbers within')}</option></select></label>
+                            <label className="flex gap-1.5 items-center">{t('รูปแบบหรือคำ', 'Pattern')} <input type="text" placeholder="^INV-" className={`${inputCls} w-[120px]`} onChange={bump} /></label>
+                            <label className="flex gap-1.5 items-center">{t('ค่าเผื่อ', 'Tolerance')} <input type="text" defaultValue="0" className={`${inputCls} w-16`} onChange={bump} /></label>
+                            <label className="flex gap-1.5 items-center"><input type="checkbox" defaultChecked onChange={bump} /> {t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case')}</label>
+                          </div>
+                          <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                            <label className="flex gap-1.5 items-center">{t('หน้าที่ไม่มีค่านี้', 'A page without it')} <select className={inputCls} onChange={bump}><option>{t('ต่อกับหน้าก่อนหน้า', 'joins the previous page')}</option><option>{t('เริ่มเป็นใบใหม่', 'starts a new document')}</option></select></label>
+                            <button type="button" className={btnSmall} onClick={bump}>+ {t('เพิ่มเงื่อนไข', 'Add condition')}</button>
+                          </div>
+                          <span className="text-[12.5px] text-[#6b707b]">{t('เท่ากับ Merge Rules ของหน้าจอตอนนี้ เขียนเป็นประโยค ลักษณะพิเศษของตารางด้านล่างทำงานเฉพาะเมื่อเลือกข้อนี้', 'Same as the Merge Rules on today\'s screen, written as a sentence. The table quirks below only apply when this is chosen.')}</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ไฟล์เดียวมีหลายใบกำกับในตารางเดียว ตั้งที่ Rule Set ("แยกใบด้วยชื่อกลาง") ไม่ใช่ที่ Template', 'One file with several invoices in one table is set in the Rule Set ("split by central name"), not in the template.')}</p>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <strong>{t('ลักษณะพิเศษของตาราง', 'Table quirks')}</strong>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('เปิดเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเปิดข้อที่พบในตัวอย่างไว้ให้แล้ว แต่ละข้อมีตัวอย่างก่อนและหลัง', 'Switch on only what this document does. The system switched on what it found in the sample. Each has a before / after example.')}</p>
+                    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' }}>
+                      {QUIRKS.map(q => {
+                        const on = !!quirksOn[q.id];
+                        return (
+                          <div key={q.id} className={`border rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0 ${on ? 'border-[#1f5df9] bg-[#fbfcff]' : 'border-[#f0f0f0]'}`}>
+                            <label className="grid grid-cols-[36px_1fr] gap-2.5 items-start cursor-pointer">
+                              <input type="checkbox" className={`${swCls} mt-[3px]`} checked={on} onChange={e => { setQuirksOn(s => ({ ...s, [q.id]: e.target.checked })); bump(); }} />
+                              <span><b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
+                                {q.found && <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag>}{' '}
+                                {q.exists && <Tag>{t('มีบนหน้าจอ v1', 'on the v1 screen')}</Tag>}
+                                {q.apiOnly && <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'API only today')}</Tag>}
+                              </span>
+                            </label>
+                            <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
+                            {on && <p className="text-[12.5px] text-[#6b707b] bg-[#fafafa] rounded-[4px] px-2 py-1.5 m-0 break-words font-mono">{q.eg}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+
+                {/* advanced */}
+                <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
+                  <button type="button" onClick={() => setAdvOpen(o => !o)} aria-expanded={advOpen} className="font-medium cursor-pointer bg-transparent border-none p-0 text-left">
+                    {advOpen ? '▾' : '▸'} {t('ตั้งค่าขั้นสูง ส่วนใหญ่ไม่ต้องแตะ', 'Advanced settings, usually left alone')}
+                  </button>
+                  {advOpen && (
+                    <div className="pt-2.5 flex flex-col gap-2">
+                      <label className="flex flex-col gap-1">{t('คำอธิบาย Template', 'Template description')}
+                        <Input.TextArea value={p.formDesc} onChange={e => p.setFormDesc(e.target.value)} onBlur={bump} rows={2} maxLength={500} placeholder={t('สรุปจุดประสงค์ในการใช้ Template นี้', 'Purpose of this template')} />
+                      </label>
+                      <label className="flex gap-2 items-center"><input type="checkbox" onChange={bump} /> {t('ใช้เป็น Template หลักของประเภทเอกสารนี้', 'Use as the main template of this document type')}</label>
+                      <span className="text-[12.5px] text-[#6b707b]">{t('การแปลงค่าก่อนเข้าชื่อกลางตั้งต่อ field ในหน้าต่าง "แก้" ค่าคงที่สำหรับชื่อกลางที่เอกสารนี้ไม่มี เช่น สกุลเงินเป็น USD เสมอ ตั้งได้ในส่วนชื่อกลางที่ยังไม่มีด้านบน', 'Transforms before a central name are set per field in the Edit window. Constants for central names this document lacks, e.g. currency always USD, go in the missing-names block above.')}</span>
+                      {p.workflows.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[12.5px] text-[#6b707b]">{t('ผูกกับเวิร์กโฟลว์', 'Linked workflows')}</span>
+                          {p.workflows.map(w => <Tag key={w.id}>{w.name}</Tag>)}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </Drawer>
+
+      {/* one field: value read, is it right, where, central name, type */}
+      <Drawer
+        open={p.open && !!editing}
+        onClose={() => setEditKey(null)}
+        size={540}
+        placement="right"
+        destroyOnHidden
+        closeIcon={false}
+        zIndex={1100}
+        title={<span className="font-sans font-semibold">{editing?.label.name || t('ฟิลด์', 'Field')}</span>}
+        extra={<button onClick={() => setEditKey(null)} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg border-none bg-transparent cursor-pointer" aria-label={t('ปิด', 'Close')}><X size={18} /></button>}
+        footer={<div className="flex justify-end gap-2"><Button onClick={() => setEditKey(null)}>{t('ยกเลิก', 'Cancel')}</Button><Button type="primary" className="bg-[#1f5df9]" onClick={applyEditor}>{t('ใช้', 'Apply')}</Button></div>}
+      >
+        {editing && (() => {
+          const r = readFor(editing.label);
+          const isArr = draft.type === 'array';
+          return (
+            <div className="flex flex-col gap-[18px] font-sans text-sm text-[#010819]">
+              {!isArr && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium">{t('ค่าที่ระบบอ่านได้จากตัวอย่าง', 'Value the system read from the sample')}</span>
+                  <div className="font-mono text-[15px] border border-[#d9d9d9] rounded-[6px] px-3 py-2.5 break-words">{r.value}</div>
+                  <span className="text-[12.5px] text-[#6b707b]">{r.unsure ? r.unsure : t(`อ่านจากหน้า 1 ใต้คำว่า "${r.printed}"`, `Read from page 1 under "${r.printed}"`)}</span>
+                </div>
+              )}
+              {!isArr && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium">{t('ค่านี้ถูกไหม', 'Is this value right?')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {([['ok', t('ถูก', 'Right')], ['wrong', t('ไม่ถูก ค่าอยู่ที่อื่น', 'Wrong, it is elsewhere')], ['absent', t('เอกสารแบบนี้ไม่มีค่านี้', 'Not on this document')]] as const).map(([k, lab]) => (
+                      <button key={k} type="button" aria-pressed={draft.ans === k} onClick={() => { setDraft(d => ({ ...d, ans: k })); bump(); }}
+                        className={`${btnCls} ${draft.ans === k ? '!bg-[#e6edfe] !border-[#1f5df9] !text-[#1f5df9]' : ''}`}>{lab}</button>))}
+                  </div>
+                  {draft.ans === 'ok' && <div className="bg-[#e6edfe] border border-[#cddbfe] rounded-[6px] px-3.5 py-[9px]">{t('เก็บไว้ตามที่ระบบอ่าน', 'Keep it as the system read it')}</div>}
+                  {draft.ans === 'absent' && <div className="bg-[#e6edfe] border border-[#cddbfe] rounded-[6px] px-3.5 py-[9px]">{t('ระบบจะไม่อ่านค่านี้จากเอกสารแบบนี้ ถ้ามีชื่อกลาง Rule Set ที่ใช้ชื่อนั้นจะถูกแจ้งว่าขาด', 'The system will not read this from this kind of document; a Rule Set using its central name is told it is missing.')}</div>}
+                </div>
+              )}
+              {method === 'ai' ? (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="v2-hint" className="font-medium">{t('คำอธิบายสำหรับ AI ว่าค่าอยู่ตรงไหน', 'Description for the AI: where the value is')}</label>
+                  <textarea id="v2-hint" className={`${inputCls} w-full min-h-[72px] resize-y`} value={draft.hint} onChange={e => setDraft(d => ({ ...d, hint: e.target.value }))}
+                    placeholder={t('เช่น "The INVOICE # of the invoice"', 'e.g. "The INVOICE # of the invoice"')} />
+                  <span className="text-[12.5px] text-[#6b707b]">{t('สำหรับ PDF และรูปภาพ ข้อความนี้ส่งให้ AI ทุกครั้งที่อ่าน (Excel แบบอ่านตามช่องและ XML ใช้ตำแหน่งแทน)', 'For PDFs and images this text is sent to the AI on every read (Excel by cell and XML use a position instead).')}</span>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="v2-xpath" className="font-medium">{method === 'xml' ? t('path ใน XML', 'Path in XML') : t('ช่องใน Excel', 'Excel cell')}</label>
+                  <input id="v2-xpath" className={`${inputCls} font-mono`} value={draft.xpath} onChange={e => setDraft(d => ({ ...d, xpath: e.target.value }))} placeholder={method === 'xml' ? '/Invoice/Header/InvoiceNo' : 'Sheet1!B4'} />
+                </div>
+              )}
+              {!isArr && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="v2-canon" className="font-medium">{t('ค่านี้คือชื่อกลางตัวไหน', 'Which central name is this value')}</label>
+                  <select id="v2-canon" className={inputCls} value={draft.canon} onChange={e => { setDraft(d => ({ ...d, canon: e.target.value })); bump(); }}>
+                    <option value="">{t('ไม่จับคู่ อ่านเก็บไว้เฉย ๆ', 'Not mapped, just read and kept')}</option>
+                    {CANONICAL_NAMES.filter(c => (c.startsWith('lineItems.') ? editing.section === 'Description' : editing.section !== 'Description')).map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <span className="text-[12.5px] text-[#6b707b]">{draft.canon === '' ? t('ค่านี้ยังถูกอ่านและแสดงในผล แต่ Rule Set จะร่างกฎจากค่านี้ไม่ได้ ต้องพิมพ์ชื่อ field เองในกฎ', 'The value is still read and shown, but a Rule Set cannot draft a rule from it; the field name must be typed in the rule.') : t('Rule Set ทุกชุดที่อ่านชื่อนี้จะได้ค่าจาก Template นี้', 'Every Rule Set that reads this name gets its value from this template.')}</span>
+                  <span className="text-[12.5px] text-[#6b707b]">{t('ถ้าหลาย field ป้อนชื่อกลางเดียวกัน ระบบใช้ตัวแรกที่มีค่า เรียงลำดับได้ในหน้าชื่อกลาง', 'If several fields feed one central name the first one with a value is used; the order is set on the central names page.')}</span>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] items-center mt-1">
+                    <span>{t('แปลงค่าก่อนเข้าชื่อกลาง', 'Transform before the central name')}</span>
+                    {TRANSFORMS.map(tf => <label key={tf.th} className="inline-flex gap-1 items-center"><input type="checkbox" defaultChecked={tf.on} onChange={bump} /> {p.isTh ? tf.th : tf.en}</label>)}
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-medium">{t('ชนิดของค่า', 'Value type')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(TYPE_NAMES).filter(([k]) => !(editing.parent && k === 'array')).map(([k, v]) => (
+                    <button key={k} type="button" aria-pressed={draft.type === k} onClick={() => { setDraft(d => ({ ...d, type: k })); bump(); }}
+                      className={`${btnCls} ${draft.type === k ? '!bg-[#e6edfe] !border-[#1f5df9] !text-[#1f5df9]' : ''}`}>{p.isTh ? v.th : v.en}</button>))}
+                </div>
+              </div>
+              <details className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
+                <summary className="cursor-pointer font-medium">{t('ชื่อ field และค่าขั้นสูง', 'Field name and advanced')}</summary>
+                <div className="pt-2.5 flex flex-col gap-2">
+                  <label className="flex flex-col gap-1">{t('ชื่อ field ใน Template', 'Field name in the template')}<input className={inputCls} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} /></label>
+                  <label className="flex flex-col gap-1">{t('ความหมายสำหรับคน (ไม่ส่งให้ AI)', 'Meaning for people (not sent to the AI)')}<input className={inputCls} value={draft.meaning} onChange={e => setDraft(d => ({ ...d, meaning: e.target.value }))} /></label>
+                  {editing && config && (
+                    <button type="button" className={`${btnSmall} self-start !text-[#f04542]`} onClick={() => {
+                      if (editing.parent) p.onRemoveSub(config.docTypeId, editing.parent.id, editing.label.id); else p.onRemoveLabel(config.docTypeId, editing.label.id);
+                      setEditKey(null); setPicked(null); bump();
+                    }}>{t('ลบ field นี้', 'Delete this field')}</button>
+                  )}
+                </div>
+              </details>
+            </div>
+          );
+        })()}
+      </Drawer>
+    </>
+  );
+};

@@ -9,6 +9,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { Language, DocType, Workflow } from '../types';
 import { MOCK_TEAMS } from '../mock-data/teams.mock';
+import { LabelSchemaEditorV2 } from './LabelSchemaEditorV2';
 
 // The single mocked "logged in" user in this prototype (see Layout.tsx's profile chip) — shared
 // here so any screen that stamps or filters by "who created this" / "my team" agrees on the same values.
@@ -29,6 +30,10 @@ export interface SchemaLabel {
   friendlyName?: string; // plain-language field description for non-technical users
   excelCellRef?: string; // e.g. "Sheet1!B4" — used when extractionMethod === 'excel'
   xmlPath?: string; // e.g. "/Invoice/Header/InvoiceNo" — used when extractionMethod === 'xml'
+  // Added for the v2 editor (LabelSchemaEditorV2.tsx). `canonical` is the Dataset (central) name the value feeds:
+  // undefined = proposed automatically from the field name, '' = deliberately not mapped.
+  canonical?: string;
+  enabled?: boolean; // false = the field is switched off and not read (default true)
 }
 
 export interface DocTypeSchemaConfig {
@@ -37,6 +42,7 @@ export interface DocTypeSchemaConfig {
   extractionMethod?: 'ai' | 'xml' | 'excel'; // how the AI extracts values for this doc type — default 'ai'
   xmlSampleFileName?: string; // sample XML file used to map field positions
   excelSampleFileName?: string; // sample Excel file used to map field positions
+  sampleFileName?: string; // sample PDF / image shown in the v2 editor (AI method)
 }
 
 export interface LabelSchema {
@@ -541,6 +547,16 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
   const [editingSchema, setEditingSchema] = useState<LabelSchema | null>(null);
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
 
+  // Which editor opens on create / edit: v1 = the side drawer, v2 = the full-screen drawer with a
+  // sample document beside the fields. Remembered per browser so a reviewer keeps their choice.
+  const [uiVersion, setUiVersion] = useState<'v1' | 'v2'>(() => {
+    try { return localStorage.getItem('bizx_label_schema_ui') === 'v2' ? 'v2' : 'v1'; } catch { return 'v1'; }
+  });
+  const changeUiVersion = (v: 'v1' | 'v2') => {
+    setUiVersion(v);
+    try { localStorage.setItem('bizx_label_schema_ui', v); } catch { /* storage unavailable */ }
+  };
+
   // Form states
   const [formName, setFormName] = useState('');
   const [formDesc, setFormDesc] = useState('');
@@ -1043,6 +1059,27 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
             </div>
             
             <div className="flex items-center gap-3">
+              {/* Editor UI version: v1 side drawer / v2 full-screen drawer */}
+              <Tooltip title={isTh ? 'เลือกหน้าตาของหน้าตั้งค่าเมื่อกดสร้างหรือแก้ไข' : 'Choose the editor shown on create / edit'}>
+                <div className="flex bg-slate-200/60 p-1 border border-slate-200/40 h-[38px] items-center" style={{ borderRadius: '4px' }} role="radiogroup" aria-label={isTh ? 'เวอร์ชัน UI' : 'UI version'}>
+                  {(['v1', 'v2'] as const).map(v => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={uiVersion === v}
+                      onClick={() => changeUiVersion(v)}
+                      className={`h-full px-3 text-xs font-black uppercase transition-all cursor-pointer ${
+                        uiVersion === v ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                      style={{ borderRadius: '2px' }}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </Tooltip>
+
               {/* View Mode Toggle */}
               <div className="flex bg-slate-200/60 p-1 border border-slate-200/40 h-[38px] items-center" style={{ borderRadius: '4px' }}>
                 <Tooltip title={isTh ? 'แบบกริด' : 'Grid view'}>
@@ -1399,6 +1436,38 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
         </div>
       )}
 
+      {/* v2 editor: full-screen drawer. Shares every form state and handler with the v1 drawer below. */}
+      {uiVersion === 'v2' && (
+        <LabelSchemaEditorV2
+          open={showModal}
+          isTh={isTh}
+          isEditing={!!editingSchema}
+          docTypes={docTypes}
+          workflows={formWorkflows
+            .map(id => getAllWorkflows().find(w => w.id === id))
+            .filter((w): w is { id: string; name: string; type: string } => !!w)}
+          formName={formName} setFormName={setFormName}
+          formDesc={formDesc} setFormDesc={setFormDesc}
+          formTeams={formTeams} setFormTeams={setFormTeams}
+          formDocTypes={formDocTypes}
+          formConfigs={formConfigs}
+          errorMsg={errorMsg}
+          selectedDocTypeToAdd={selectedDocTypeToAdd} setSelectedDocTypeToAdd={setSelectedDocTypeToAdd}
+          onAddDocType={handleAddNewDocTypeClick}
+          onRemoveDocType={handleRemoveDocTypeConfig}
+          onUpdateDocType={handleUpdateDocTypeConfig}
+          onPickSampleFile={handlePickSampleFile}
+          onAddLabel={handleAddLabelRow}
+          onUpdateLabel={handleUpdateLabelRow}
+          onRemoveLabel={handleRemoveLabelRow}
+          onAddSub={handleAddSubLabelRow}
+          onUpdateSub={handleUpdateSubLabelRow}
+          onRemoveSub={handleRemoveSubLabelRow}
+          onClose={() => setShowModal(false)}
+          onSave={handleSave}
+        />
+      )}
+
       {/* Setup Schema Modal with width=820 for tabular label lists */}
       <Drawer
         title={
@@ -1419,7 +1488,7 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
             <X size={20} />
           </button>
         }
-        open={showModal}
+        open={showModal && uiVersion === 'v1'}
         onClose={() => setShowModal(false)}
         size="large"
         placement="right"

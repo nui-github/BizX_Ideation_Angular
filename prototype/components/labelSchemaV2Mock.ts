@@ -1,0 +1,132 @@
+// Mock data for the Label Schema editor v2 (LabelSchemaEditorV2.tsx). Copied from the sketch artifact
+// (https://claude.ai/artifact/WX2eTWsU8EGRHR4s9e5Bsx): a Commercial Invoice from a made-up seller,
+// the central ("canonical") names of a Dataset, two Rule Sets and the multi-page quirks.
+// Everything here is invented for the prototype; nothing is read from a real document.
+
+import type { SchemaLabel } from './LabelSchemaSettings';
+
+/** Central names offered in the "which central name is this value" list (artifact CANON). */
+export const CANONICAL_NAMES = [
+  'invoiceNo', 'invoiceDate', 'exporterName', 'buyerName', 'incoterm', 'currency', 'portOfLoading',
+  'totalCartons', 'totalAmount', 'grossWeight', 'netWeight', 'vesselName',
+  'lineItems.itemCode', 'lineItems.description', 'lineItems.hsCode', 'lineItems.quantity',
+  'lineItems.unit', 'lineItems.unitPrice', 'lineItems.amount'
+];
+
+/** Central names the Dataset has but the sample did not provide (artifact MISSING). */
+export const MISSING_CANONICALS = [
+  { canon: 'grossWeight', th: 'น้ำหนักรวม', en: 'Gross weight' },
+  { canon: 'netWeight', th: 'น้ำหนักสุทธิ', en: 'Net weight' },
+  { canon: 'vesselName', th: 'ชื่อเรือ', en: 'Vessel name' }
+];
+
+/** Rule Sets that read this document and the central names each one needs (artifact RULE_SETS). */
+export const RULE_SETS = [
+  { name: 'Invoice เทียบกับ Packing List', needs: ['invoiceNo', 'invoiceDate', 'buyerName', 'incoterm', 'currency', 'totalCartons', 'lineItems.description', 'lineItems.hsCode', 'lineItems.quantity'] },
+  { name: 'ชุดส่งออก 5 เอกสาร', needs: ['invoiceNo', 'invoiceDate', 'exporterName', 'buyerName', 'incoterm', 'currency', 'totalCartons', 'lineItems.description', 'lineItems.hsCode', 'lineItems.quantity', 'lineItems.amount'] }
+];
+
+export interface SampleRead {
+  printed: string;       // the caption printed next to the value on the document
+  value: string;         // what the system "read"
+  canon: string | null;  // proposed central name, null = not in the Dataset
+  unsure?: string;       // set when the system is not sure of the value, with the reason
+}
+
+type Alias = { re: RegExp; read: SampleRead };
+
+// First match wins, so the more specific names come first.
+const ALIASES: Alias[] = [
+  { re: /tax/i, read: { printed: 'TAX ID', value: '0105551234567', canon: null, unsure: 'เอกสารตัวอย่างไม่ได้พิมพ์เลขผู้เสียภาษี ระบบเดาค่าจากที่อยู่ผู้ขาย' } },
+  { re: /(invoice|inv).*(no|number|#)|^(no|number)\b|เลขที่/i, read: { printed: 'INVOICE NO.', value: 'INV-2026/0042', canon: 'invoiceNo' } },
+  { re: /b\/?l.*(no|number)/i, read: { printed: 'B/L NO.', value: 'NWEXP260042', canon: null } },
+  { re: /date|วันที่/i, read: { printed: 'DATE', value: '16 Jan 2026', canon: 'invoiceDate' } },
+  { re: /vendor|seller|shipper|exporter|ผู้ขาย|ผู้ส่ง/i, read: { printed: 'SELLER', value: 'NORTHWIND EXPORT CO., LTD.', canon: 'exporterName' } },
+  { re: /buyer|consignee|importer|ผู้ซื้อ|ผู้รับ/i, read: { printed: 'BUYER', value: 'HANOI HOME GOODS JSC', canon: 'buyerName' } },
+  { re: /incoterm|terms of delivery/i, read: { printed: 'TERMS OF DELIVERY', value: 'FOB', canon: 'incoterm' } },
+  { re: /payment/i, read: { printed: 'PAYMENT', value: 'T/T 30 DAYS', canon: null } },
+  { re: /port of loading|loading/i, read: { printed: 'FROM', value: 'LAEM CHABANG, THAILAND', canon: 'portOfLoading' } },
+  { re: /port of discharge|discharge/i, read: { printed: 'TO', value: 'HAIPHONG', canon: null, unsure: 'เอกสารพิมพ์ว่า HAIPHONG, VIETNAM ระบบอ่านมาแค่ส่วนแรก' } },
+  { re: /vessel/i, read: { printed: 'VESSEL', value: 'EVER GLORY V.026E', canon: 'vesselName' } },
+  { re: /currency|สกุล/i, read: { printed: 'CURRENCY', value: 'USD', canon: 'currency' } },
+  { re: /total.*(amount|value)|ยอดรวม/i, read: { printed: 'TOTAL AMOUNT', value: '2,915.00', canon: 'totalAmount' } },
+  { re: /total.*(qty|quantity|packages|carton)/i, read: { printed: 'TOTAL PACKAGES', value: 'TEN (10) CARTONS', canon: 'totalCartons' } },
+  { re: /unit.*price|price|ราคา/i, read: { printed: 'PRICE', value: '10.25', canon: 'lineItems.unitPrice' } },
+  { re: /hs/i, read: { printed: 'HS CODE', value: '6203.43', canon: 'lineItems.hsCode' } },
+  { re: /(line )?amount|จำนวนเงิน/i, read: { printed: 'AMOUNT', value: '1,230.00', canon: 'lineItems.amount' } },
+  { re: /unit|หน่วย/i, read: { printed: 'UNIT', value: 'PCS', canon: 'lineItems.unit' } },
+  { re: /qty|quantity|จำนวน/i, read: { printed: 'QTY', value: '120', canon: 'lineItems.quantity' } },
+  { re: /item.*code|code|รหัส/i, read: { printed: 'ITEM CODE', value: 'CSM-01-0251', canon: 'lineItems.itemCode' } },
+  { re: /desc|item|goods|product|สินค้า/i, read: { printed: 'DESCRIPTION', value: 'PLATFORM-SMALL', canon: 'lineItems.description' } }
+];
+
+const FALLBACK_BY_TYPE: Record<string, string> = {
+  string: 'SAMPLE TEXT', number: '120', decimal: '1,230.00', date: '16 Jan 2026', boolean: 'YES', array: ''
+};
+
+/** What the system "read" for a field, plus the central name it proposes. */
+export const readFor = (label: SchemaLabel): SampleRead => {
+  const name = label.name || '';
+  const hit = ALIASES.find(a => a.re.test(name));
+  if (hit) return hit.read;
+  return { printed: (name || '—').toUpperCase(), value: FALLBACK_BY_TYPE[label.type || 'string'] ?? 'SAMPLE TEXT', canon: null };
+};
+
+/** Values for the table rows of the sample document (three line items, as in the artifact). */
+const ROW_VALUES: Record<string, string[]> = {
+  'lineItems.itemCode': ['CSM-01-0251', 'CSM-01-0252', 'CSM-01-0260'],
+  'lineItems.description': ['PLATFORM-SMALL', 'PLATFORM-LARGE', 'AS PER ATTACHMENT'],
+  'lineItems.hsCode': ['6203.43', '6203.43', '6203.43'],
+  'lineItems.quantity': ['120', '100', '50'],
+  'lineItems.unit': ['PCS', 'PCS', 'PCS'],
+  'lineItems.unitPrice': ['10.25', '12.35', '9.00'],
+  'lineItems.amount': ['1,230.00', '1,235.00', '450.00']
+};
+export const rowValue = (label: SchemaLabel, canon: string | null, row: number): string => {
+  if (canon && ROW_VALUES[canon]) return ROW_VALUES[canon][row % 3];
+  const base = readFor(label).value;
+  return base;
+};
+
+export const TYPE_NAMES: Record<string, { th: string; en: string }> = {
+  string: { th: 'ข้อความ', en: 'Text' },
+  number: { th: 'จำนวนเต็ม', en: 'Integer' },
+  decimal: { th: 'ทศนิยม', en: 'Decimal' },
+  date: { th: 'วันที่', en: 'Date' },
+  boolean: { th: 'ใช่ หรือ ไม่ใช่', en: 'Yes / No' },
+  array: { th: 'ตาราง', en: 'Table' }
+};
+
+export interface Quirk {
+  id: string;
+  th: string; en: string;
+  descTh: string; descEn: string;
+  eg: string;
+  found?: boolean;       // the system found it in the sample, so it is switched on
+  apiOnly?: boolean;     // cannot be set from the screen today
+  exists?: boolean;      // already on today's screen
+}
+
+/** Table quirks of multi-page documents (artifact "ลักษณะพิเศษของตาราง"). */
+export const QUIRKS: Quirk[] = [
+  { id: 'attach', th: 'มีแถวที่เขียนว่า "ดูใบแนบ"', en: 'A row says "see attachment"', descTh: 'แถวที่พิมพ์ข้อความแทนชื่อสินค้า ให้เอาชื่อจากหน้าแนบ แล้วทิ้งแถวของหน้าแนบ', descEn: 'A row prints text instead of the item name: take the name from the attachment page and drop the attachment row.', eg: 'ก่อน CSM-01-0260 · AS PER ATTACHMENT → หลัง CSM-01-0260 · PLATFORM-MINI, GREY, FOLDABLE', found: true, exists: true },
+  { id: 'cont', th: 'แถวถูกตัดตอนขึ้นหน้าใหม่', en: 'A row is cut at a page break', descTh: 'แถวแรกของหน้าใหม่ที่ไม่มีรหัสสินค้า คือครึ่งหลังของแถวสุดท้ายของหน้าก่อน ให้ต่อกัน', descEn: 'The first row of a new page without an item code is the second half of the last row of the previous page: join them.', eg: 'ก่อน หน้า 1: CSM-01-0251 · PLATFORM-SMALL, WHITE, / หน้า 2: (ไม่มีรหัส) · FOLDABLE → หลัง CSM-01-0251 · PLATFORM-SMALL, WHITE, FOLDABLE', exists: true },
+  { id: 'carry', th: 'ค่าพิมพ์แค่แถวแรก แถวต่อไปเว้นว่าง', en: 'Value printed once, later rows blank', descTh: 'แถวที่ช่องว่าง ให้ใช้ค่าของแถวที่อยู่เหนือขึ้นไป', descEn: 'A blank cell takes the value of the row above.', eg: 'ก่อน INV-0042 · ว่าง · ว่าง → หลัง INV-0042 · INV-0042 · INV-0042', apiOnly: true },
+  { id: 'keyfill', th: 'คำบรรยายพิมพ์ครั้งเดียวในหน้าสรุป', en: 'Description printed once on a summary page', descTh: 'แถวรายกล่องไม่มีชื่อสินค้า ให้เอาจากแถวอื่นที่รหัสเดียวกัน แล้วทิ้งแถวที่มีไว้แค่ให้ชื่อ', descEn: 'Per-carton rows have no item name: take it from another row with the same code and drop the row that only carries the name.', eg: 'ก่อน หน้าสรุป: CSM-01-0251 · PLATFORM-SMALL / กล่อง 1-5: CSM-01-0251 · ว่าง · 24 → หลัง CSM-01-0251 · PLATFORM-SMALL · 24', apiOnly: true },
+  { id: 'collapse', th: 'สินค้าหนึ่งรายการพิมพ์หลายบรรทัด', en: 'One item printed over several lines', descTh: 'รวมทุกแถวของตารางเป็นแถวเดียว ใช้กับเอกสารที่มีสินค้ารายการเดียวแต่ตารางแตกเป็นหลายบรรทัด', descEn: 'Merge every table row into one row, for documents with a single item split over several lines.', eg: 'ก่อน 33 · PFY260113W / 34 · PFY260113WA → หลัง 33 34 · PFY260113W PFY260113WA', exists: true },
+  { id: 'itemlines', th: 'สินค้าเดียวแพ็กสองบรรทัด', en: 'One item packed on two lines', descTh: 'แถวที่ไม่มีลำดับที่ ใต้แถวที่มี ในหน้าเดียวกัน ถ้าเป็นบรรทัดกล่องของสินค้าเดิม ให้รวมเข้าแถวบน', descEn: 'A row without a sequence number under one that has it, on the same page, is a carton line of the same item: merge it up.', eg: 'ก่อน 1 · CAPS · 80 · ONE (1) CARTONS / ว่าง · ว่าง · 611 · SEVEN (7) CARTONS → หลัง 1 · CAPS · 691 · ONE (1) CARTONS; SEVEN (7) CARTONS', apiOnly: true },
+  { id: 'last', th: 'ค่าหัวเอกสารพิมพ์ซ้ำ ใช้ค่าจากหน้าสุดท้าย', en: 'Header value repeated: use the last page', descTh: 'ปกติระบบใช้ค่าแรกที่พบ ข้อนี้ให้ใช้ค่าสุดท้ายแทน เช่นยอดรวมที่พิมพ์อีกครั้งท้ายเอกสาร', descEn: 'The system normally uses the first value found; this uses the last one, e.g. a total printed again at the end.', eg: 'ก่อน หน้า 1: 1,230.00 (ยอดยกไป) / หน้า 3: 2,915.00 → หลัง 2,915.00', exists: true },
+  { id: 'rowsplit', th: 'ตารางมีแถวหลักและแถวย่อย', en: 'The table has main rows and sub rows', descTh: 'เช่น สไตล์หนึ่งแถวตามด้วยไซซ์หลายแถว ระบบติดป้ายแถวหลักและแถวย่อยของมัน', descEn: 'E.g. one style row followed by size rows: the system tags each main row and its sub rows.', eg: 'ก่อน STYLE-01 · ว่าง · 120 / ว่าง · S · 40 → หลัง แถว S เป็นแถวย่อยของ STYLE-01', exists: true }
+];
+
+export const MERGE_BEFORE = [
+  { page: '1', code: 'CSM-01-0251', name: 'PLATFORM-SMALL', qty: '120' },
+  { page: '1', code: 'CSM-01-0252', name: 'PLATFORM-LARGE', qty: '100' },
+  { page: '1', code: 'CSM-01-0260', name: 'AS PER ATTACHMENT', qty: '50', marker: true },
+  { page: '2', code: 'CSM-01-0260', name: 'PLATFORM-MINI, GREY, FOLDABLE', qty: '' }
+];
+export const MERGE_AFTER = [
+  { code: 'CSM-01-0251', name: 'PLATFORM-SMALL', qty: '120' },
+  { code: 'CSM-01-0252', name: 'PLATFORM-LARGE', qty: '100' },
+  { code: 'CSM-01-0260', name: 'PLATFORM-MINI, GREY, FOLDABLE', qty: '50', filled: true }
+];
