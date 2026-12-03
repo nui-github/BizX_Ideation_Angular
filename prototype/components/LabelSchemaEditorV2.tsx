@@ -411,7 +411,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
 
   const colSpan = method === 'ai' ? 5 : 6;
   const titleText = p.isEditing ? t('ตั้งค่า Label schema ของคุณ', 'Configure Your Label Schema') : t('สร้างสคีมาใหม่ในระบบ', 'Create New Label Schema');
-  const steps = [t('Doc Type', 'Doc Type'), t('Dataset (ชื่อกลาง)', 'Dataset (central names)'), 'Label Schema', 'Rule Set', t('เลือกใน Workflow', 'Pick in Workflow')];
   const mergeField = enabledItems.find(i => canonOf(i.label) === 'invoiceNo')?.label.name || t('เลขที่ใบกำกับสินค้า', 'Invoice number');
 
   return (
@@ -444,18 +443,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
       >
         <div className="max-w-[1240px] mx-auto px-4 pt-5 pb-14 flex flex-col gap-4 font-sans text-sm leading-[1.6] text-[#010819]">
           <header className="flex flex-col gap-2.5">
-            <ol className="flex flex-wrap gap-1.5 list-none m-0 p-0" aria-label={t('ขั้นตอนการตั้งค่า', 'Setup steps')}>
-              {steps.map((s, i) => {
-                const state = i < 2 ? 'done' : i === 2 ? 'now' : 'todo';
-                return (
-                  <li key={s} aria-current={state === 'now' ? 'step' : undefined}
-                    className={`flex items-center gap-1.5 text-[13px] pl-1 pr-2.5 py-[3px] border rounded-full ${state === 'now' ? 'text-[#1f5df9] border-[#1f5df9] bg-[#e6edfe] font-semibold' : 'text-[#6b707b] border-[#f0f0f0] bg-white'}`}>
-                    <span className={`inline-grid place-items-center w-5 h-5 rounded-full text-xs font-semibold ${state === 'now' ? 'bg-[#1f5df9] text-white' : state === 'done' ? 'bg-[#e5fff2] text-[#00994d]' : 'bg-[#f1f2f3]'}`}>{state === 'done' ? '✓' : i + 1}</span>
-                    {s}
-                  </li>
-                );
-              })}
-            </ol>
             <h1 className="text-xl font-semibold leading-snug m-0">{t('ขั้น Label Schema: บอกระบบว่าต้องอ่านอะไรจากเอกสารแบบนี้', 'Label Schema step: tell the system what to read from this kind of document')}</h1>
             <p className="text-[#6b707b] max-w-[78ch] m-0">
               {t('Label Schema หนึ่งตัวคือ Template ของเอกสารหนึ่งหน้าตา ผู้ใช้อัปโหลดเอกสารตัวอย่างหนึ่งใบ ระบบเสนอ field พร้อมค่าที่อ่านได้และชื่อกลาง ผู้ใช้ตรวจกับเอกสาร แล้วแก้เฉพาะตัวที่ผิด ค่าและชื่อบริษัทในหน้านี้สมมติขึ้นทั้งหมด',
