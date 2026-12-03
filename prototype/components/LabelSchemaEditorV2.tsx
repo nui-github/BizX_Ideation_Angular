@@ -58,6 +58,11 @@ const SECTION_TITLE: Record<Section, { th: string; en: string }> = {
   Description: { th: 'ตารางรายการสินค้า lineItems', en: 'Line-item table (lineItems)' },
   Footer: { th: 'ท้ายเอกสาร', en: 'Footer' }
 };
+const SECTION_SHORT: Record<Section, { th: string; en: string }> = {
+  Header: { th: 'Header · หัวเอกสาร', en: 'Header' },
+  Description: { th: 'Description · ตารางรายการสินค้า', en: 'Description (line-item table)' },
+  Footer: { th: 'Footer · ท้ายเอกสาร', en: 'Footer' }
+};
 const METHOD_LABEL: Record<Method, { th: string; en: string }> = {
   ai: { th: 'AI อ่านจากหน้าเอกสาร (PDF, รูป)', en: 'AI reads the page (PDF, image)' },
   excel: { th: 'Excel', en: 'Excel' },
@@ -234,11 +239,15 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
 
   // field editor (side drawer) state
   const [editKey, setEditKey] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ name: string; type: string; hint: string; meaning: string; canon: string; xpath: string; ans: 'ok' | 'wrong' | 'absent' | null }>(
-    { name: '', type: 'string', hint: '', meaning: '', canon: '', xpath: '', ans: null });
+  const [draft, setDraft] = useState<{ name: string; type: string; hint: string; meaning: string; canon: string; xpath: string; ans: 'ok' | 'wrong' | 'absent' | null; section: Section }>(
+    { name: '', type: 'string', hint: '', meaning: '', canon: '', xpath: '', ans: null, section: 'Header' });
 
   // The field waiting for "are you sure" before it is deleted.
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
+
+  // The Dataset key waiting for "which part of the document" before a field is created for it.
+  const [createSlot, setCreateSlot] = useState<{ key: string; column: boolean; type: string } | null>(null);
+  const [createSec, setCreateSec] = useState<Section>('Header');
 
   const pendingAdd = useRef<{ docTypeId: string; section: Section; patch: Partial<SchemaLabel> } | null>(null);
 
@@ -437,7 +446,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     const r = readFor(it.label);
     setDraft({
       name: it.label.name, type: it.label.type || 'string', hint: it.label.aiPrompt || '', meaning: it.label.friendlyName || '',
-      canon: canonOf(it.label) || '', xpath: (method === 'xml' ? it.label.xmlPath : it.label.excelCellRef) || '', ans: null
+      canon: canonOf(it.label) || '', xpath: (method === 'xml' ? it.label.xmlPath : it.label.excelCellRef) || '', ans: null, section: it.section
     });
     void r;
     setEditKey(keyOf(it));
@@ -447,6 +456,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     if (!editing) return;
     const upd: Partial<SchemaLabel> = { name: draft.name, type: draft.type, aiPrompt: draft.hint, friendlyName: draft.meaning, canonical: draft.canon };
     if (draft.type === 'array' && !editing.label.subLabels) upd.subLabels = [];
+    if (!editing.parent && draft.section !== editing.section) upd.section = draft.section;
     if (method === 'xml') upd.xmlPath = draft.xpath; else if (method === 'excel') upd.excelCellRef = draft.xpath;
     update(editing, upd);
     if (draft.ans) setAnswers(a => ({ ...a, [editKey as string]: draft.ans === 'wrong' ? 'reread' : draft.ans === 'ok' ? 'checked' : 'absent' }));
@@ -467,9 +477,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     bump();
   };
   // "Create schema with this dataset": add a field for the Dataset key, so it leaves the list.
-  const createFromDataset = (slot: { key: string; column: boolean; type: string }) => {
+  const createFromDataset = (slot: { key: string; column: boolean; type: string }, section: Section) => {
     if (!config) return;
-    const section: Section = slot.column ? 'Description' : 'Header';
     pendingAdd.current = { docTypeId: config.docTypeId, section, patch: { name: slot.key.split('.').pop() || slot.key, type: slot.type, canonical: slot.key, aiPrompt: '' } };
     p.onAddLabel(config.docTypeId, section);
     bump();
@@ -958,7 +967,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                 ? <span className="flex flex-wrap gap-2 items-center">
                                     <Tag tone="bad">{t('ยังไม่มีรายการในชุดสคีมา', 'Not in the schema yet')}</Tag>
                                     <button type="button" className={btnSmall} onClick={() => lookAgain(m)}>{t('มี ช่วยหาอีกครั้ง', 'Yes, look again')}</button>
-                                    <button type="button" className="font-sans text-[12.5px] border border-[#1f5df9] bg-[#1f5df9] hover:bg-[#064bf9] hover:border-[#064bf9] text-white px-2.5 min-h-[26px] rounded-[6px] cursor-pointer" onClick={() => createFromDataset(m)}>{t('สร้างสคีมาด้วย dataset นี้', 'Create schema from this dataset')}</button>
+                                    <button type="button" className="font-sans text-[12.5px] border border-[#1f5df9] bg-[#1f5df9] hover:bg-[#064bf9] hover:border-[#064bf9] text-white px-2.5 min-h-[26px] rounded-[6px] cursor-pointer" onClick={() => { setCreateSlot(m); setCreateSec(m.column ? 'Description' : 'Header'); }}>{t('สร้างสคีมาด้วย dataset นี้', 'Create schema from this dataset')}</button>
                                   </span>
                                 : <span className="flex gap-2">
                                     <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.key]: 'none' })); bump(); }}>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</button>
@@ -1171,6 +1180,17 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                       className={`${btnCls} ${draft.type === k ? '!bg-[#e6edfe] !border-[#1f5df9] !text-[#1f5df9]' : ''}`}>{p.isTh ? v.th : v.en}</button>))}
                 </div>
               </div>
+              {!editing.parent && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium">{t('field นี้อยู่ส่วนไหนของเอกสาร', 'Which part of the document is this field in')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {SECTION_ORDER.map(sec => (
+                      <button key={sec} type="button" aria-pressed={draft.section === sec} onClick={() => { setDraft(d => ({ ...d, section: sec })); bump(); }}
+                        className={`${btnCls} ${draft.section === sec ? '!bg-[#e6edfe] !border-[#1f5df9] !text-[#1f5df9]' : ''}`}>{SECTION_SHORT[sec][p.isTh ? 'th' : 'en']}</button>))}
+                  </div>
+                  <span className="text-[12.5px] text-[#6b707b]">{t('Header = ค่าที่พิมพ์ครั้งเดียวบนหัวเอกสาร, Description = คอลัมน์ในตารางรายการสินค้า, Footer = ค่ารวมท้ายเอกสาร', 'Header = printed once at the top, Description = a column of the line-item table, Footer = totals at the bottom')}</span>
+                </div>
+              )}
               <details className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
                 <summary className="cursor-pointer font-medium">{t('ชื่อ field และค่าขั้นสูง', 'Field name and advanced')}</summary>
                 <div className="pt-2.5 flex flex-col gap-2">
@@ -1185,6 +1205,32 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
           );
         })()}
       </Drawer>
+
+      <Modal
+        open={p.open && !!createSlot}
+        onCancel={() => setCreateSlot(null)}
+        onOk={() => { if (createSlot) createFromDataset(createSlot, createSec); setCreateSlot(null); }}
+        zIndex={1300}
+        centered
+        destroyOnHidden
+        okText={t('สร้างสคีมา', 'Create')}
+        cancelText={t('ยกเลิก', 'Cancel')}
+        title={<span className="font-sans font-semibold">{t('สร้างสคีมาด้วย dataset นี้', 'Create a schema field from this dataset')}</span>}
+      >
+        {createSlot && (
+          <div className="font-sans text-sm text-[#010819] flex flex-col gap-2.5">
+            <p className="m-0">{t('field ของ ', 'The field for ')}<b className="font-mono">{createSlot.key}</b>{t(' อยู่ส่วนไหนของเอกสาร', ' belongs to which part of the document?')}</p>
+            <div className="flex flex-col gap-2">
+              {SECTION_ORDER.map(sec => (
+                <label key={sec} className="flex gap-2 items-center cursor-pointer">
+                  <input type="radio" name="v2-create-sec" checked={createSec === sec} onChange={() => setCreateSec(sec)} />
+                  {SECTION_SHORT[sec][p.isTh ? 'th' : 'en']}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={p.open && !!deleteTarget}
