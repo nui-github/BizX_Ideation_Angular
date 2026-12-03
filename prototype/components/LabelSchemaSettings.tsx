@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Language, DocType, Workflow } from '../types';
-import { MOCK_TEAMS } from '../mock-data/teams.mock';
 import { LabelSchemaEditorV2 } from './LabelSchemaEditorV2';
 import { useDatasets } from './datasetStore';
 import { SampleDocumentField, DocTypeExtras, SchemaFieldsEditor, MergeSettings } from './LabelSchemaV1Extras';
@@ -625,7 +624,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
   const [formAiPrompt, setFormAiPrompt] = useState('');
   const [formDocTypes, setFormDocTypes] = useState<string[]>([]);
   const [formWorkflows, setFormWorkflows] = useState<string[]>([]);
-  const [formTeams, setFormTeams] = useState<string[]>(['ALL']);
   const [formConfigs, setFormConfigs] = useState<DocTypeSchemaConfig[]>([]);
   const [formSample, setFormSample] = useState<string | undefined>(undefined);
   const [formMergeRules, setFormMergeRules] = useState<MergeRule[]>([]);
@@ -677,7 +675,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     setFormAiPrompt('');
     setFormDocTypes([]);
     setFormWorkflows([]);
-    setFormTeams(['ALL']);
     setFormConfigs([]);
     setFormSample(undefined);
     setFormMergeRules([]);
@@ -696,7 +693,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     setFormAiPrompt(schema.aiPrompt || '');
     setFormDocTypes(schema.docTypes);
     setFormWorkflows(schema.workflowIds);
-    setFormTeams(schema.assignedTeams && schema.assignedTeams.length > 0 ? schema.assignedTeams : ['ALL']);
     setFormConfigs(schema.configs ? JSON.parse(JSON.stringify(schema.configs)) : schema.docTypes.map(id => ({ docTypeId: id, labels: [], extractionMethod: 'ai' as const })));
     setFormSample(schema.sampleDocumentName);
     setFormMergeRules(schema.mergeRules ? JSON.parse(JSON.stringify(schema.mergeRules)) : []);
@@ -1023,12 +1019,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
       return;
     }
 
-    // Assigned teams validation (Required at least 1)
-    if (formTeams.length === 0) {
-      setErrorMsg(isTh ? 'กรุณาเลือกทีมที่จะใช้ Schema นี้อย่างน้อย 1 ทีม' : 'Please select at least 1 team');
-      return;
-    }
-
     // 3. Labels validation inside active doc types (Label name is required if rows exist)
     let hasEmptyLabelName = false;
     formConfigs.forEach(cfg => {
@@ -1053,7 +1043,7 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
       aiPrompt: formAiPrompt.trim(),
       docTypes: formDocTypes,
       workflowIds: formWorkflows,
-      assignedTeams: formTeams,
+      assignedTeams: ['ALL'], // schemas are shared across the whole organisation
       updatedAt: timestamp,
       configs: formConfigs,
       sampleDocumentName: editingSchema ? formSample : undefined,
@@ -1590,7 +1580,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
             .filter((w): w is { id: string; name: string; type: string } => !!w)}
           formName={formName} setFormName={setFormName}
           formDesc={formDesc} setFormDesc={setFormDesc}
-          formTeams={formTeams} setFormTeams={setFormTeams}
           formDocTypes={formDocTypes}
           formConfigs={formConfigs}
           errorMsg={errorMsg}
@@ -1705,36 +1694,6 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                     : 'Extraction accuracy depends on the "description" of each field below. Write it to match the exact wording on the real document — e.g. "The INVOICE # of the invoice" works better than "number".'}
                 </span>
               </div>
-            </div>
-
-            {/* Assigned Teams */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black text-[#010136] uppercase tracking-wider flex items-center gap-1">
-                <span>{isTh ? 'ทีมที่ใช้ Schema นี้' : 'TEAMS USING THIS SCHEMA'}</span>
-                <span className="text-rose-500">*</span>
-              </label>
-              <Select
-                mode="multiple"
-                allowClear
-                className="w-full custom-select"
-                popupClassName="!z-[2100]"
-                placeholder={isTh ? 'เลือกทีม' : 'Select team'}
-                value={formTeams}
-                onChange={(vals: string[]) => {
-                  // Selecting "All Team" collapses the picker to just that tag;
-                  // individual teams stay disabled below until it's removed.
-                  if (vals.includes('ALL') && !formTeams.includes('ALL')) {
-                    setFormTeams(['ALL']);
-                  } else {
-                    setFormTeams(vals.filter(v => v !== 'ALL'));
-                  }
-                }}
-                options={[
-                  { value: 'ALL', label: isTh ? 'ทุกทีม (All Team)' : 'All Team' },
-                  ...MOCK_TEAMS.map(team => ({ ...team, disabled: formTeams.includes('ALL') }))
-                ]}
-                style={{ width: '100%' }}
-              />
             </div>
 
             <SampleDocumentField isTh={isTh} isEditing={!!editingSchema} fileName={formSample} onChange={setFormSample} />

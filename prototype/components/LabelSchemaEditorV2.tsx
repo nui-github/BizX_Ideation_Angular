@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Drawer, Select, Input, Button, Tooltip, Modal } from 'antd';
 import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
-import { MOCK_TEAMS } from '../mock-data/teams.mock';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
 import {
   CANONICAL_NAMES, MISSING_CANONICALS, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
@@ -74,7 +73,6 @@ export interface LabelSchemaEditorV2Props {
   workflows: Pick<Workflow, 'id' | 'name'>[];
   formName: string; setFormName: (v: string) => void;
   formDesc: string; setFormDesc: (v: string) => void;
-  formTeams: string[]; setFormTeams: (v: string[]) => void;
   formDocTypes: string[];
   formConfigs: DocTypeSchemaConfig[];
   errorMsg: string;
@@ -502,12 +500,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   {config ? t(`ประเภทเอกสาร ${docTypeName(config.docTypeId)} · ชื่อกลางจาก Dataset "เอกสารการค้าระหว่างประเทศ"`, `Document type ${docTypeName(config.docTypeId)} · central names from the Dataset "International trade documents"`) : t('ยังไม่ได้เลือกประเภทเอกสาร', 'No document type yet')}
                 </p>
               </div>
-              <div className="flex flex-col gap-1 min-w-[280px]">
-                <label className="text-[12.5px]">{t('ทีมที่ใช้ Template นี้', 'Teams using this template')} <span className="text-rose-500">*</span></label>
-                <Select mode="multiple" allowClear className="w-full" placeholder={t('เลือกทีม', 'Select team')} value={p.formTeams}
-                  onChange={(vals: string[]) => { bump(); if (vals.includes('ALL') && !p.formTeams.includes('ALL')) p.setFormTeams(['ALL']); else p.setFormTeams(vals.filter(v => v !== 'ALL')); }}
-                  options={[{ value: 'ALL', label: t('ทุกทีม (All Team)', 'All Team') }, ...MOCK_TEAMS.map(team => ({ ...team, disabled: p.formTeams.includes('ALL') }))]} />
-              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -516,16 +508,16 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {p.formConfigs.map(c => {
                   const on = c.docTypeId === activeId;
                   return (
-                    <span key={c.docTypeId} className={`inline-flex items-center rounded-[6px] border ${on ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9]' : 'bg-white border-[#d9d9d9] text-[#010819]'}`}>
-                      <button type="button" role="tab" aria-selected={on} onClick={() => { setActiveId(c.docTypeId); setPicked(null); }} className="pl-3 pr-1.5 py-1 text-[13px] font-medium cursor-pointer">{docTypeName(c.docTypeId)}</button>
-                      <button type="button" onClick={() => { p.onRemoveDocType(c.docTypeId); bump(); }} className="pr-2 pl-0.5 py-1 text-[#a0a3ac] hover:text-[#f04542] cursor-pointer" aria-label={t(`ลบ ${docTypeName(c.docTypeId)}`, `Remove ${docTypeName(c.docTypeId)}`)}><X size={12} /></button>
+                    <span key={c.docTypeId} className={`inline-flex items-center h-[32px] rounded-[6px] border ${on ? 'bg-[#e6edfe] border-[#1f5df9] text-[#1f5df9]' : 'bg-white border-[#d9d9d9] text-[#010819]'}`}>
+                      <button type="button" role="tab" aria-selected={on} onClick={() => { setActiveId(c.docTypeId); setPicked(null); }} className="h-full pl-3 pr-1.5 text-[13px] font-medium cursor-pointer">{docTypeName(c.docTypeId)}</button>
+                      <button type="button" onClick={() => { p.onRemoveDocType(c.docTypeId); bump(); }} className="h-full pr-2 pl-0.5 text-[#a0a3ac] hover:text-[#f04542] cursor-pointer" aria-label={t(`ลบ ${docTypeName(c.docTypeId)}`, `Remove ${docTypeName(c.docTypeId)}`)}><X size={12} /></button>
                     </span>
                   );
                 })}
               </div>
-              <Select className="w-52" size="small" placeholder={t('เลือกประเภทเอกสาร', 'Select Document Type')} value={p.selectedDocTypeToAdd} onChange={v => p.setSelectedDocTypeToAdd(v)}
+              <Select className="w-52" size="middle" placeholder={t('เลือกประเภทเอกสาร', 'Select Document Type')} value={p.selectedDocTypeToAdd} onChange={v => p.setSelectedDocTypeToAdd(v)}
                 options={p.docTypes.filter(d => !p.formDocTypes.includes(d.id)).map(d => ({ label: `[${d.id}] ${d.name}`, value: d.id }))} />
-              <button type="button" className={btnSmall} disabled={!p.selectedDocTypeToAdd} onClick={() => { p.onAddDocType(); bump(); }}>+ {t('เพิ่ม', 'Add')}</button>
+              <button type="button" className={`${btnSmall} !h-[32px]`} disabled={!p.selectedDocTypeToAdd} onClick={() => { p.onAddDocType(); bump(); }}>+ {t('เพิ่ม', 'Add')}</button>
             </div>
 
             {!config ? (
