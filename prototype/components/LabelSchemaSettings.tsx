@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Language, DocType, Workflow } from '../types';
 import { MOCK_TEAMS } from '../mock-data/teams.mock';
 import { LabelSchemaEditorV2 } from './LabelSchemaEditorV2';
+import { useDatasets } from './datasetStore';
+import { SampleDocumentField, DocTypeExtras, FieldExtras, MergeSettings, typeOptions, FieldTypeHelp } from './LabelSchemaV1Extras';
 
 // The single mocked "logged in" user in this prototype (see Layout.tsx's profile chip) — shared
 // here so any screen that stamps or filters by "who created this" / "my team" agrees on the same values.
@@ -34,7 +36,22 @@ export interface SchemaLabel {
   // undefined = proposed automatically from the field name, '' = deliberately not mapped.
   canonical?: string;
   enabled?: boolean; // false = the field is switched off and not read (default true)
+  // Added for v1 drawer parity with the UAT site (LabelSchemaV1Extras.tsx)
+  canonicals?: string[]; // several Dataset (central) names one field feeds; canonical = canonicals[0]
+  transforms?: string[]; // TRIM, UPPERCASE, NORMALIZE_NUMBER, EXTRACT_CUSTOM_KEY …
+  customKeys?: string[]; // words for EXTRACT_CUSTOM_KEY
+  collapseRows?: string; // table: JOIN|SUM|FIRST|LAST (collapse all rows into one); column: also FOLLOW_TABLE (= undefined)
+  tableRole?: string; // 'primary' (lineItems) or the key of a Dataset's extra row array
+  xlsxKeyColumn?: string; // table (Excel): column that marks a filled row
+  xlsxStopWhen?: string; // table (Excel): regex of the row text that ends the table
+  sumField?: string; // type 'sum': column to add up
+  filterField?: string; // type 'sum': only rows whose column matches
+  filterOp?: 'equal' | 'contains' | 'regex';
+  filterValue?: string;
 }
+
+export interface RowSplitConfig { enabled: boolean; keyColumn: string; mode: string }
+export interface DatasetFallback { key: string; sources: string[] }
 
 export interface DocTypeSchemaConfig {
   docTypeId: string;
@@ -43,6 +60,47 @@ export interface DocTypeSchemaConfig {
   xmlSampleFileName?: string; // sample XML file used to map field positions
   excelSampleFileName?: string; // sample Excel file used to map field positions
   sampleFileName?: string; // sample PDF / image shown in the v2 editor (AI method)
+  // Added for v1 drawer parity with the UAT site
+  isDefault?: boolean; // default template of the doc type
+  xlsxAllSheets?: boolean; // Excel: every sheet = its own document
+  xlsxReadMode?: string; // ''|ocr|markdown|cells
+  markdownColumns?: string[];
+  markdownRowsPerPart?: number;
+  markdownRepeatMerged?: boolean;
+  datasetDefinitionId?: string; // "convert into a Dataset"
+  constants?: Record<string, string>; // central name → constant used when no field has a value
+  rowSplit?: RowSplitConfig;
+  datasetFallbacks?: DatasetFallback[];
+}
+
+/** Page-merge rule: joins consecutive pages into one document when the field matches. */
+export interface MergeRule {
+  field: string;
+  op: 'equal' | 'contains' | 'regex' | 'range' | string;
+  pattern?: string;
+  tolerance?: number | null;
+  ignoreCase?: boolean;
+  onMissing?: 'join' | 'split' | string;
+}
+
+/** Merge Policy for multi-page documents. */
+export interface MergePolicy {
+  lastPageWins?: string[];
+  rowContinuationOn?: boolean;
+  keyColumns?: string[];
+  appendColumns?: string[];
+  leadLinesOn?: boolean;
+  leadColumn?: string;
+  leadPatterns?: { column: string; pattern: string }[];
+  attachmentFillOn?: boolean;
+  marker?: string;
+  column?: string;
+  keyFillOn?: boolean;
+  keyFillKey?: string;
+  keyFillColumns?: string[];
+  keyFillDropRowsWithout?: string[];
+  carryForward?: string[];
+  compose?: { to: string; from: string[] }[];
 }
 
 export interface LabelSchema {
@@ -59,6 +117,9 @@ export interface LabelSchema {
   createdAt?: string;
   updatedAt: string;
   configs: DocTypeSchemaConfig[];
+  sampleDocumentName?: string; // sample document of the whole schema (PNG/JPEG/WEBP ≤5MB or Excel ≤15MB)
+  mergeRules?: MergeRule[];
+  mergePolicy?: MergePolicy;
 }
 
 interface LabelSchemaSettingsProps {
@@ -566,6 +627,10 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
   const [formWorkflows, setFormWorkflows] = useState<string[]>([]);
   const [formTeams, setFormTeams] = useState<string[]>(['ALL']);
   const [formConfigs, setFormConfigs] = useState<DocTypeSchemaConfig[]>([]);
+  const [formSample, setFormSample] = useState<string | undefined>(undefined);
+  const [formMergeRules, setFormMergeRules] = useState<MergeRule[]>([]);
+  const [formMergePolicy, setFormMergePolicy] = useState<MergePolicy | undefined>(undefined);
+  const [datasets] = useDatasets();
   const [errorMsg, setErrorMsg] = useState('');
 
   // Warning state for docType without labels
@@ -614,6 +679,9 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     setFormWorkflows([]);
     setFormTeams(['ALL']);
     setFormConfigs([]);
+    setFormSample(undefined);
+    setFormMergeRules([]);
+    setFormMergePolicy(undefined);
     setSelectedDocTypeToAdd(undefined);
     setExpandedDocTypes({});
     setErrorMsg('');
@@ -630,6 +698,9 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     setFormWorkflows(schema.workflowIds);
     setFormTeams(schema.assignedTeams && schema.assignedTeams.length > 0 ? schema.assignedTeams : ['ALL']);
     setFormConfigs(schema.configs ? JSON.parse(JSON.stringify(schema.configs)) : schema.docTypes.map(id => ({ docTypeId: id, labels: [], extractionMethod: 'ai' as const })));
+    setFormSample(schema.sampleDocumentName);
+    setFormMergeRules(schema.mergeRules ? JSON.parse(JSON.stringify(schema.mergeRules)) : []);
+    setFormMergePolicy(schema.mergePolicy ? JSON.parse(JSON.stringify(schema.mergePolicy)) : undefined);
     setSelectedDocTypeToAdd(undefined);
     setExpandedDocTypes({});
     setErrorMsg('');
@@ -866,6 +937,49 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
     );
   };
 
+  // The schema (other than the one being edited) that already holds the default template of this doc type
+  const otherDefaultName = (docTypeId: string): string | null => {
+    const hit = schemas.find(sc => (!editingSchema || sc.id !== editingSchema.id) && (sc.configs || []).some(c => c.docTypeId === docTypeId && c.isDefault));
+    return hit ? hit.name : null;
+  };
+
+  // "Fill fields from the Dataset": one field per central name not already used by a field (header names → Header,
+  // line-item columns → the table field, created in Description when missing)
+  const handleFillFromDataset = (docTypeId: string) => {
+    setFormConfigs(prev => prev.map(cfg => {
+      if (cfg.docTypeId !== docTypeId) return cfg;
+      const ds = datasets.find(d => d.id === cfg.datasetDefinitionId);
+      if (!ds) return cfg;
+      const taken = new Set<string>();
+      cfg.labels.forEach(l => { (l.canonicals || (l.canonical ? [l.canonical] : [])).forEach(c => taken.add(c)); taken.add(l.name.trim().toLowerCase()); });
+      let n = 0;
+      const mk = (key: string, type: string, section: 'Header' | 'Description' | 'Footer', extra: Partial<SchemaLabel> = {}): SchemaLabel =>
+        ({ id: `l-${Date.now()}-${n++}`, name: key, required: false, compare: false, type, section, canonical: key, canonicals: [key], ...extra });
+      const added: SchemaLabel[] = [];
+      ds.fields.forEach(f => {
+        if (f.type === 'array' || taken.has(f.key) || taken.has(f.key.toLowerCase())) return;
+        if (f.computeType === 'sum') {
+          added.push(mk(f.key, 'sum', 'Footer', { sumField: f.sumOf, filterField: f.filterField, filterOp: f.filterOp, filterValue: f.filterValue }));
+        } else {
+          added.push(mk(f.key, f.type, 'Header'));
+        }
+      });
+      let labels = [...cfg.labels, ...added];
+      const cols = ds.lineItems?.columns || [];
+      if (cols.length) {
+        let table = labels.find(l => l.type === 'array');
+        if (!table) { table = { id: `l-${Date.now()}-${n++}`, name: 'lineItems', required: false, compare: false, type: 'array', section: 'Description', subLabels: [] }; labels = [...labels, table]; }
+        const have = new Set((table.subLabels || []).flatMap(sub => [sub.name.trim().toLowerCase(), ...((sub.canonicals || (sub.canonical ? [sub.canonical] : [])).map(c => c.toLowerCase()))]));
+        const subs = cols.filter(c => !have.has(c.key.toLowerCase())).map(c => mk(c.key, c.type === 'array' ? 'string' : c.type, 'Description'));
+        const tid = table.id;
+        labels = labels.map(l => l.id === tid ? { ...l, subLabels: [...(l.subLabels || []), ...subs] } : l);
+        added.push(...subs);
+      }
+      message.success(added.length ? (isTh ? `เติม ${added.length} ฟิลด์จาก Dataset แล้ว` : `Added ${added.length} fields from the Dataset`) : (isTh ? 'ไม่มีฟิลด์ใหม่ให้เติม' : 'No new fields to add'));
+      return { ...cfg, labels };
+    }));
+  };
+
   const handleSave = () => {
     // 1. Schema name validation
     if (!formName.trim()) {
@@ -921,7 +1035,10 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
       workflowIds: formWorkflows,
       assignedTeams: formTeams,
       updatedAt: timestamp,
-      configs: formConfigs
+      configs: formConfigs,
+      sampleDocumentName: editingSchema ? formSample : undefined,
+      mergeRules: formMergeRules.filter(r => r.field),
+      mergePolicy: formMergePolicy
     };
 
     // 4. Warning validation: Doc type with zero labels
@@ -941,7 +1058,12 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
   };
 
   const submitSave = (payload: LabelSchema) => {
-    const updatedSchemas = [...schemas];
+    // only one default template per document type: saving a default moves it off the other schemas
+    const defaultTypes = payload.configs.filter(c => c.isDefault).map(c => c.docTypeId);
+    const updatedSchemas = schemas.map(sc => sc.id === payload.id || defaultTypes.length === 0 ? sc : ({
+      ...sc,
+      configs: (sc.configs || []).map(c => defaultTypes.includes(c.docTypeId) && c.isDefault ? { ...c, isDefault: false } : c),
+    }));
     if (editingSchema) {
       const index = updatedSchemas.findIndex(s => s.id === editingSchema.id);
       if (index !== -1) {
@@ -1594,6 +1716,8 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                 style={{ width: '100%' }}
               />
             </div>
+
+            <SampleDocumentField isTh={isTh} isEditing={!!editingSchema} fileName={formSample} onChange={setFormSample} />
           </div>
 
           <hr className="border-slate-100" />
@@ -1785,6 +1909,15 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                               </div>
                             </div>
 
+                            <DocTypeExtras
+                              isTh={isTh}
+                              config={config}
+                              datasets={datasets}
+                              otherDefaultName={otherDefaultName(config.docTypeId)}
+                              onChange={(patch) => handleUpdateDocTypeConfig(config.docTypeId, patch)}
+                              onFillFromDataset={() => handleFillFromDataset(config.docTypeId)}
+                            />
+
                             {/* 3 Sections (Header, Description, Footer) */}
                             <div className="p-4 pt-2 space-y-6">
                               {[
@@ -1858,7 +1991,7 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                                                     value={label.type || 'string'}
                                                     onChange={(e) => {
                                                       const newType = e.target.value;
-                                                      if (newType === 'array' && !label.subLabels) {
+                                                      if ((newType === 'array' || newType === 'group') && !label.subLabels) {
                                                         handleUpdateLabelRow(config.docTypeId, label.id, { type: newType, subLabels: [] });
                                                       } else {
                                                         handleUpdateLabelRow(config.docTypeId, label.id, { type: newType });
@@ -1866,18 +1999,14 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                                                     }}
                                                     className="w-full pl-3.5 pr-8 py-2 bg-white text-slate-700 border border-slate-200 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-sm font-semibold h-[40px] appearance-none cursor-pointer"
                                                   >
-                                                    <option value="string">{isTh ? 'ข้อความ (Text)' : 'Text (string)'}</option>
-                                                    <option value="number">{isTh ? 'ตัวเลข (Number)' : 'Number'}</option>
-                                                    <option value="boolean">{isTh ? 'ใช่/ไม่ใช่ (Yes/No)' : 'Yes/No (boolean)'}</option>
-                                                    <option value="date">{isTh ? 'วันที่ (Date)' : 'Date'}</option>
-                                                    <option value="array">{isTh ? 'ชุดข้อมูล (Array)' : 'Table/List (array)'}</option>
+                                                    {typeOptions(isTh).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                                                   </select>
                                                   <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
                                                     <ChevronDown size={14} />
                                                   </div>
                                                 </div>
 
-                                                <FieldTypeInfoButton isTh={isTh} />
+                                                <FieldTypeHelp isTh={isTh} />
 
                                                 {/* Dangerously delete label field */}
                                                 <button
@@ -1901,8 +2030,16 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                                                 />
                                               </div>
 
-                                              {/* Sub-fields block for array type */}
-                                              {label.type === 'array' && (
+                                              <FieldExtras
+                                                isTh={isTh}
+                                                config={config}
+                                                label={label}
+                                                ds={datasets.find(d => d.id === config.datasetDefinitionId)}
+                                                onChange={(patch) => handleUpdateLabelRow(config.docTypeId, label.id, patch)}
+                                              />
+
+                                              {/* Sub-fields block for array / group type */}
+                                              {(label.type === 'array' || label.type === 'group') && (
                                                 <div className="mb-2 pl-6 border-l-2 border-dashed border-[#1f5df9]/40 space-y-3 pt-1">
                                                   <div className="flex items-center justify-between">
                                                     <span className="text-[11px] font-black text-[#010136]/75 uppercase tracking-wider flex items-center gap-1.5 label-section-title">
@@ -1939,10 +2076,7 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                                                                 onChange={(e) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, { type: e.target.value })}
                                                                 className="w-full pl-3 pr-8 py-1.5 bg-white text-slate-700 border border-slate-200 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs font-semibold h-[36px] appearance-none cursor-pointer"
                                                               >
-                                                                <option value="string">{isTh ? 'ข้อความ (Text)' : 'Text (string)'}</option>
-                                                                <option value="number">{isTh ? 'ตัวเลข (Number)' : 'Number'}</option>
-                                                                <option value="boolean">{isTh ? 'ใช่/ไม่ใช่ (Yes/No)' : 'Yes/No (boolean)'}</option>
-                                                                <option value="date">{isTh ? 'วันที่ (Date)' : 'Date'}</option>
+                                                                {typeOptions(isTh, true).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                                                               </select>
                                                               <div className="pointer-events-none absolute inset-y-0 right-2 w-4 flex items-center text-slate-400">
                                                                 <ChevronDown size={12} />
@@ -1965,6 +2099,14 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
                                                             onChange={(e) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, { aiPrompt: e.target.value })}
                                                             placeholder={isTh ? `คำอธิบายคอลัมน์ เช่น "Column DESCRIPTION OF GOODS"` : `Column description, e.g. "Column DESCRIPTION OF GOODS"`}
                                                             className="w-full px-3 py-1.5 bg-white/70 text-slate-600 italic border border-slate-200/70 rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#1f5df9]/10 text-xs h-[30px] transition-all hover:border-slate-300 focus:border-[#1f5df9] focus:not-italic placeholder:not-italic placeholder:text-slate-400"
+                                                          />
+                                                          <FieldExtras
+                                                            isTh={isTh}
+                                                            config={config}
+                                                            label={subLabel}
+                                                            parent={label}
+                                                            ds={datasets.find(d => d.id === config.datasetDefinitionId)}
+                                                            onChange={(patch) => handleUpdateSubLabelRow(config.docTypeId, label.id, subLabel.id, patch)}
                                                           />
                                                         </div>
                                                       ))}
@@ -2008,6 +2150,20 @@ export const LabelSchemaSettings: React.FC<LabelSchemaSettingsProps> = ({
               </div>
             )}
           </div>
+
+          {formConfigs.length > 0 && (
+            <>
+              <hr className="border-slate-100" />
+              <MergeSettings
+                isTh={isTh}
+                configs={formConfigs}
+                rules={formMergeRules}
+                policy={formMergePolicy}
+                onRules={setFormMergeRules}
+                onPolicy={setFormMergePolicy}
+              />
+            </>
+          )}
         </div>
       </Drawer>
 

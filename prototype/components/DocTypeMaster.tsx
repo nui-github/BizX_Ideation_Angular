@@ -9,6 +9,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { DocType, Language, DocTypeSchemaField, Workflow } from '../types';
 import { LabelSchemaSettings, DEFAULT_SCHEMAS, LabelSchema } from './LabelSchemaSettings';
+import { DatasetSettings } from './DatasetSettings';
 
 const getFieldTypeLabel = (type: string, masterData?: string, lang: Language = 'TH'): string => {
   switch (type) {
@@ -53,7 +54,7 @@ interface DocTypeMasterProps {
   workflows?: Workflow[];
   comparisonWorkflows?: Workflow[];
   setComparisonWorkflows?: React.Dispatch<React.SetStateAction<Workflow[]>>;
-  initialTab?: 'doctype' | 'schema';
+  initialTab?: 'doctype' | 'dataset' | 'schema';
   onAddDocType: (newType: DocType) => void;
   onUpdateDocType: (updatedType: DocType) => void;
   onDeleteDocType: (id: string) => void;
@@ -72,7 +73,7 @@ export const DocTypeMaster: React.FC<DocTypeMasterProps> = ({
   onDeleteDocType,
   onBack
 }) => {
-  const [activeTab, setActiveTab] = useState<'doctype' | 'schema'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'doctype' | 'dataset' | 'schema'>(initialTab);
 
   React.useEffect(() => {
     if (initialTab) {
@@ -424,6 +425,18 @@ export const DocTypeMaster: React.FC<DocTypeMasterProps> = ({
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('dataset')}
+          className={`flex items-center gap-2 px-5 py-3 text-xs md:text-sm font-black uppercase tracking-wider transition-all border-b-2 -mb-px cursor-pointer ${
+            activeTab === 'dataset'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <Database size={16} />
+          <span>{language === 'TH' ? 'ตั้งค่า Dataset' : 'Dataset Settings'}</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('schema')}
           className={`flex items-center gap-2 px-5 py-3 text-xs md:text-sm font-black uppercase tracking-wider transition-all border-b-2 -mb-px cursor-pointer ${
             activeTab === 'schema'
@@ -749,6 +762,8 @@ export const DocTypeMaster: React.FC<DocTypeMasterProps> = ({
         </div>
       )}
         </div>
+      ) : activeTab === 'dataset' ? (
+        <DatasetSettings language={language} />
       ) : (
         <div className="!mt-4" id="schema-tab-panel">
           <LabelSchemaSettings

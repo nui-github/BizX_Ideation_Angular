@@ -507,7 +507,13 @@ if (typeof window !== 'undefined') {
 function App() {
   // Default view: Data Comparison job list (รายการงาน (Job))
   const [currentView, setCurrentView] = useState<'TRACKING' | 'AGENT_LIST' | 'AGENT_FORM' | 'EXTRACTION' | 'UPLOAD' | 'WORKFLOW_LIST' | 'WORKFLOW_BUILDER' | 'DATA_COMPARISON_JOBS' | 'DATA_COMPARISON_WORKFLOW' | 'DATA_COMPARISON_RULE' | 'DATA_COMPARISON_WORKFLOW_BUILDER' | 'SETTINGS_DOC_TYPE_MASTER' | 'SETTINGS_LABEL_SCHEMA' | 'SETTINGS_MASTER_DATA' | 'SETTINGS_JOB_PRESET' | 'SETTINGS_OCR_TUNING_TRACKING' | 'SETTINGS_OCR_TUNING'>(
-    () => (typeof window !== 'undefined' && window.location.pathname === '/ocr-turning' ? 'SETTINGS_OCR_TUNING_TRACKING' : 'DATA_COMPARISON_JOBS')
+    () => {
+      if (typeof window === 'undefined') return 'DATA_COMPARISON_JOBS';
+      const path = window.location.pathname.replace(/\/+$/, '');
+      if (path === '/ocr-turning') return 'SETTINGS_OCR_TUNING_TRACKING';
+      if (path === '/doc-type-settings') return 'SETTINGS_DOC_TYPE_MASTER';
+      return 'DATA_COMPARISON_JOBS';
+    }
   );
   const [ocrTuningEditKey, setOcrTuningEditKey] = useState<string | undefined>(undefined);
   const [docTypes, setDocTypes] = useState<DocType[]>([
@@ -1215,23 +1221,28 @@ function App() {
   // Keeps the URL in sync with the OCR Tuning pages — the tracking list is the landing page
   // reachable from the profile menu, the wizard is reached from within it; both share the one
   // address (/ocr-turning) since only the tracking list needs to be a real navigation target.
+  // The Settings page (Doc Type / Datasets / Label Schemas tabs) has its own address, /doc-type-settings,
+  // like the UAT site; the tabs inside it are not separate addresses.
   React.useEffect(() => {
-    const isOcrTuningUrl = window.location.pathname === '/ocr-turning';
+    const path = window.location.pathname.replace(/\/+$/, '');
     const isOcrTuningView = currentView === 'SETTINGS_OCR_TUNING_TRACKING' || currentView === 'SETTINGS_OCR_TUNING';
-    if (isOcrTuningView && !isOcrTuningUrl) {
-      window.history.pushState({}, '', '/ocr-turning');
-    } else if (!isOcrTuningView && isOcrTuningUrl) {
+    const isSettingsView = currentView === 'SETTINGS_DOC_TYPE_MASTER' || currentView === 'SETTINGS_LABEL_SCHEMA';
+    const target = isOcrTuningView ? '/ocr-turning' : isSettingsView ? '/doc-type-settings' : null;
+    if (target && path !== target) {
+      window.history.pushState({}, '', target);
+    } else if (!target && (path === '/ocr-turning' || path === '/doc-type-settings')) {
       window.history.pushState({}, '', '/');
     }
   }, [currentView]);
 
   React.useEffect(() => {
     const handlePopState = () => {
-      const onOcrTuningUrl = window.location.pathname === '/ocr-turning';
+      const path = window.location.pathname.replace(/\/+$/, '');
       setCurrentView(prev => {
-        if (onOcrTuningUrl) return prev === 'SETTINGS_OCR_TUNING' ? prev : 'SETTINGS_OCR_TUNING_TRACKING';
-        const wasOcrTuningView = prev === 'SETTINGS_OCR_TUNING_TRACKING' || prev === 'SETTINGS_OCR_TUNING';
-        return wasOcrTuningView ? 'DATA_COMPARISON_JOBS' : prev;
+        if (path === '/ocr-turning') return prev === 'SETTINGS_OCR_TUNING' ? prev : 'SETTINGS_OCR_TUNING_TRACKING';
+        if (path === '/doc-type-settings') return prev === 'SETTINGS_LABEL_SCHEMA' ? prev : 'SETTINGS_DOC_TYPE_MASTER';
+        const wasUrlView = prev === 'SETTINGS_OCR_TUNING_TRACKING' || prev === 'SETTINGS_OCR_TUNING' || prev === 'SETTINGS_DOC_TYPE_MASTER' || prev === 'SETTINGS_LABEL_SCHEMA';
+        return wasUrlView ? 'DATA_COMPARISON_JOBS' : prev;
       });
     };
     window.addEventListener('popstate', handlePopState);
