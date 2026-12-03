@@ -7,6 +7,7 @@ import {
   CANONICAL_NAMES, MISSING_CANONICALS, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
   readFor, rowValue, proposeLabels
 } from './labelSchemaV2Mock';
+import { useDatasets } from './datasetStore';
 
 // Label schema editor, "v2": a full-screen drawer that follows the sketch artifact
 // (https://claude.ai/artifact/WX2eTWsU8EGRHR4s9e5Bsx, "แบบใหม่"). The sample document is on the left and
@@ -200,6 +201,9 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [reading, setReading] = useState<Record<string, boolean>>({});
   const [leftView, setLeftView] = useState<'file' | 'mock'>('file');
   const readTimer = useRef<number | undefined>(undefined);
+  // Doc types whose schema has been generated ("start creating the schema" was pressed, or it already had fields).
+  const [generated, setGenerated] = useState<Record<string, boolean>>({});
+  const [datasets] = useDatasets();
   const [advOpen, setAdvOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [addKind, setAddKind] = useState<'read' | 'sum'>('read');
@@ -228,7 +232,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     setEditKey(null); setPicked(null); setActiveId(undefined); setCount(0);
     (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
     window.clearTimeout(readTimer.current);
-    setUploads({}); setReading({}); setLeftView('file');
+    setUploads({}); setReading({}); setLeftView('file'); setGenerated({});
     setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule');
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
@@ -260,6 +264,24 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const docTypeName = (id: string) => p.docTypes.find(d => d.id === id)?.name || id;
   const method: Method = (config?.extractionMethod || 'ai') as Method;
 
+  // Datasets that belong to a document type: by the usual id alias or by name overlap.
+  function datasetsFor(docTypeId: string) {
+    const name = docTypeName(docTypeId).toLowerCase();
+    const alias: Record<string, string[]> = { INV: ['invoice'], PL: ['packing list'], BL: ['bill of lading'], PO: ['po/pi', 'purchase order'], PI: ['po/pi', 'proforma invoice'] };
+    const want = alias[docTypeId.toUpperCase()] || [];
+    return datasets.filter(d => {
+      const dn = d.name.toLowerCase();
+      return want.some(w => dn.includes(w)) || dn.includes(name) || name.includes(dn);
+    });
+  }
+
+  // Default the Dataset to the one that belongs to the document type.
+  useEffect(() => {
+    if (!p.open || !config || config.datasetDefinitionId) return;
+    const first = datasetsFor(config.docTypeId)[0];
+    if (first) p.onUpdateDocType(config.docTypeId, { datasetDefinitionId: first.id });
+  }, [p.open, config?.docTypeId, config?.datasetDefinitionId, datasets]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const items: Item[] = useMemo(() => {
     const out: Item[] = [];
     (config?.labels || []).forEach(l => {
@@ -287,12 +309,18 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     : method === 'excel' ? config?.excelSampleFileName
     : (config && (config.sampleFileName || pdfSamples[config.docTypeId])) || undefined;
   const upload = config ? uploads[config.docTypeId] : undefined;
+  // A doc type with no fields yet starts with a setup step: pick the Dataset, upload a sample, press "start".
+  const needsSetup = !!config && config.labels.length === 0 && !generated[config.docTypeId];
+  const setupPending = p.formConfigs.some(c => c.labels.length === 0 && !generated[c.docTypeId]);
+  const anyReading = Object.values(reading).some(Boolean);
+  const saveBlocked = p.formConfigs.length === 0 || setupPending || anyReading;
+  const candidates = config ? datasetsFor(config.docTypeId) : [];
+  const datasetName = datasets.find(d => d.id === config?.datasetDefinitionId)?.name;
   const isReading = !!(config && reading[config.docTypeId]);
   const ext = method === 'xml' ? 'XML' : method === 'excel' ? 'XLSX' : (upload?.kind === 'image' ? 'IMG' : 'PDF');
 
-  // New sample picked: show the file, then "read" it again and rebuild the field list from what it finds.
-  // (The prototype does not OCR the file; what is found is guessed from the file name, see proposeLabels.)
-  const readNewSample = (docTypeId: string, f: File) => {
+  // Keep a picked file for preview (before or after the schema is read).
+  const stashUpload = (docTypeId: string, f: File) => {
     const kind: 'image' | 'pdf' | 'other' = f.type.startsWith('image/') ? 'image' : (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) ? 'pdf' : 'other';
     const now = new Date();
     setUploads(prev => {
@@ -300,18 +328,28 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
       return { ...prev, [docTypeId]: { url: URL.createObjectURL(f), name: f.name, kind, size: f.size, at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` } };
     });
     setPdfSamples(prev => ({ ...prev, [docTypeId]: f.name }));
-    setLeftView('file'); setReading(r => ({ ...r, [docTypeId]: true }));
+    setLeftView('file');
+  };
+
+  // "Read" the sample and rebuild the field list from what it finds.
+  // (The prototype does not OCR the file; what is found is guessed from the file name, see proposeLabels.)
+  const startRead = (docTypeId: string, fileName: string) => {
+    setGenerated(g => ({ ...g, [docTypeId]: true }));
+    setReading(r => ({ ...r, [docTypeId]: true }));
     setEditKey(null); setPicked(null); setAddOpen(false);
     window.clearTimeout(readTimer.current);
     readTimer.current = window.setTimeout(() => {
-      const labels = proposeLabels(f.name);
-      p.onUpdateDocType(docTypeId, { sampleFileName: f.name, labels });
+      const labels = proposeLabels(fileName);
+      p.onUpdateDocType(docTypeId, { sampleFileName: fileName, labels });
       setAnswers({}); setMissingAns({});
       setReading(r => ({ ...r, [docTypeId]: false }));
-      message.success(t(`อ่านไฟล์ใหม่แล้ว พบ ${labels.length} field`, `Read the new file: found ${labels.length} fields`));
+      message.success(t(`อ่านไฟล์แล้ว พบ ${labels.length} field`, `Read the file: found ${labels.length} fields`));
       bump();
     }, 1800);
   };
+
+  // Changing the sample of a schema that is already generated: preview it and read it again straight away.
+  const readNewSample = (docTypeId: string, f: File) => { stashUpload(docTypeId, f); startRead(docTypeId, f.name); };
 
   const pickSample = () => {
     if (!config) return;
@@ -322,7 +360,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
       input.accept = '.pdf,image/*';
       input.onchange = (e: any) => {
         const f: File | undefined = e.target.files?.[0];
-        if (f) readNewSample(config.docTypeId, f);
+        if (f) { if (needsSetup) stashUpload(config.docTypeId, f); else readNewSample(config.docTypeId, f); }
       };
       input.click();
     } else {
@@ -498,7 +536,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
             <span className="text-xs font-semibold text-[#a0a3ac]">{t('ค่าบนเอกสารตัวอย่างเป็นตัวอย่างสมมติ ระบบจริงจะอ่านจากไฟล์ที่อัปโหลด', 'Values on the sample are made up; the real system reads the uploaded file.')}</span>
             <div className="flex gap-3">
               <Button onClick={p.onClose} className="text-slate-500 font-bold px-6 rounded-[4px] border border-slate-200 text-xs uppercase tracking-wider h-[40px]">{t('ยกเลิก', 'Cancel')}</Button>
-              <Button onClick={p.onSave} type="primary" className="bg-[#1f5df9] hover:!bg-[#104BE3] text-white font-black px-6 rounded-[4px] border-none text-xs uppercase tracking-wider h-[40px]">{t('บันทึก Template', 'Save Template')}</Button>
+              <Tooltip title={saveBlocked ? t('เลือก Dataset อัปโหลดไฟล์ตัวอย่าง แล้วกด "เริ่มสร้างสคีมา" ก่อน จึงบันทึกได้', 'Pick a Dataset, upload a sample and press "Start creating the schema" before saving') : ''}><span><Button onClick={p.onSave} disabled={saveBlocked} type="primary" className="bg-[#1f5df9] hover:!bg-[#104BE3] text-white font-black px-6 rounded-[4px] border-none text-xs uppercase tracking-wider h-[40px]">{t('บันทึก Template', 'Save Template')}</Button></span></Tooltip>
             </div>
           </div>
         }
@@ -530,7 +568,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     placeholder={t('เช่น Import standard v2', 'e.g. Import standard v2')} className={`${inputCls} min-w-[260px]`} />
                 </label>
                 <p className="text-[12.5px] text-[#6b707b] m-0">
-                  {config ? t(`ประเภทเอกสาร ${docTypeName(config.docTypeId)} · ชื่อกลางจาก Dataset "เอกสารการค้าระหว่างประเทศ"`, `Document type ${docTypeName(config.docTypeId)} · central names from the Dataset "International trade documents"`) : t('ยังไม่ได้เลือกประเภทเอกสาร', 'No document type yet')}
+                  {config ? t(`ประเภทเอกสาร ${docTypeName(config.docTypeId)} · ${datasetName ? `ชื่อกลางจาก Dataset "${datasetName}"` : 'ยังไม่ได้เลือก Dataset'}`, `Document type ${docTypeName(config.docTypeId)} · ${datasetName ? `central names from the Dataset "${datasetName}"` : 'no Dataset picked yet'}`) : t('ยังไม่ได้เลือกประเภทเอกสาร', 'No document type yet')}
                 </p>
               </div>
             </div>
@@ -555,6 +593,60 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
 
             {!config ? (
               <div className="py-14 text-center text-[#a0a3ac] text-[13px]">{t('เลือกประเภทเอกสารด้านบนเพื่อเริ่มกำหนดฟิลด์', 'Pick a document type above to start defining fields.')}</div>
+            ) : needsSetup ? (
+              <div className="flex flex-col gap-4 border border-[#e5e7eb] rounded-[8px] bg-[#fafafa] px-4 py-4" aria-label={t('เตรียมสร้างสคีมา', 'Set up the schema')}>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-medium">{t('1. เลือก Dataset ที่ใช้เป็นชื่อกลาง', '1. Pick the Dataset that provides the central names')} {candidates.length > 0 && <span className="text-rose-500">*</span>}</span>
+                  <Select
+                    className="w-80"
+                    size="middle"
+                    showSearch
+                    allowClear={candidates.length === 0}
+                    value={config.datasetDefinitionId}
+                    placeholder={t('เลือก Dataset', 'Pick a Dataset')}
+                    optionFilterProp="label"
+                    options={(candidates.length > 1 ? candidates : datasets).map(d => ({ value: d.id, label: d.name }))}
+                    disabled={candidates.length === 1}
+                    onChange={v => p.onUpdateDocType(config.docTypeId, { datasetDefinitionId: v })}
+                  />
+                  <span className="text-[12.5px] text-[#6b707b]">
+                    {candidates.length === 1 && t(`ตั้งให้ตามประเภทเอกสาร ${docTypeName(config.docTypeId)} แล้ว (มี Dataset ที่เกี่ยวข้องอันเดียว)`, `Set from the document type ${docTypeName(config.docTypeId)} (it has one related Dataset)`)}
+                    {candidates.length > 1 && t(`มี ${candidates.length} Dataset ที่เกี่ยวข้องกับ ${docTypeName(config.docTypeId)} เลือกได้ ตั้งตัวแรกไว้ให้ก่อน`, `${candidates.length} Datasets relate to ${docTypeName(config.docTypeId)}; pick one (the first is preset)`)}
+                    {candidates.length === 0 && t('ไม่มี Dataset ที่ตรงกับประเภทเอกสารนี้ เลือกเองได้ หรือเว้นไว้เพื่อใช้ชื่อ field ตามที่ระบบอ่านได้', 'No Dataset matches this document type. Pick one, or leave it empty to keep the names as read.')}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-medium">{t('2. อัปโหลดไฟล์เอกสารตัวอย่าง', '2. Upload a sample document')} <span className="text-rose-500">*</span></span>
+                  <div className="flex flex-wrap items-center gap-3 px-3.5 py-3 border border-dashed border-[#d9d9d9] rounded-[6px] bg-white">
+                    {upload ? (
+                      <>
+                        <span className="flex items-center gap-2 font-medium">
+                          <span className="text-[10px] font-semibold text-[#f04542] border border-[#f8c4c3] bg-[#fde8e7] rounded-[3px] px-1">{upload.kind === 'image' ? 'IMG' : 'PDF'}</span>
+                          {upload.name}
+                        </span>
+                        <span className="text-[#6b707b] text-[12.5px]">{(upload.size / 1024).toFixed(0)} KB</span>
+                        <button type="button" className={`${btnSmall} !h-[32px]`} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เปลี่ยนไฟล์', 'Change file')}</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={`${btnSmall} !h-[32px]`} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เลือกไฟล์ตัวอย่าง', 'Choose a sample file')}</button>
+                        <span className="text-[12.5px] text-[#6b707b]">{t('PDF หรือรูปภาพ จำเป็นต้องมี ระบบใช้อ่านเพื่อเสนอ field ให้', 'A PDF or an image is required; the system reads it to propose the fields.')}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="primary"
+                    disabled={!upload || (candidates.length > 0 && !config.datasetDefinitionId)}
+                    onClick={() => upload && startRead(config.docTypeId, upload.name)}
+                    className="bg-[#1f5df9] hover:!bg-[#104BE3] text-white font-bold rounded-[4px] border-none text-[13px] h-[32px] px-4"
+                  >{t('เริ่มสร้างสคีมา', 'Start creating the schema')}</Button>
+                  <span className="text-[12.5px] text-[#6b707b]">{t('ปุ่ม "บันทึก Template" จะกดได้หลังเริ่มสร้างสคีมาแล้ว', 'The "Save Template" button is available once the schema has been started.')}</span>
+                </div>
+              </div>
             ) : (
               <>
                 {/* sample file */}
