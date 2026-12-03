@@ -649,7 +649,10 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                               </div>
                             )}
                           </div>
-                          <button type="button" onClick={submitAdd} className="self-start min-h-[32px] px-[15px] rounded-[6px] bg-[#1f5df9] hover:bg-[#064bf9] text-white cursor-pointer">{t('เพิ่ม field', 'Add field')}</button>
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setAddOpen(false)} className={btnCls}>{t('ยกเลิก', 'Cancel')}</button>
+                            <button type="button" onClick={submitAdd} className="min-h-[32px] px-[15px] rounded-[6px] bg-[#1f5df9] hover:bg-[#064bf9] text-white cursor-pointer">{t('เพิ่ม field', 'Add field')}</button>
+                          </div>
                         </div>
                       )}
                     </div>
