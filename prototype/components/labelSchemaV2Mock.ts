@@ -20,11 +20,66 @@ export const MISSING_CANONICALS = [
   { canon: 'vesselName', th: 'ชื่อเรือ', en: 'Vessel name' }
 ];
 
-/** Rule Sets that read this document and the central names each one needs (artifact RULE_SETS). */
-export const RULE_SETS = [
-  { name: 'Invoice เทียบกับ Packing List', needs: ['invoiceNo', 'invoiceDate', 'buyerName', 'incoterm', 'currency', 'totalCartons', 'lineItems.description', 'lineItems.hsCode', 'lineItems.quantity'] },
-  { name: 'ชุดส่งออก 5 เอกสาร', needs: ['invoiceNo', 'invoiceDate', 'exporterName', 'buyerName', 'incoterm', 'currency', 'totalCartons', 'lineItems.description', 'lineItems.hsCode', 'lineItems.quantity', 'lineItems.amount'] }
-];
+/** One field a compare rule reads from this template: the central name, a label, and the documents it is compared with. */
+export interface RuleNeed { canon: string; th: string; en: string; against: string[] }
+export interface RuleUse { name: string; status: 'Active' | 'Draft'; docs: string[]; needs: RuleNeed[] }
+
+const n = (canon: string, th: string, en: string, against: string[]): RuleNeed => ({ canon, th, en, against });
+
+/** Compare rule sets that use a template of each document type (invented; the real ones live in "Compare rules"). */
+export const RULE_USAGE: Record<string, RuleUse[]> = {
+  INV: [
+    {
+      name: 'Invoice เทียบกับ Packing List', status: 'Active', docs: ['Invoice', 'Packing List'],
+      needs: [
+        n('invoiceNo', 'เลขที่ใบกำกับสินค้า', 'Invoice number', ['Packing List']), n('invoiceDate', 'วันที่', 'Date', ['Packing List']),
+        n('buyerName', 'ชื่อผู้ซื้อ', 'Buyer', ['Packing List']), n('incoterm', 'Incoterm', 'Incoterm', ['Packing List']),
+        n('currency', 'สกุลเงิน', 'Currency', ['Packing List']), n('totalCartons', 'จำนวนหีบห่อรวม', 'Total packages', ['Packing List']),
+        n('lineItems.description', 'รายการสินค้า', 'Item description', ['Packing List']), n('lineItems.hsCode', 'HS Code', 'HS code', ['Packing List']),
+        n('lineItems.quantity', 'จำนวน', 'Quantity', ['Packing List'])
+      ]
+    },
+    {
+      name: 'ชุดส่งออก 5 เอกสาร', status: 'Active', docs: ['Invoice', 'Packing List', 'Bill of Lading', 'Freight Invoice', 'FTA Draft'],
+      needs: [
+        n('invoiceNo', 'เลขที่ใบกำกับสินค้า', 'Invoice number', ['Packing List', 'Bill of Lading', 'Freight Invoice']), n('invoiceDate', 'วันที่', 'Date', ['Packing List', 'FTA Draft']),
+        n('exporterName', 'ชื่อผู้ส่งออก', 'Exporter', ['Bill of Lading', 'FTA Draft']), n('buyerName', 'ชื่อผู้ซื้อ', 'Buyer', ['Packing List', 'Bill of Lading']),
+        n('incoterm', 'Incoterm', 'Incoterm', ['Bill of Lading']), n('currency', 'สกุลเงิน', 'Currency', ['Freight Invoice', 'FTA Draft']),
+        n('totalCartons', 'จำนวนหีบห่อรวม', 'Total packages', ['Packing List', 'Bill of Lading']), n('lineItems.description', 'รายการสินค้า', 'Item description', ['Packing List']),
+        n('lineItems.hsCode', 'HS Code', 'HS code', ['FTA Draft']), n('lineItems.quantity', 'จำนวน', 'Quantity', ['Packing List']),
+        n('lineItems.amount', 'จำนวนเงิน', 'Line amount', ['FTA Draft'])
+      ]
+    }
+  ],
+  PL: [
+    {
+      name: 'ชุดส่งออก 5 เอกสาร', status: 'Active', docs: ['Invoice', 'Packing List', 'Bill of Lading', 'Freight Invoice', 'FTA Draft'],
+      needs: [
+        n('invoiceNo', 'เลขที่ใบกำกับสินค้า', 'Invoice number', ['Invoice']), n('totalCartons', 'จำนวนหีบห่อรวม', 'Total packages', ['Invoice', 'Bill of Lading']),
+        n('grossWeight', 'น้ำหนักรวม', 'Gross weight', ['Bill of Lading']), n('netWeight', 'น้ำหนักสุทธิ', 'Net weight', ['FTA Draft'])
+      ]
+    }
+  ],
+  BL: [
+    {
+      name: 'ชุดส่งออก 5 เอกสาร', status: 'Active', docs: ['Invoice', 'Packing List', 'Bill of Lading', 'Freight Invoice', 'FTA Draft'],
+      needs: [
+        n('exporterName', 'ชื่อผู้ส่งออก', 'Exporter', ['Invoice']), n('buyerName', 'ชื่อผู้ซื้อ', 'Buyer', ['Invoice']),
+        n('vesselName', 'ชื่อเรือ', 'Vessel name', ['Freight Invoice']), n('grossWeight', 'น้ำหนักรวม', 'Gross weight', ['Packing List']),
+        n('portOfLoading', 'ท่าต้นทาง', 'Port of loading', ['Invoice'])
+      ]
+    }
+  ],
+  PO: [
+    {
+      name: 'PO/PI Matching', status: 'Active', docs: ['PO/PI', 'Invoice'],
+      needs: [
+        n('invoiceNo', 'เลขที่ PO/PI', 'PO/PI number', ['Invoice']), n('invoiceDate', 'วันที่', 'Date', ['Invoice']),
+        n('currency', 'สกุลเงิน', 'Currency', ['Invoice']), n('lineItems.unitPrice', 'ราคาต่อหน่วย', 'Unit price', ['Invoice'])
+      ]
+    }
+  ]
+};
 
 export interface SampleRead {
   printed: string;       // the caption printed next to the value on the document

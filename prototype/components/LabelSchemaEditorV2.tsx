@@ -4,7 +4,7 @@ import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
 import {
-  CANONICAL_NAMES, MISSING_CANONICALS, slotOf, findFieldFor, typeForDataset, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
+  CANONICAL_NAMES, MISSING_CANONICALS, slotOf, findFieldFor, typeForDataset, RULE_USAGE, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
   readFor, rowValue, proposeLabels
 } from './labelSchemaV2Mock';
 import { useDatasets, datasetKeys } from './datasetStore';
@@ -980,21 +980,64 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     </div>
                   </div>
                   <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                    <strong>{t('Rule Set ที่จะใช้ Template นี้', 'Rule Sets that will use this template')}</strong>
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('นับจากชื่อกลางที่กฎของแต่ละชุดอ่านจากเอกสารนี้', 'Counted from the central names each set\'s rules read from this document.')}</p>
-                    <div className="flex flex-col gap-2">
-                      {RULE_SETS.map(rs => {
-                        const lack = rs.needs.filter(c => !have.has(c));
-                        return (
-                          <div key={rs.name} className="flex flex-wrap gap-2 items-center justify-between">
-                            <span>{rs.name}</span>
-                            {lack.length
-                              ? <Tag tone="bad">{t(`ได้ ${rs.needs.length - lack.length} จาก ${rs.needs.length} ขาด`, `${rs.needs.length - lack.length} of ${rs.needs.length}, missing`)} {lack.join(', ')}</Tag>
-                              : <Tag tone="ok">{t(`ครบ ${rs.needs.length} จาก ${rs.needs.length}`, `all ${rs.needs.length} of ${rs.needs.length}`)}</Tag>}
+                    {(() => {
+                      const dt = (config?.docTypeId || '').toUpperCase();
+                      const usage = RULE_USAGE[dt === 'PI' ? 'PO' : dt] || [];
+                      const ok = (canon: string) => have.has(canon) || coveredSlots.has(slotOf(canon));
+                      const rows = usage.map(rs => ({ rs, lack: rs.needs.filter(nd => !ok(nd.canon)) }));
+                      const docsAll = Array.from(new Set(usage.flatMap(rs => rs.docs))).filter(d => d.toLowerCase() !== docTypeName(config?.docTypeId || '').toLowerCase());
+                      const incomplete = rows.filter(r => r.lack.length).length;
+                      return (
+                        <>
+                          <div className="flex flex-wrap gap-2 items-center justify-between">
+                            <strong>{t('Rule Set ที่ใช้ Template นี้', 'Rule Sets that use this template')}</strong>
+                            {usage.length > 0 && (incomplete
+                              ? <Tag tone="bad">{t(`ขาด field ใน ${incomplete} จาก ${usage.length} ชุด`, `Missing fields in ${incomplete} of ${usage.length}`)}</Tag>
+                              : <Tag tone="ok">{t('ครบทุกชุด', 'All complete')}</Tag>)}
                           </div>
-                        );
-                      })}
-                    </div>
+                          {usage.length === 0 ? (
+                            <div className="border border-dashed border-[#d9d9d9] rounded-[6px] bg-[#fafafa] px-3.5 py-4 flex flex-col gap-1 items-start">
+                              <span className="font-medium">{t('ยังไม่มี Rule Set ที่ใช้ Template นี้', 'No Rule Set uses this template yet')}</span>
+                              <span className="text-[12.5px] text-[#6b707b]">{t('Template ใหม่ยังไม่ถูกเลือกเป็นเอกสารในกฎเทียบข้อมูลใด ๆ จึงยังไม่มี field ที่ต้องครบ บันทึกแล้วนำไปเลือกในหน้า "กฎเกณฑ์การเปรียบเทียบ" ได้ กลับมาเปิดดูกล่องนี้อีกครั้งเมื่อมีกฎใช้แล้ว จะบอกว่ากฎอ่านชื่อกลางอะไรจาก Template นี้ และขาดอะไร', 'A new template is not a document in any compare rule, so no field has to be there. Save it, then pick it in "Compare rules". Open this box again once a rule uses it: it lists the central names each rule reads from this template and which are missing.')}</span>
+                            </div>
+                          ) : (
+                            <>
+                              <p className="text-[12.5px] text-[#6b707b] m-0">
+                                {t(`ใช้อยู่ใน ${usage.length} Rule Set · เทียบกับ ${docsAll.length} เอกสาร · ${usage.reduce((a, r) => a + r.needs.length, 0)} field ที่กฎอ่านจาก Template นี้`, `Used by ${usage.length} Rule Set${usage.length > 1 ? 's' : ''} · compared with ${docsAll.length} document${docsAll.length > 1 ? 's' : ''} · ${usage.reduce((a, r) => a + r.needs.length, 0)} fields read from this template`)}
+                              </p>
+                              <div className="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                                {rows.map(({ rs, lack }) => {
+                                  const got = rs.needs.length - lack.length;
+                                  return (
+                                    <div key={rs.name} className="border border-[#f0f0f0] rounded-[6px] px-3 py-2.5 flex flex-col gap-1.5">
+                                      <div className="flex flex-wrap gap-2 items-center justify-between">
+                                        <span className="font-medium">{rs.name}</span>
+                                        {lack.length ? <Tag tone="bad">{t(`ขาด ${lack.length}`, `${lack.length} missing`)}</Tag> : <Tag tone="ok">{t('ครบ', 'Complete')}</Tag>}
+                                      </div>
+                                      <div className="flex flex-wrap gap-1.5 items-center text-[12.5px] text-[#6b707b]">
+                                        <span>{t('เทียบกับ', 'Compared with')}</span>
+                                        {rs.docs.filter(d => d.toLowerCase() !== docTypeName(config?.docTypeId || '').toLowerCase()).map(d => <Tag key={d}>{d}</Tag>)}
+                                      </div>
+                                      <div className="flex gap-2 items-center">
+                                        <div className="h-1.5 flex-1 rounded-full bg-[#f0f0f0] overflow-hidden"><div className={`h-full ${lack.length ? 'bg-[#f04542]' : 'bg-[#00b45a]'}`} style={{ width: `${(got / rs.needs.length) * 100}%` }} /></div>
+                                        <span className="text-[12.5px] text-[#6b707b] whitespace-nowrap">{t(`ได้ ${got} จาก ${rs.needs.length} field`, `${got} of ${rs.needs.length} fields`)}</span>
+                                      </div>
+                                      {lack.map(nd => (
+                                        <div key={nd.canon} className="flex flex-wrap gap-2 items-center justify-between bg-[#fff6f5] rounded-[4px] px-2 py-1.5">
+                                          <span className="min-w-0"><span className="font-mono text-[12.5px]">{nd.canon}</span> <span className="text-[12.5px] text-[#6b707b]">{p.isTh ? nd.th : nd.en} · {t('เทียบกับ', 'vs')} {nd.against.join(', ')}</span></span>
+                                          <button type="button" className={btnSmall} onClick={() => { setCreateSlot({ key: nd.canon, column: nd.canon.startsWith('lineItems.'), type: 'string' }); setCreateSec(nd.canon.startsWith('lineItems.') ? 'Description' : 'Header'); }}>{t('เพิ่ม field', 'Add field')}</button>
+                                        </div>
+                                      ))}
+                                      {!lack.length && <span className="text-[12.5px] text-[#00994d]">{t('Template นี้มีครบทุก field ที่กฎนี้ใช้เทียบ', 'This template has every field the rule compares.')}</span>}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
