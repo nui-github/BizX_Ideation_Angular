@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Drawer, Select, Input, Button } from 'antd';
-import { X, Plus, AlertCircle, Upload } from 'lucide-react';
+import { Drawer, Select, Input, Button, Tooltip, Modal } from 'antd';
+import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
 import { MOCK_TEAMS } from '../mock-data/teams.mock';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
@@ -57,7 +57,7 @@ const TRANSFORMS = [
 const inputCls = 'font-sans text-sm text-[#010819] bg-white border border-[#d9d9d9] rounded-[6px] px-[11px] py-1 min-h-[32px] max-w-full focus:outline-none focus:border-[#1f5df9] focus:ring-2 focus:ring-[#1f5df9]/15';
 const btnCls = 'font-sans text-sm border border-[#d9d9d9] bg-white text-[#010819] px-[15px] min-h-[32px] rounded-[6px] cursor-pointer hover:border-[#1f5df9] hover:text-[#1f5df9]';
 const btnSmall = 'font-sans text-[12.5px] border border-[#d9d9d9] bg-white text-[#010819] px-2.5 min-h-[26px] rounded-[6px] cursor-pointer hover:border-[#1f5df9] hover:text-[#1f5df9]';
-const linkBtn = 'font-sans text-sm border border-transparent bg-transparent text-[#1f5df9] px-1.5 min-h-[32px] rounded-[6px] cursor-pointer hover:bg-[#e6edfe]';
+const iconBtn = 'shrink-0 w-8 h-8 inline-flex items-center justify-center border border-transparent bg-transparent text-[#6b707b] rounded-[6px] cursor-pointer hover:text-[#1f5df9] hover:bg-[#e6edfe]';
 const swCls = 'appearance-none w-9 h-5 rounded-full bg-[#bfbfbf] relative cursor-pointer m-0 shrink-0 transition-colors checked:bg-[#1f5df9] after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-[left] checked:after:left-[18px]';
 
 // An item on the form: a field or a column (sub-field) of a table field.
@@ -211,6 +211,9 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [draft, setDraft] = useState<{ name: string; type: string; hint: string; meaning: string; canon: string; xpath: string; ans: 'ok' | 'wrong' | 'absent' | null }>(
     { name: '', type: 'string', hint: '', meaning: '', canon: '', xpath: '', ans: null });
 
+  // The field waiting for "are you sure" before it is deleted.
+  const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
+
   const pendingAdd = useRef<{ docTypeId: string; section: Section; patch: Partial<SchemaLabel> } | null>(null);
 
   // Closing the editor clears everything that only lives on screen, so the next schema opens fresh.
@@ -335,6 +338,16 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     setAddName(''); setAddHint(''); setAddOpen(false); bump();
   };
 
+  const confirmDelete = () => {
+    const it = deleteTarget;
+    if (!it || !config) { setDeleteTarget(null); return; }
+    if (it.parent) p.onRemoveSub(config.docTypeId, it.parent.id, it.label.id); else p.onRemoveLabel(config.docTypeId, it.label.id);
+    if (editKey === keyOf(it)) setEditKey(null);
+    if (picked === keyOf(it) || (picked || '').startsWith(`${it.label.id}/`)) setPicked(null);
+    setDeleteTarget(null);
+    bump();
+  };
+
   const attachOn = !!quirksOn.attach && split === 'rule';
   const paperPick = (k: string) => setPicked(k);
 
@@ -391,18 +404,30 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
               )}
             </td>
           )}
-          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-top whitespace-nowrap text-right">
-            <button type="button" className={linkBtn} onClick={() => openEditor(it)}>{t('แก้', 'Edit')}</button>
-            {isArr && config && (
-              <button type="button" className={linkBtn} onClick={() => { p.onAddSub(config.docTypeId, l.id); bump(); }}>{t('+ คอลัมน์', '+ column')}</button>
-            )}
-            {!isArr && (
-              <input type="checkbox" className={swCls} checked={!off} aria-label={t(`อ่าน ${l.name}`, `Read ${l.name}`)}
-                onChange={e => { update(it, { enabled: e.target.checked }); bump(); }} />
-            )}
-            {isArr && config && (
-              <button type="button" className={`${linkBtn} !text-[#f04542]`} onClick={() => { p.onRemoveLabel(config.docTypeId, l.id); bump(); }}>{t('ลบ', 'Delete')}</button>
-            )}
+          <td className="py-2.5 px-2 border-b border-[#f0f0f0] align-middle whitespace-nowrap">
+            <div className="flex items-center justify-end gap-1">
+              {isArr
+                ? <span className="w-9 shrink-0" aria-hidden="true" />
+                : (
+                  <Tooltip title={off ? t('เปิดการอ่านค่านี้', 'Switch on: read this value') : t('ปิดการอ่านค่านี้', 'Switch off: do not read this value')}>
+                    <input type="checkbox" className={swCls} checked={!off} aria-label={t(`อ่าน ${l.name}`, `Read ${l.name}`)}
+                      onChange={e => { update(it, { enabled: e.target.checked }); bump(); }} />
+                  </Tooltip>
+                )}
+              {isArr && config && (
+                <Tooltip title={t('เพิ่มคอลัมน์ย่อย', 'Add a column')}>
+                  <button type="button" className={iconBtn} aria-label={t('เพิ่มคอลัมน์ย่อย', 'Add a column')}
+                    onClick={() => { p.onAddSub(config.docTypeId, l.id); bump(); }}><Plus size={16} /></button>
+                </Tooltip>
+              )}
+              <Tooltip title={t('แก้ไข', 'Edit')}>
+                <button type="button" className={iconBtn} aria-label={t(`แก้ไข ${l.name}`, `Edit ${l.name}`)} onClick={() => openEditor(it)}><Pencil size={16} /></button>
+              </Tooltip>
+              <Tooltip title={t('ลบ', 'Delete')}>
+                <button type="button" className={`${iconBtn} hover:!text-[#f04542] hover:!bg-[#fde8e7]`} aria-label={t(`ลบ ${l.name}`, `Delete ${l.name}`)}
+                  onClick={() => setDeleteTarget(it)}><Trash2 size={16} /></button>
+              </Tooltip>
+            </div>
           </td>
         </tr>
       );
@@ -441,7 +466,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
           </div>
         }
       >
-        <div className="max-w-[1240px] mx-auto px-4 pt-5 pb-14 flex flex-col gap-4 font-sans text-sm leading-[1.6] text-[#010819]">
+        <div className="w-full px-6 pt-5 pb-14 flex flex-col gap-4 font-sans text-sm leading-[1.6] text-[#010819]">
           <header className="flex flex-col gap-2.5">
             <h1 className="text-xl font-semibold leading-snug m-0">{t('ขั้น Label Schema: บอกระบบว่าต้องอ่านอะไรจากเอกสารแบบนี้', 'Label Schema step: tell the system what to read from this kind of document')}</h1>
             <p className="text-[#6b707b] max-w-[78ch] m-0">
@@ -859,10 +884,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   <label className="flex flex-col gap-1">{t('ชื่อ field ใน Template', 'Field name in the template')}<input className={inputCls} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} /></label>
                   <label className="flex flex-col gap-1">{t('ความหมายสำหรับคน (ไม่ส่งให้ AI)', 'Meaning for people (not sent to the AI)')}<input className={inputCls} value={draft.meaning} onChange={e => setDraft(d => ({ ...d, meaning: e.target.value }))} /></label>
                   {editing && config && (
-                    <button type="button" className={`${btnSmall} self-start !text-[#f04542]`} onClick={() => {
-                      if (editing.parent) p.onRemoveSub(config.docTypeId, editing.parent.id, editing.label.id); else p.onRemoveLabel(config.docTypeId, editing.label.id);
-                      setEditKey(null); setPicked(null); bump();
-                    }}>{t('ลบ field นี้', 'Delete this field')}</button>
+                    <button type="button" className={`${btnSmall} self-start !text-[#f04542]`} onClick={() => setDeleteTarget(editing)}>{t('ลบ field นี้', 'Delete this field')}</button>
                   )}
                 </div>
               </details>
@@ -870,6 +892,33 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
           );
         })()}
       </Drawer>
+
+      <Modal
+        open={p.open && !!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onOk={confirmDelete}
+        zIndex={1300}
+        centered
+        destroyOnHidden
+        okText={t('ลบ', 'Delete')}
+        cancelText={t('ยกเลิก', 'Cancel')}
+        okButtonProps={{ danger: true }}
+        title={<span className="font-sans font-semibold">{t('ยืนยันการลบ field', 'Delete this field?')}</span>}
+      >
+        {deleteTarget && (
+          <div className="font-sans text-sm text-[#010819] flex flex-col gap-2">
+            <p className="m-0">
+              {t('ต้องการลบ field ', 'Delete the field ')}
+              <b className="font-mono">{deleteTarget.label.name || t('(ยังไม่ตั้งชื่อ)', '(unnamed)')}</b>
+              {t(' ใช่หรือไม่', '?')}
+            </p>
+            {!deleteTarget.parent && (deleteTarget.label.subLabels?.length || 0) > 0 && (
+              <p className="m-0 text-[#c79305]">{t(`คอลัมน์ย่อยอีก ${deleteTarget.label.subLabels?.length} ตัวในกลุ่มนี้จะถูกลบไปด้วย`, `Its ${deleteTarget.label.subLabels?.length} sub-fields are deleted with it.`)}</p>
+            )}
+            <p className="m-0 text-[#6b707b] text-[12.5px]">{t('การลบจะมีผลกับ Template เมื่อกด "บันทึก Template" เท่านั้น ยกเลิกการแก้ไขทั้งหมดได้ด้วยปุ่ม "ยกเลิก" ของหน้านี้', 'The deletion only reaches the template when you press "Save Template"; Cancel on this screen discards every edit.')}</p>
+          </div>
+        )}
+      </Modal>
     </>
   );
 };
