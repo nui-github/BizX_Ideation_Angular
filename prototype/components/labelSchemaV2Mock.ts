@@ -61,7 +61,7 @@ const ALIASES: Alias[] = [
 ];
 
 const FALLBACK_BY_TYPE: Record<string, string> = {
-  string: 'SAMPLE TEXT', number: '120', decimal: '1,230.00', date: '16 Jan 2026', boolean: 'YES', array: ''
+  string: 'SAMPLE TEXT', number: '120', decimal: '1,230.00', date: '16 Jan 2026', currency: 'USD', boolean: 'YES', shipmark: 'N/W HANOI NO.1-10', array: ''
 };
 
 /** What the system "read" for a field, plus the central name it proposes. */
@@ -93,7 +93,9 @@ export const TYPE_NAMES: Record<string, { th: string; en: string }> = {
   number: { th: 'จำนวนเต็ม', en: 'Integer' },
   decimal: { th: 'ทศนิยม', en: 'Decimal' },
   date: { th: 'วันที่', en: 'Date' },
+  currency: { th: 'สกุลเงิน', en: 'Currency' },
   boolean: { th: 'ใช่ หรือ ไม่ใช่', en: 'Yes / No' },
+  shipmark: { th: 'Shipping mark', en: 'Shipping mark' },
   array: { th: 'ตาราง', en: 'Table' }
 };
 
