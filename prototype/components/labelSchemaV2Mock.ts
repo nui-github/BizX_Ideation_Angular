@@ -183,3 +183,41 @@ export const proposeLabels = (fileName: string): SchemaLabel[] => {
     id: `l-${stamp}-${i}`, name, type, section, aiPrompt: hint || '', required: true, compare: false,
   }));
 };
+
+/* ------------------------------------------------------------------ Dataset slots <-> schema fields */
+
+/** The mock central names above, written as the key the Dataset uses for the same thing. */
+const CANON_TO_DATASET: Record<string, string> = {
+  exporterName: 'sellerName', totalCartons: 'totalPackaging', grossWeight: 'totalGrossWeight', netWeight: 'totalNetWeight',
+  'lineItems.itemCode': 'lineItems.itemNo', 'lineItems.description': 'lineItems.productDescription',
+  'lineItems.quantity': 'lineItems.qtyPerLine', 'lineItems.unit': 'lineItems.uom'
+};
+export const slotOf = (canon: string) => CANON_TO_DATASET[canon] ?? canon;
+
+const STOP_TOKENS = new Set(['total', 'per', 'line', 'of', 'name', 'items']);
+const SYNONYMS: Record<string, string[]> = {
+  seller: ['seller', 'vendor', 'exporter', 'shipper', 'ผู้ขาย', 'ผู้ส่ง'], buyer: ['buyer', 'consignee', 'importer', 'ผู้ซื้อ', 'ผู้รับ'],
+  no: ['no', 'number', '#', 'เลขที่'], date: ['date', 'วันที่'], qty: ['qty', 'quantity', 'จำนวน'], uom: ['uom', 'unit', 'หน่วย'],
+  unit: ['unit', 'หน่วย'], amount: ['amount', 'value', 'จำนวนเงิน', 'ยอดรวม'], price: ['price', 'ราคา'], weight: ['weight', 'น้ำหนัก'],
+  gross: ['gross', 'รวม'], net: ['net', 'สุทธิ'], vessel: ['vessel', 'ship', 'เรือ'], port: ['port', 'ท่า'], loading: ['loading', 'load'],
+  discharge: ['discharge'], product: ['product', 'description', 'desc', 'goods', 'item', 'สินค้า'], description: ['description', 'desc', 'product', 'goods', 'item', 'สินค้า'],
+  item: ['item', 'code', 'รหัส'], packaging: ['packaging', 'package', 'packages', 'carton', 'cartons'], term: ['term', 'terms'], currency: ['currency', 'สกุล'],
+  incoterm: ['incoterm', 'terms of delivery'], reference: ['reference', 'ref'], country: ['country'], origin: ['origin']
+};
+const tokensOf = (key: string) =>
+  (key.split('.').pop() || key).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/\s+/).filter(t => t && !STOP_TOKENS.has(t));
+
+/** Which not-yet-mapped schema field reads the same thing as this Dataset key, judged by its name. null = none does. */
+export const findFieldFor = (slotKey: string, fields: { id: string; name: string }[]): string | null => {
+  const toks = tokensOf(slotKey);
+  if (!toks.length) return null;
+  const hit = fields.find(f => {
+    const n = (f.name || '').toLowerCase();
+    return n && toks.every(t => (SYNONYMS[t] || [t]).some(s => n.includes(s)));
+  });
+  return hit ? hit.id : null;
+};
+
+/** The schema field type that suits a Dataset field type. */
+export const typeForDataset = (t?: string): string =>
+  t === 'float' ? 'decimal' : t === 'number' ? 'number' : t === 'date' ? 'date' : t === 'boolean' ? 'boolean' : 'string';

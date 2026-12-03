@@ -4,10 +4,10 @@ import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
 import {
-  CANONICAL_NAMES, MISSING_CANONICALS, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
+  CANONICAL_NAMES, MISSING_CANONICALS, slotOf, findFieldFor, typeForDataset, RULE_SETS, QUIRKS, MERGE_BEFORE, MERGE_AFTER, TYPE_NAMES,
   readFor, rowValue, proposeLabels
 } from './labelSchemaV2Mock';
-import { useDatasets } from './datasetStore';
+import { useDatasets, datasetKeys } from './datasetStore';
 
 // Label schema editor, "v2": a full-screen drawer that follows the sketch artifact
 // (https://claude.ai/artifact/WX2eTWsU8EGRHR4s9e5Bsx, "แบบใหม่"). The sample document is on the left and
@@ -207,7 +207,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
 
   // screen-only state (not saved with the schema)
   const [answers, setAnswers] = useState<Record<string, 'ok' | 'wrong' | 'absent' | 'reread' | 'checked'>>({});
-  const [missingAns, setMissingAns] = useState<Record<string, 'none' | 'find'>>({});
+  const [missingAns, setMissingAns] = useState<Record<string, 'none' | 'nomatch'>>({});
   const [quirksOn, setQuirksOn] = useState<Record<string, boolean>>(() => Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
   const [split, setSplit] = useState<'none' | 'rule'>('rule');
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
@@ -319,6 +319,21 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     enabledItems.forEach(i => { const c = canonOf(i.label); if (c && answers[keyOf(i)] !== 'absent') s.add(c); });
     return s;
   }, [enabledItems, answers]);
+
+  // Central names of the picked Dataset the schema does not cover yet (no Dataset picked: the sketch's three).
+  const pickedDs = datasets.find(d => d.id === config?.datasetDefinitionId);
+  const slots = useMemo(() => {
+    if (!pickedDs) return MISSING_CANONICALS.map(m => ({ key: m.canon, label: p.isTh ? m.th : m.en, column: false, type: 'string' }));
+    const k = datasetKeys(pickedDs);
+    const typeOf = (key: string, cols: boolean) => ((cols ? pickedDs.lineItems?.columns : pickedDs.fields) || []).find(x => x.key === key)?.type;
+    return [
+      ...k.header.map(key => ({ key, label: '', column: false, type: typeForDataset(typeOf(key, false)) })),
+      ...k.columns.map(key => ({ key: `lineItems.${key}`, label: '', column: true, type: typeForDataset(typeOf(key, true)) })),
+    ];
+  }, [pickedDs, p.isTh]);
+  useEffect(() => { setMissingAns({}); }, [config?.docTypeId, config?.datasetDefinitionId]);
+  const coveredSlots = useMemo(() => new Set([...have].map(slotOf)), [have]);
+  const missingSlots = slots.filter(s => !have.has(s.key) && !coveredSlots.has(s.key));
 
   const sampleFile =
     method === 'xml' ? config?.xmlSampleFileName
@@ -437,6 +452,27 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     if (draft.ans) setAnswers(a => ({ ...a, [editKey as string]: draft.ans === 'wrong' ? 'reread' : draft.ans === 'ok' ? 'checked' : 'absent' }));
     bump();
     setEditKey(null);
+  };
+
+  /* ---- central names the schema lacks ---- */
+  // "Yes, look again": map the Dataset key onto a schema field that reads the same thing, if there is one.
+  const lookAgain = (slot: { key: string; column: boolean }) => {
+    const free = enabledItems.filter(i => (i.section === 'Description') === slot.column && !(i.label.canonical && slots.some(s => s.key === slotOf(i.label.canonical as string))));
+    const id = findFieldFor(slot.key, free.map(i => ({ id: keyOf(i), name: i.label.name })));
+    const hit = id ? free.find(i => keyOf(i) === id) : undefined;
+    if (hit) {
+      update(hit, { canonical: slot.key });
+      message.success(t(`ใส่ ${slot.key} ให้ field "${hit.label.name}" แล้ว`, `Mapped ${slot.key} to the field "${hit.label.name}"`));
+    } else setMissingAns(a => ({ ...a, [slot.key]: 'nomatch' }));
+    bump();
+  };
+  // "Create schema with this dataset": add a field for the Dataset key, so it leaves the list.
+  const createFromDataset = (slot: { key: string; column: boolean; type: string }) => {
+    if (!config) return;
+    const section: Section = slot.column ? 'Description' : 'Header';
+    pendingAdd.current = { docTypeId: config.docTypeId, section, patch: { name: slot.key.split('.').pop() || slot.key, type: slot.type, canonical: slot.key, aiPrompt: '' } };
+    p.onAddLabel(config.docTypeId, section);
+    bump();
   };
 
   /* ---- add field ---- */
@@ -834,7 +870,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     ) : (
                       <Paper items={items} docName={upload ? upload.name.replace(/\.[^.]+$/, '') : docTypeName(config.docTypeId)} picked={picked} onPick={paperPick} attach={attachOn} t={t} />
                     )}
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('เส้นประคือที่ที่ระบบอ่าน field ที่เลือกจะมีกรอบสีน้ำเงิน แถบเหลืองคือสิ่งที่ระบบใช้ตัดสินใจรวมหน้า ดูหัวข้อ "เอกสารหลายหน้า" ด้านล่าง', 'Dotted lines are where the system reads; the picked field gets a blue frame. The yellow band is what decides merging pages; see "Multi-page documents" below.')}</p>
                   </div>
 
                   <div className="flex flex-col gap-3 min-w-0">
@@ -912,22 +947,27 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
                     <strong>{t('ชื่อกลางใน Dataset ที่ Template นี้ยังไม่มี', 'Central names in the Dataset this template lacks')}</strong>
                     <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบหาค่าเหล่านี้ไม่เจอในเอกสารตัวอย่าง ใส่ค่าคงที่ได้ถ้าเอกสารแบบนี้ไม่พิมพ์แต่รู้ค่า', 'The system did not find these in the sample. Add a constant if the document does not print it but you know it.')}</p>
-                    <div className="flex flex-col gap-2">
-                      {MISSING_CANONICALS.filter(m => !have.has(m.canon)).map(m => {
-                        const a = missingAns[m.canon];
+                    <div className="flex flex-col gap-2 max-h-[260px] overflow-y-auto pr-1">
+                      {missingSlots.map(m => {
+                        const a = missingAns[m.key];
                         return (
-                          <div key={m.canon} className="flex flex-wrap gap-2 items-center justify-between border-b border-[#f0f0f0] pb-2">
-                            <span>{p.isTh ? m.th : m.en} <span className="font-mono text-[12.5px] text-[#6b707b]">{m.canon}</span></span>
+                          <div key={m.key} className="flex flex-wrap gap-2 items-center justify-between border-b border-[#f0f0f0] pb-2">
+                            <span>{m.label && <>{m.label} </>}<span className="font-mono text-[12.5px] text-[#6b707b]">{m.key}</span></span>
                             {a === 'none' ? <Tag>{t('เอกสารแบบนี้ไม่มี', 'not on this document')}</Tag>
-                              : a === 'find' ? <Tag tone="blue">{t('กำลังหาในเอกสารตัวอย่าง', 'searching the sample')}</Tag>
-                              : <span className="flex gap-2">
-                                  <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.canon]: 'none' })); bump(); }}>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</button>
-                                  <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.canon]: 'find' })); bump(); }}>{t('มี ช่วยหาอีกครั้ง', 'Yes, look again')}</button>
-                                </span>}
+                              : a === 'nomatch'
+                                ? <span className="flex flex-wrap gap-2 items-center">
+                                    <Tag tone="bad">{t('ยังไม่มีรายการในชุดสคีมา', 'Not in the schema yet')}</Tag>
+                                    <button type="button" className={btnSmall} onClick={() => lookAgain(m)}>{t('มี ช่วยหาอีกครั้ง', 'Yes, look again')}</button>
+                                    <button type="button" className="font-sans text-[12.5px] border border-[#1f5df9] bg-[#1f5df9] hover:bg-[#064bf9] hover:border-[#064bf9] text-white px-2.5 min-h-[26px] rounded-[6px] cursor-pointer" onClick={() => createFromDataset(m)}>{t('สร้างสคีมาด้วย dataset นี้', 'Create schema from this dataset')}</button>
+                                  </span>
+                                : <span className="flex gap-2">
+                                    <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.key]: 'none' })); bump(); }}>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</button>
+                                    <button type="button" className={btnSmall} onClick={() => lookAgain(m)}>{t('มี ช่วยหาอีกครั้ง', 'Yes, look again')}</button>
+                                  </span>}
                           </div>
                         );
                       })}
-                      {MISSING_CANONICALS.every(m => have.has(m.canon)) && <span className="text-[12.5px] text-[#6b707b]">{t('ครบทุกชื่อกลางแล้ว', 'Every central name is covered.')}</span>}
+                      {!missingSlots.length && <span className="text-[12.5px] text-[#6b707b]">{t('ครบทุกชื่อกลางแล้ว', 'Every central name is covered.')}</span>}
                     </div>
                   </div>
                   <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
