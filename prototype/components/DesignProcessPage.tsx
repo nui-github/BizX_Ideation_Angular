@@ -257,9 +257,9 @@ const TOOLS = [
     body: 'กติกาที่ตกลงกันถูกจำข้ามบทสนทนา เช่น "commit เมื่อสั่งเท่านั้น" หรือ "ไดอะแกรมต้องใช้สกิล" และมีเอกสารอ้างอิงใน docs/ (PROJECT_RULES, DESIGN_SYSTEM, HANDOFF) ให้ Claude และทีม dev อ่านตรงกัน'
   },
   {
-    name: 'Git + GitHub',
-    role: 'เก็บงานที่รีวิวแล้ว',
-    body: 'ทุกการเปลี่ยนแปลงที่รีวิวแล้วเป็น 1 commit และขึ้น GitHub เมื่อคุณพิมพ์ "commit & push" เท่านั้น ย้อนกลับและไล่ดูประวัติได้เหมือนบันทึกการตัดสินใจ'
+    name: 'Git + GitHub + Vercel',
+    role: 'เก็บงานและขึ้นเว็บเดโม',
+    body: 'ทุกการเปลี่ยนแปลงที่รีวิวแล้วเป็น 1 commit และขึ้น GitHub เมื่อคุณพิมพ์ "commit & push" เท่านั้น ย้อนกลับและไล่ดูประวัติได้เหมือนบันทึกการตัดสินใจ จากนั้น Vercel นำงานล่าสุดขึ้นเว็บให้เอง ได้ URL เว็บเดโมที่เปิดดูและใช้งานต่อได้ทันที ส่งลิงก์ให้ PO หรือลูกค้าลองกดเองได้'
   }
 ];
 
@@ -669,7 +669,7 @@ export const DesignProcessPage: React.FC = () => {
           {/* Architecture of the toolchain — drawn with the diagram-design skill (profile "bizx");
               source of truth is docs/diagrams/tools.html. */}
           <DiagramFigure svg={toolsSvg} className="mb-6">
-              คุณสั่งงานด้วยภาพ + element, Claude แก้โค้ดแล้วเห็นผลในพรีวิว ทดสอบเอง และ commit เมื่อคุณสั่งเท่านั้น · ต้นฉบับ <code className="font-mono">docs/diagrams/tools.html</code>
+              คุณสั่งงานด้วยภาพ + element, Claude แก้โค้ดแล้วเห็นผลในพรีวิว ทดสอบเอง และ commit เมื่อคุณสั่งเท่านั้น จากนั้น Vercel นำขึ้นเว็บเดโมให้เอง · ต้นฉบับ <code className="font-mono">docs/diagrams/tools.html</code>
             </DiagramFigure>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

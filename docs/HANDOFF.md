@@ -202,7 +202,7 @@ These were caught while scaffolding and are already fixed — noted here so the 
   pathname in `prototype/index.tsx`; on desktop (lg+) the section menu is a fixed left column that
   highlights the section in view, on narrow screens it is a top bar; menu links smooth-scroll to
   anchors (skipped under `prefers-reduced-motion`, scoped to this page). Section order (menu and body
-  match): Benefit, principles (shown as "แนวทางหลัก 5 ข้อ"; anchor id stays `principles`), roles, build loop, prompts, tools, mock data, copy, checklist, case study,
+  match): Benefit, principles (shown as "แนวทางหลัก 5 ข้อ"; anchor id stays `principles`), roles, build loop, prompts, tools (the toolchain diagram and the Git card also cover the deploy: GitHub → Vercel auto deploy → a web demo URL that can be shared), mock data, copy, checklist, case study,
   lessons, PO / customer, dev handoff. The handoff section explains the dashed "do not follow" box of its
   diagram with a pair of cards (what dev must follow vs demo-only parts such as the random compare result). Its four diagrams (the design loop, the PO / customer review loop, the toolchain and this
   handoff route) are drawn with the diagram-design skill; sources are
