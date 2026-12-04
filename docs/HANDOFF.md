@@ -195,7 +195,7 @@ These were caught while scaffolding and are already fixed — noted here so the 
 ## Prototype extras (not for porting)
 
 - `/design-process` — a hidden page (no menu entry; type the URL) that describes how the prototype is
-  designed with Claude ("vibe design") — benefits (a tree diagram above the five cards shows who gets what; source `docs/diagrams/benefits.html`, embedded as `design-process/benefits.svg`), principles, the 6-step build loop, the outer loop
+  designed with Claude ("vibe design") — benefits (a tree diagram above the five cards shows who gets what; source `docs/diagrams/benefits.html`, embedded as `design-process/benefits.svg`; the card wording uses the same plain Thai words as the diagram, no English jargon), principles, the 6-step build loop, the outer loop
   with the PO and the customer (requirement → flow → prototype → PO / customer review → changes go
   back as a new requirement), prompt patterns, tools, mock-data and copy rules, checklist, a case
   study, the dev handoff and lessons learned: `prototype/components/DesignProcessPage.tsx`, routed by
