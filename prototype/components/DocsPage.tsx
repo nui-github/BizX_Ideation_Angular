@@ -254,17 +254,17 @@ const RULES = [
 ];
 
 const USER_STEPS = [
-  { n: 1, you: 'เปิดรายการงาน กด "สร้างรายการใหม่ (Shipment)"', sys: 'แสดงการ์ดสรุป (งานทั้งหมด / รอดำเนินการ / กำลังทำ / เสร็จสิ้น / ถูกตีกลับ) ช่องค้นหาเลข Shipment และตาราง Shipment พร้อมความคืบหน้า N/M เสร็จ' },
-  { n: 2, you: 'ตั้งชื่อ Shipment ใส่เลขที่ควบคุมของงานแรก กด "สร้าง SHIPMENT และรายการย่อย"', sys: 'เลือกชุด (Preset) ของทีมให้ ลำดับงานย่อยถูกล็อก ถ้าทีมไม่มีชุดให้กำหนดเองได้ ชื่อซ้ำจะสร้างไม่ได้ สร้างเสร็จแล้วสร้างเฉพาะงานแรกและเปิดหน้างานนั้นให้เลย' },
-  { n: 3, you: 'กด "ดูงานย่อย" เพื่อดูทั้ง Shipment (ทำเมื่อไรก็ได้)', sys: 'หน้ากลุ่มงานแสดงงานที่สร้างแล้วและงานถัดไปที่ยังไม่ถูกสร้าง ขึ้นเป็น "ยังไม่ได้สร้าง" พร้อม "ยังเริ่มไม่ได้"' },
-  { n: 4, you: 'อยู่ที่หน้างาน ตารางผลเปรียบเทียบยังว่าง', sys: 'แสดงแถบ Progress และคอลัมน์เอกสารที่งานนี้ต้องใช้ พร้อมปุ่ม "อัปโหลดไฟล์" ที่หัวคอลัมน์' },
-  { n: 5, you: 'อัปโหลดไฟล์ในหน้าต่าง "อัปโหลดไฟล์" แล้วกด "ยืนยันการอัปโหลด"', sys: 'รองรับ PDF รูปภาพ XML และ Excel เลือก Template และหน้าที่จะอ่านได้ ถ้ามีไฟล์เดิมเลือก "ทับชุดเดิม" หรือ "รวมกับชุดเดิม" ติ๊กเริ่ม OCR ทันทีไว้ เอกสารเป็น RECEIVED แล้วเริ่ม Extract เอง ถ้าไม่ติ๊กต้องกด "Extract Document"' },
-  { n: 6, you: 'รอ', sys: 'คอลัมน์เป็น EXTRACTING แล้วเป็น EXTRACTED เมื่อสำเร็จ ระบบเทียบใหม่เองทุกครั้งที่ Extract เสร็จ ถ้าอ่านไม่สำเร็จขึ้น EXTRACT_FAILED และกด "Extract อีกครั้ง" ได้' },
-  { n: 7, you: 'ถ้ามีฟิลด์ไม่ตรง ตรวจและจัดการทีละฟิลด์', sys: 'งานเป็น "รอตรวจสอบ" เซลล์ไม่ตรงเป็นพื้นชมพู ยืนยันใช้ค่านี้ แก้ค่า OCR หรือแจ้งปัญหาได้ หรืออัปโหลดไฟล์ที่ถูกต้องมาแทน (วนกลับไปอ่านใหม่)' },
-  { n: 8, you: 'เมื่อไม่เหลือฟิลด์ไม่ตรง กด "เสร็จสิ้น"', sys: 'ปุ่มใช้ได้เมื่อมีไฟล์อย่างน้อย 1 ไฟล์ อ่านไฟล์เสร็จ ผลเทียบรันแล้ว และไม่มีฟิลด์ไม่ตรงที่ยังไม่ยืนยันหรือแก้ ถ้าไม่ครบ หน้าเว็บบอกเหตุผล' },
-  { n: 9, you: 'ยืนยันในหน้าต่าง "ยืนยันการเสร็จสิ้นงาน"', sys: 'ระบบส่งงาน แจ้ง "เสร็จสิ้นงานแล้ว" แล้วหางานถัดไปในสายงานให้ ถ้าไม่มีงานถัดไปหรือเปิดแก้ไขไม่ได้ พาไปหน้ากลุ่มงานหรือรายการงานแทน' },
-  { n: 10, you: 'ทำงานถัดไปต่อ', sys: 'งานถัดไปถูกสร้างที่หลังบ้าน (หน้าเว็บรอและลองใหม่สูงสุด 3 ครั้ง) แล้วเปิดหน้างานนั้นให้ ทำซ้ำตั้งแต่ขั้น 4' },
-  { n: 11, you: 'ถ้าพบว่างานก่อนหน้ายังผิด กดปุ่มตีกลับ ใส่เหตุผล กด "ยืนยันตีกลับ"', sys: 'ปุ่มมีเฉพาะงานที่มีงานก่อนหน้า งานก่อนหน้าเป็น "ถูกตีกลับ" และบล็อกขั้นถัดไปจนแก้และเสร็จสิ้นอีกครั้ง จากนั้นพาไปหน้ากลุ่มงาน' }
+  { n: 1, you: 'เปิดรายการงาน กด "สร้างรายการใหม่ (Shipment)"', sys: 'แสดงการ์ดสรุป (งานทั้งหมด / รอดำเนินการ / กำลังทำ / เสร็จสิ้น / ถูกตีกลับ) ช่องค้นหาเลข Shipment และตาราง Shipment พร้อมความคืบหน้า เช่น เสร็จ 2 จาก 5' },
+  { n: 2, you: 'ตั้งชื่อ Shipment ใส่เลขที่ควบคุมของงานแรก แล้วกด "สร้าง SHIPMENT และรายการย่อย"', sys: 'เลือกชุดของทีมให้เอง (ลำดับงานย่อยแก้ไม่ได้) ถ้าทีมไม่มีชุดก็กำหนดลำดับเองได้ ตั้งชื่อซ้ำไม่ได้ สร้างเสร็จจะมีเฉพาะงานแรก และเปิดหน้างานนั้นให้ทันที' },
+  { n: 3, you: 'กด "ดูงานย่อย" เพื่อดูทั้ง Shipment (กดตอนไหนก็ได้)', sys: 'หน้ากลุ่มงานแสดงงานที่สร้างแล้ว และงานถัดไปที่ยังไม่ถูกสร้าง ซึ่งขึ้นว่า "ยังไม่ได้สร้าง" และ "ยังเริ่มไม่ได้"' },
+  { n: 4, you: 'อยู่ที่หน้างาน ตารางผลเปรียบเทียบยังว่างอยู่', sys: 'แสดงแถบความคืบหน้า และคอลัมน์เอกสารที่งานนี้ต้องใช้ พร้อมปุ่ม "อัปโหลดไฟล์" ที่หัวคอลัมน์' },
+  { n: 5, you: 'อัปโหลดไฟล์ในหน้าต่าง "อัปโหลดไฟล์" แล้วกด "ยืนยันการอัปโหลด"', sys: 'รับไฟล์ PDF รูปภาพ XML และ Excel เลือก Template และหน้าที่จะอ่านได้ ถ้ามีไฟล์เดิมอยู่แล้วเลือก "ทับชุดเดิม" หรือ "รวมกับชุดเดิม" ได้ ถ้าติ๊ก "เริ่มอ่านทันที" ไว้ ระบบจะเริ่มอ่านไฟล์เอง ถ้าไม่ติ๊ก เอกสารจะขึ้น "อัปโหลดแล้ว" และต้องกด "Extract Document" เอง' },
+  { n: 6, you: 'รอสักครู่', sys: 'คอลัมน์ขึ้น "กำลังอ่านไฟล์" แล้วเป็น "สกัดข้อมูลแล้ว" เมื่ออ่านสำเร็จ ทุกครั้งที่อ่านเสร็จ ระบบจะเทียบใหม่ให้เอง ถ้าอ่านไม่สำเร็จจะขึ้น "Extract ไม่สำเร็จ" และกด "Extract อีกครั้ง" ได้' },
+  { n: 7, you: 'ถ้ามีฟิลด์ไม่ตรง ตรวจและจัดการทีละฟิลด์', sys: 'งานขึ้น "รอตรวจสอบ" ช่องที่ไม่ตรงเป็นสีชมพู กด "ยืนยันใช้ค่านี้" แก้ค่าที่ระบบอ่านมา หรือแจ้งปัญหาได้ หรืออัปโหลดไฟล์ที่ถูกต้องมาแทน (ระบบจะอ่านใหม่)' },
+  { n: 8, you: 'เมื่อไม่เหลือฟิลด์ที่ไม่ตรง กด "เสร็จสิ้น"', sys: 'ปุ่มใช้ได้เมื่อมีไฟล์อย่างน้อย 1 ไฟล์ อ่านไฟล์เสร็จ เทียบเสร็จ และไม่มีฟิลด์ที่ไม่ตรงค้างอยู่ (ยืนยันหรือแก้แล้วทั้งหมด) ถ้ายังไม่ครบ หน้าเว็บจะบอกว่าติดอะไร' },
+  { n: 9, you: 'กดยืนยันในหน้าต่าง "ยืนยันการเสร็จสิ้นงาน"', sys: 'ระบบส่งงาน แจ้ง "เสร็จสิ้นงานแล้ว" แล้วเปิดงานถัดไปในสายงานให้ ถ้าไม่มีงานถัดไป หรือเปิดไม่ได้ จะพาไปหน้ากลุ่มงานหรือรายการงานแทน' },
+  { n: 10, you: 'ทำงานถัดไปต่อ', sys: 'ระบบสร้างงานถัดไปให้ (ถ้ายังไม่ขึ้น หน้าเว็บจะรอแล้วลองใหม่ได้สูงสุด 3 ครั้ง) แล้วเปิดหน้างานนั้นให้ จากนั้นทำซ้ำตั้งแต่ขั้น 4' },
+  { n: 11, you: 'ถ้าพบว่างานก่อนหน้ายังผิด กดปุ่มตีกลับ ใส่เหตุผล แล้วกด "ยืนยันตีกลับ"', sys: 'ปุ่มนี้มีเฉพาะงานที่มีงานก่อนหน้า งานก่อนหน้าจะขึ้น "ถูกตีกลับ" และขั้นถัดไปจะทำต่อไม่ได้จนกว่าจะแก้และกดเสร็จสิ้นอีกครั้ง จากนั้นระบบพาไปหน้ากลุ่มงาน' }
 ];
 
 // ---- small building blocks ---------------------------------------------------------------------
@@ -321,12 +321,12 @@ const SystemFlowPage: React.FC = () => (
     <Hero
       eyebrow="Data Comparison · สำหรับ Dev / QA"
       title="Flow ของระบบ Data Comparison"
-      lead="ตั้งแต่สร้าง Shipment จนปิดงาน ใครทำอะไร สถานะของงานและของเอกสารเปลี่ยนตอนไหน และกติกาที่ต้องรู้เวลาเขียนเทสต์ อ้างอิงจากเว็บจริง (UAT) ที่อ่านจากโค้ดหน้าเว็บ ส่วนที่เป็นต้นแบบระบุไว้ในหัวข้อนั้น"
+      lead="ภาพรวมตั้งแต่สร้าง Shipment จนปิดงาน ใครทำอะไร สถานะของงานและเอกสารเปลี่ยนตอนไหน และกติกาที่ต้องรู้เวลาทดสอบ ข้อมูลตรงกับเว็บจริง ส่วนที่เป็นต้นแบบจะบอกไว้ในหัวข้อนั้น"
       sources={['components/DataComparison.tsx', 'components/CreateJobModal.tsx', 'components/RuleMatrix.tsx', 'types.ts']}
     />
 
     <section>
-      <SectionTitle title="เส้นทางของ Shipment" subtitle="ตรงกับเว็บจริง (UAT) แบ่งเป็น 3 เลน คือผู้ใช้งาน ระบบ (Extract และเปรียบเทียบ) และลำดับงานใน Shipment เส้นประคือเส้นทางวนกลับ" />
+      <SectionTitle title="เส้นทางของ Shipment" subtitle="แบ่งเป็น 3 เลน คือผู้ใช้งาน ระบบ (Extract และเปรียบเทียบ) และลำดับงานใน Shipment เส้นประคือเส้นทางที่วนกลับ" />
       <DiagramFigure svg={systemFlowSvg} className="mb-6">
         เลขในกล่องตรงกับตารางด้านล่าง · ต้นฉบับ <code className="font-mono">docs/diagrams/data-comparison-flow.html</code>
       </DiagramFigure>
@@ -347,7 +347,7 @@ const SystemFlowPage: React.FC = () => (
     </section>
 
     <section>
-      <SectionTitle title="สถานะของงาน (Job status)" subtitle="สถานะของงานในเว็บจริง (UAT) เรียงตามแถบ Progress ของหน้างาน ชื่อและความหมายตรงกับ Status Guide ของเว็บ การเปลี่ยนสถานะทำโดยหลังบ้าน หน้าเว็บแสดงผลอย่างเดียว" />
+      <SectionTitle title="สถานะของงาน (Job status)" subtitle="เรียงตามแถบความคืบหน้า (Progress) ของหน้างาน ชื่อและความหมายตรงกับคู่มือสถานะ (Status Guide) ของเว็บ สถานะเปลี่ยนโดยหลังบ้าน หน้าเว็บแสดงให้ดูอย่างเดียว" />
       <DiagramFigure svg={jobStatusSvg} className="mb-6">
         ต้นฉบับ <code className="font-mono">docs/diagrams/job-status.html</code>
       </DiagramFigure>
@@ -355,7 +355,7 @@ const SystemFlowPage: React.FC = () => (
     </section>
 
     <section>
-      <SectionTitle title="สถานะของเอกสาร (Document status)" subtitle="แต่ละคอลัมน์เอกสารในหน้างานของเว็บจริง (UAT) มีสถานะไฟล์ และมีป้ายเทียบกับเอกสารหลักแยกกัน อ่านจากโค้ดหน้าเว็บ" />
+      <SectionTitle title="สถานะของเอกสาร (Document status)" subtitle="แต่ละคอลัมน์เอกสารในหน้างานมีสถานะของไฟล์ และมีป้ายบอกผลเทียบกับเอกสารหลักแยกกัน" />
       <DiagramFigure svg={docStatusSvg} className="mb-6">
         ต้นฉบับ <code className="font-mono">docs/diagrams/doc-status.html</code>
       </DiagramFigure>
@@ -363,19 +363,19 @@ const SystemFlowPage: React.FC = () => (
     </section>
 
     <section>
-      <SectionTitle title="สถานะของเซลล์ในตารางเปรียบเทียบ (Cell status)" subtitle="ตรงกับเว็บจริง (UAT) ณ 1 ธ.ค. 2026 อ่านจากโค้ดฝั่งหน้าเว็บของหน้า workflow-monitor/jobs/:id ตารางผลเปรียบเทียบแสดงสถานะต่อเซลล์ (ฟิลด์ × เอกสาร) จากผลเทียบ จากกฎที่ตั้งไว้ และจากเครื่องมือที่ผู้ใช้ใช้ในหน้านี้ เซลล์หนึ่งมีได้หลายป้ายพร้อมกัน" />
+      <SectionTitle title="สถานะของแต่ละช่องในตารางเปรียบเทียบ (Cell status)" subtitle="ตารางผลเปรียบเทียบแสดงสถานะต่อช่อง (ฟิลด์ × เอกสาร) ตามผลเทียบ ตามกฎที่ตั้งไว้ และตามสิ่งที่ผู้ใช้ทำในหน้านี้ ช่องหนึ่งมีได้หลายป้ายพร้อมกัน ข้อมูล ณ 1 ธ.ค. 2026" />
       <CellStatusTable />
     </section>
 
     <section>
-      <SectionTitle title="วิธีเปรียบเทียบใน Compare rules" subtitle="ตรงกับเว็บจริง (UAT) ตั้งต่อฟิลด์ในชุดกฎ (Comparison rule set) ผลของแต่ละวิธีออกมาเป็น ตรง / ไม่ตรง / รอตรวจสอบ / แสดงคู่กัน ตามสถานะเซลล์ด้านบน วิธีที่ใช้ได้ขึ้นกับฟิลด์ เช่น ITEM_MATCH ใช้ได้กับฟิลด์แบบตารางเท่านั้น" />
+      <SectionTitle title="วิธีเปรียบเทียบในกฎเปรียบเทียบ (Compare rules)" subtitle="ตั้งต่อฟิลด์ในชุดกฎ ผลของแต่ละวิธีออกมาเป็น ตรง / ไม่ตรง / รอตรวจสอบ / แสดงคู่กัน ตามสถานะด้านบน วิธีที่ใช้ได้ขึ้นกับฟิลด์ เช่น ITEM_MATCH ใช้ได้กับฟิลด์แบบตารางเท่านั้น" />
       <GlossaryTable rows={COMPARE_METHODS} />
       <h3 className="text-sm font-black mt-6 mb-3" style={{ color: NAVY }}>ตัวเลือกระดับชุดกฎ</h3>
       <GlossaryTable rows={RULE_SET_OPTIONS} />
     </section>
 
     <section>
-      <SectionTitle title="กติกาที่ต้องรู้เวลาเขียนเทสต์" />
+      <SectionTitle title="กติกาที่ต้องรู้เวลาทดสอบ" />
       <ul className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
         {RULES.map(rule => (
           <li key={rule} className="px-4 py-3 flex gap-3 text-[13px] text-slate-600 font-medium leading-relaxed">
@@ -393,26 +393,26 @@ const UserFlowPage: React.FC = () => (
     <Hero
       eyebrow="Data Comparison · ผู้ใช้งาน"
       title="User flow: Shipment → ปิดงาน"
-      lead="ขั้นตอนที่ผู้ใช้ทำจริงในเว็บ (UAT) ทีละหน้าจอ ตั้งแต่สร้าง Shipment อัปโหลดไฟล์ ตรวจผลเปรียบเทียบ จนกดเสร็จสิ้นและส่งต่อไปงานถัดไป ภาพหน้าจอแคปจากต้นแบบที่ขึ้น Vercel ส่วนข้อความอธิบายตามเว็บจริง จึงมีบางจุดที่หน้าตาต่างจากเว็บจริง"
+      lead="ขั้นตอนที่ผู้ใช้ทำจริงทีละหน้าจอ ตั้งแต่สร้าง Shipment อัปโหลดไฟล์ ตรวจผลเปรียบเทียบ จนกดเสร็จสิ้นและส่งต่อไปงานถัดไป ภาพหน้าจอมาจากต้นแบบ ส่วนคำอธิบายตามเว็บจริง จึงมีบางจุดที่หน้าตาไม่เหมือนกัน"
       sources={['components/DataComparison.tsx', 'components/CreateJobModal.tsx']}
     />
 
     <section>
-      <SectionTitle title="ภาพรวม 4 ช่วง" subtitle="อ่านจากซ้ายไปขวา แถวถัดไปกลับทิศ ตามเลขกำกับ กดปุ่มมุมขวาบนของภาพเพื่อดูแบบเต็มจอและซูม" />
+      <SectionTitle title="ภาพรวม 4 ช่วง" subtitle="อ่านจากซ้ายไปขวา ส่วนแถวถัดไปอ่านกลับทิศ ตามเลขกำกับ กดปุ่มมุมขวาบนของภาพเพื่อดูเต็มจอและซูม" />
       <DiagramFigure svg={userFlowSvg} className="mb-6">
         ต้นฉบับ <code className="font-mono">docs/diagrams/user-flow-shipment-export.html</code> · ภาพหน้าจอ <code className="font-mono">public/docs/shots/</code>
       </DiagramFigure>
     </section>
 
     <section>
-      <SectionTitle title="รายละเอียดทีละขั้น" subtitle="เลขตรงกับภาพด้านบน บอกว่าผู้ใช้ทำอะไร และระบบตอบสนองอย่างไร" />
+      <SectionTitle title="รายละเอียดทีละขั้น" subtitle="เลขตรงกับภาพด้านบน บอกว่าผู้ใช้ทำอะไร และระบบตอบอะไรกลับ" />
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-400">
               <th className="px-4 py-2.5 w-14">#</th>
               <th className="px-4 py-2.5">ผู้ใช้ทำ</th>
-              <th className="px-4 py-2.5">ระบบตอบสนอง</th>
+              <th className="px-4 py-2.5">ระบบตอบกลับ</th>
             </tr>
           </thead>
           <tbody>
@@ -433,12 +433,12 @@ const UserFlowPage: React.FC = () => (
 // ---- admin flow content (live web app, UAT; read from its front-end bundle) ----------------------------
 
 const ADMIN_ORDER = [
-  { n: 1, name: 'Doc Type', url: '/doc-type-settings · แท็บ Doc Type', needs: '—', sets: 'ชื่อประเภทเอกสาร ตัวช่วยจำแนก (Hint) และรูปแบบชื่อไฟล์', usedBy: 'Label Schema, Workflow (โหนด Job / Classify), Rule Set' },
-  { n: 2, name: 'Dataset', url: '/doc-type-settings · แท็บ Datasets', needs: '— (ไม่บังคับ แต่ทำก่อน Label Schema ถ้าจะใช้ชื่อกลาง)', sets: 'ฟิลด์กลาง (ชื่อกลางและประเภทข้อมูล)', usedBy: 'Label Schema เลือกชื่อกลางให้ฟิลด์ของตัวเอง, Rule Set เขียนกฎด้วยชื่อกลาง' },
-  { n: 3, name: 'Label Schema', url: '/doc-type-settings · แท็บ Label Schemas', needs: 'Doc Type (และ Dataset ถ้าใช้)', sets: 'ฟิลด์ที่ต้องดึงของแต่ละ Doc Type วิธีดึงข้อมูล ตัวอย่างเอกสาร', usedBy: 'โหนด Extract ของ Workflow' },
-  { n: 4, name: 'Rule Set', url: '/comparison-rules', needs: 'Doc Type อย่างน้อย 2 ประเภท (Master Data ถ้าใช้ Master Lookup)', sets: 'ฟิลด์ที่ต้องเทียบ และวิธีเทียบของแต่ละฟิลด์', usedBy: 'โหนด Comparison ของ Workflow (เลือกไม่บังคับ)' },
-  { n: 5, name: 'Workflow', url: '/workflow-designer', needs: 'Doc Type, Label Schema, Rule Set', sets: 'ลำดับโหนด Job → Extract → Comparison และการส่งต่อไป Workflow อื่น', usedBy: 'งาน (Job) ที่ผู้ใช้ทำ และชุด Shipment เริ่มต้น' },
-  { n: 6, name: 'ชุด Shipment เริ่มต้น', url: '/shipment-setup', needs: 'Workflow ที่เปิดใช้งานแล้ว', sets: 'ลำดับ Workflow และทีมที่ทำแต่ละขั้น ต่อหนึ่งชุด', usedBy: 'ลิ้นชัก "สร้างรายการใหม่ (Shipment)" ของทีมที่เลือก' }
+  { n: 1, name: 'Doc Type', url: '/doc-type-settings · แท็บ Doc Type', needs: '—', sets: 'ชื่อประเภทเอกสาร คำอธิบายให้ AI แยกประเภท (Hint) และรูปแบบชื่อไฟล์', usedBy: 'Label Schema, Workflow (โหนด Job / Classify), Rule Set' },
+  { n: 2, name: 'Dataset', url: '/doc-type-settings · แท็บ Datasets', needs: '— (ไม่บังคับ แต่ควรทำก่อน Label Schema ถ้าจะใช้ชื่อกลาง)', sets: 'ชื่อกลางของฟิลด์ และชนิดข้อมูล', usedBy: 'Label Schema เลือกชื่อกลางให้ฟิลด์ของตัวเอง, Rule Set ใช้ชื่อกลางเขียนกฎ' },
+  { n: 3, name: 'Label Schema', url: '/doc-type-settings · แท็บ Label Schemas', needs: 'Doc Type (และ Dataset ถ้าใช้)', sets: 'ฟิลด์ที่ต้องดึงของแต่ละประเภทเอกสาร วิธีดึงข้อมูล และเอกสารตัวอย่าง', usedBy: 'โหนด Extract ของ Workflow' },
+  { n: 4, name: 'Rule Set', url: '/comparison-rules', needs: 'Doc Type อย่างน้อย 2 ประเภท (ต้องมี Master Data ด้วยถ้าใช้ Master Lookup)', sets: 'ฟิลด์ที่ต้องเทียบ และวิธีเทียบของแต่ละฟิลด์', usedBy: 'โหนด Comparison ของ Workflow (จะเลือกหรือไม่ก็ได้)' },
+  { n: 5, name: 'Workflow', url: '/workflow-designer', needs: 'Doc Type, Label Schema, Rule Set', sets: 'ลำดับขั้น Job → Extract → Comparison และการส่งงานต่อไปยัง Workflow อื่น', usedBy: 'งาน (Job) ที่ผู้ใช้ทำ และชุด Shipment เริ่มต้น' },
+  { n: 6, name: 'ชุด Shipment เริ่มต้น', url: '/shipment-setup', needs: 'Workflow ที่เปิดใช้งานแล้ว', sets: 'ลำดับ Workflow และทีมที่ทำแต่ละขั้น ต่อหนึ่งชุด', usedBy: 'หน้าต่าง "สร้างรายการใหม่ (Shipment)" ของทีมที่เลือก' }
 ];
 
 const ADMIN_TOPICS: { n: string; title: string; route: string; sets: { h: string; items: string[] }[]; notes: string[] }[] = [
@@ -750,19 +750,19 @@ const AdminFlowPage: React.FC = () => (
     <Hero
       eyebrow="Data Comparison · Admin"
       title="Admin flow: ตั้งค่าระบบก่อนใช้งาน"
-      lead="สิ่งที่ Admin ต้องตั้งก่อนผู้ใช้สร้าง Shipment ได้ ตั้งแต่ Doc Type, Dataset, Label Schema, Rule Set, Workflow จนถึงชุด Shipment เริ่มต้น ตามเว็บจริง (UAT) ถอดจากโค้ดหน้าเว็บ ยังไม่ใช่ภาพแคปหน้าจอจริง"
+      lead="สิ่งที่ผู้ดูแลระบบต้องตั้งก่อนที่ผู้ใช้จะสร้าง Shipment ได้ เริ่มจากประเภทเอกสาร (Doc Type) ชื่อกลาง (Dataset) สคีมา (Label Schema) ชุดกฎเปรียบเทียบ (Rule Set) เวิร์กโฟลว์ ไปจนถึงชุด Shipment เริ่มต้น ข้อมูลตรงกับเว็บจริง แต่ยังไม่มีภาพหน้าจอ"
       sources={['/doc-type-settings', '/comparison-rules', '/workflow-designer', '/shipment-setup', '/master-data']}
     />
 
     <section>
-      <SectionTitle title="ความเชื่อมโยงของสิ่งที่ต้องตั้ง" subtitle="ลูกศรบอกว่าสิ่งที่ตั้งแล้วถูกนำไปใช้ที่ไหน เลขในกล่องคือลำดับตั้งค่าที่แนะนำ" />
+      <SectionTitle title="ความเชื่อมโยงของสิ่งที่ต้องตั้ง" subtitle="ลูกศรบอกว่าสิ่งที่ตั้งไว้ถูกนำไปใช้ที่ไหน เลขในกล่องคือลำดับที่แนะนำให้ตั้ง" />
       <DiagramFigure svg={adminFlowSvg} className="mb-6">
         ต้นฉบับ <code className="font-mono">docs/diagrams/admin-flow.html</code>
       </DiagramFigure>
     </section>
 
     <section>
-      <SectionTitle title="ลำดับที่แนะนำ" subtitle="เรียงตามสิ่งที่ต้องมีก่อน Rule Set เลือกใส่ในโหนด Comparison หรือไม่ใส่ก็ได้ ส่วน Dataset และ Master Data ตั้งเมื่อต้องใช้" />
+      <SectionTitle title="ลำดับที่แนะนำ" subtitle="เรียงตามสิ่งที่ต้องมีก่อน Rule Set จะใส่ในโหนด Comparison หรือไม่ใส่ก็ได้ ส่วน Dataset และ Master Data ตั้งเมื่อต้องใช้" />
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <table className="w-full text-left text-[13px]">
           <thead>
