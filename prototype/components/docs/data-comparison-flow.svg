@@ -40,7 +40,7 @@
 <rect x="390.0" y="200" width="60" height="16" rx="2" fill="#f1f5f9"/>
 <text x="420" y="212" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >อ่านไฟล์</text>
 <rect x="504" y="372" width="96" height="16" rx="2" fill="#f1f5f9"/>
-<text x="510" y="384" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >Extract เสร็จ</text>
+<text x="510" y="384" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >อ่านไฟล์เสร็จ</text>
 <rect x="504" y="472" width="56" height="16" rx="2" fill="#f1f5f9"/>
 <text x="510" y="484" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >ตรวจผล</text>
 <rect x="306.0" y="512" width="48" height="16" rx="2" fill="#f8fafc"/>
@@ -114,7 +114,7 @@
 <text x="776.0" y="1092.0" fill="#475569" font-size="12" font-weight="400" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >หลังบ้านสร้างงานให้</text>
 <polygon points="256,716 352,752 256,788 160,752" fill="#f8fafc"/><polygon points="256,716 352,752 256,788 160,752" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="256" y="756" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >ตีกลับงานก่อนหน้า?</text>
 <rect x="680.0" y="724" width="192" height="56" rx="28.0" fill="#f8fafc"/><rect x="680.0" y="724" width="192" height="56" rx="28.0" fill="#ffffff" stroke="#010136" stroke-width="1"/><text x="776.0" y="748.0" fill="#010136" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle" >กลับไปแก้งานก่อนหน้า</text><text x="776.0" y="764.0" fill="#475569" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" >prev job → REJECTED</text>
-<text x="648" y="322" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เทียบอัตโนมัติทุกครั้งที่ Extract เสร็จ</text>
+<text x="648" y="322" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >เทียบอัตโนมัติทุกครั้งที่อ่านไฟล์เสร็จ</text>
 <text x="648" y="340" fill="#475569" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="start" >(เฉพาะเอกสารที่อ่านเสร็จแล้ว)</text>
 <path d="M 642,318 Q 620.0,317.0 592,336" fill="none" stroke="rgba(1,1,54,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
 <circle cx="592" cy="336" r="2" fill="#010136"/>
