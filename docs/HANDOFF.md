@@ -195,7 +195,7 @@ These were caught while scaffolding and are already fixed — noted here so the 
 ## Prototype extras (not for porting)
 
 - `/design-process` — a hidden page (no menu entry; type the URL) that describes how the prototype is
-  designed with Claude ("vibe design") — benefits, principles, the 6-step build loop, the outer loop
+  designed with Claude ("vibe design") — benefits (a tree diagram above the five cards shows who gets what; source `docs/diagrams/benefits.html`, embedded as `design-process/benefits.svg`), principles, the 6-step build loop, the outer loop
   with the PO and the customer (requirement → flow → prototype → PO / customer review → changes go
   back as a new requirement), prompt patterns, tools, mock-data and copy rules, checklist, a case
   study, the dev handoff and lessons learned: `prototype/components/DesignProcessPage.tsx`, routed by
@@ -216,7 +216,7 @@ These were caught while scaffolding and are already fixed — noted here so the 
 - `/docs` — a hidden page (no menu entry; type the URL) with the system documentation of Data Comparison
   as sub-pages, chosen from a menu group in the left column (hash routes, so it works without server
   rewrites): `#system-flow` ("Flow ของระบบ", for dev / QA), `#user-flow` ("User flow": Shipment → close
-  the job) and `#admin-flow` ("Admin flow": what an admin sets up before users can create shipments). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
+  the job) and `#admin-flow` ("Admin flow": what an admin sets up before users can create shipments), plus a second menu group "โปรเจกต์" with `#change-logs` ("Change logs": the latest commits of branch `main` on `nui-github/BizX_Ideation_Angular`, newest first, grouped by day, read live from the public GitHub API when the page opens — 50 per load with an "older" button, unauthenticated so rate-limited to about 60 calls an hour per IP, with a retry on error). `prototype/components/DocsPage.tsx`, routed by pathname in `prototype/index.tsx`.
   - *System flow page, live-web part (UAT, read from the web app's public front-end bundle on 2026-12-01,
     not from the prototype):* the shipment swimlane and step table (the web creates only the first job of a
     shipment, later jobs show as "ยังไม่ได้สร้าง" until the back end creates them; upload modal with optional

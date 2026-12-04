@@ -3,6 +3,7 @@ import designLoopSvg from './design-process/design-loop.svg?raw';
 import devHandoffSvg from './design-process/dev-handoff.svg?raw';
 import toolsSvg from './design-process/tools.svg?raw';
 import poLoopSvg from './design-process/po-loop.svg?raw';
+import benefitsSvg from './design-process/benefits.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
 import {
   Target, MousePointerClick, MessagesSquare, Hammer, ScanEye, GitCommitHorizontal,
@@ -69,9 +70,9 @@ const BENEFITS = [
   {
     who: 'องค์กร',
     points: [
-      'จับความเข้าใจผิดได้ตั้งแต่ prototype ซึ่งแก้ถูกกว่าแก้หลังสร้างจริง',
-      'ประวัติ git เล่าเรื่องว่าตัดสินใจอะไรไว้เพราะอะไร',
-      'ความรู้ของทีมถูกเก็บเป็นเอกสารและความจำของโปรเจกต์ ไม่หายไปกับคน'
+      'เจอจุดที่เข้าใจผิดตั้งแต่ยังเป็นต้นแบบ แก้ตอนนี้ง่ายและประหยัดกว่าแก้หลังสร้างระบบจริง',
+      'ประวัติใน git บอกว่าตัดสินใจอะไรไว้ เพราะอะไร',
+      'ความรู้ของทีมถูกเก็บเป็นเอกสาร ไม่หายไปกับคน'
     ]
   }
 ];
@@ -497,6 +498,12 @@ export const DesignProcessPage: React.FC = () => {
         {/* Benefits */}
         <section>
           <SectionTitle id="benefits" icon={TrendingUp} title="Benefit ที่ได้จากโปรเซสนี้" subtitle="ใครได้อะไรบ้าง และต่างจากวิธีทำงานแบบเดิมอย่างไร" />
+
+          {/* Who gets what — tree drawn with the diagram-design skill (profile "bizx"); source of truth is
+              docs/diagrams/benefits.html. */}
+          <DiagramFigure svg={benefitsSvg} className="mb-6">
+              กลุ่มที่ได้ประโยชน์ทั้ง 5 กลุ่มจาก prototype ที่คลิกใช้ได้จริง รายละเอียดอยู่ในการ์ดด้านล่าง · ต้นฉบับ <code className="font-mono text-[11px]">docs/diagrams/benefits.html</code>
+            </DiagramFigure>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {BENEFITS.map(group => (

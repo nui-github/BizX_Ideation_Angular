@@ -1,0 +1,71 @@
+<svg viewBox="0 0 960 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ben-title ben-desc">
+  <title id="ben-title">ใครได้อะไรจากโปรเซสนี้</title>
+  <desc id="ben-desc">Tree diagram: the clickable prototype built with Claude is the root; five groups benefit from it. Designer gets speed, PO gets a match with the requirement, the customer gets something easy to understand, the dev team gets clarity, and the organisation gets cheaper fixes.</desc>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+
+  <!-- Connectors (drawn first) -->
+  <line x1="480" y1="88" x2="480" y2="116" stroke="#475569" stroke-width="1.2"/>
+  <line x1="102" y1="116" x2="858" y2="116" stroke="#475569" stroke-width="1.2"/>
+  <line x1="102" y1="116" x2="102" y2="144" stroke="#475569" stroke-width="1.2"/>
+  <line x1="291" y1="116" x2="291" y2="144" stroke="#475569" stroke-width="1.2"/>
+  <line x1="480" y1="116" x2="480" y2="144" stroke="#475569" stroke-width="1.2"/>
+  <line x1="669" y1="116" x2="669" y2="144" stroke="#475569" stroke-width="1.2"/>
+  <line x1="858" y1="116" x2="858" y2="144" stroke="#475569" stroke-width="1.2"/>
+
+  <!-- Root -->
+  <rect x="350" y="32" width="260" height="56" rx="6" fill="#f8fafc"/>
+  <rect x="350" y="32" width="260" height="56" rx="6" fill="rgba(31,93,249,0.08)" stroke="#1f5df9" stroke-width="1"/>
+  <text x="480" y="57" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ต้นแบบที่กดใช้ได้จริง</text>
+  <text x="480" y="76" fill="#475569" font-size="12" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ทำร่วมกับ Claude</text>
+
+  <!-- Groups -->
+  <rect x="20" y="144" width="164" height="150" rx="6" fill="#f8fafc"/>
+  <rect x="20" y="144" width="164" height="150" rx="6" fill="rgba(1,1,54,0.05)" stroke="#475569" stroke-width="1"/>
+  <text x="102" y="174" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">Designer</text>
+  <line x1="36" y1="186" x2="168" y2="186" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="102" y="210" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ทำหน้าจอเองได้เลย</text>
+  <text x="102" y="228" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ไม่ต้องรอใคร</text>
+  <text x="102" y="246" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ไม่ต้องเขียนโค้ด</text>
+  <rect x="58" y="256" width="88" height="24" rx="2" fill="#f8fafc" stroke="#5b6b83" stroke-width="1"/>
+  <text x="102" y="272" fill="#475569" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เร็ว</text>
+  <rect x="209" y="144" width="164" height="150" rx="6" fill="#f8fafc"/>
+  <rect x="209" y="144" width="164" height="150" rx="6" fill="rgba(1,1,54,0.05)" stroke="#475569" stroke-width="1"/>
+  <text x="291" y="174" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">PO</text>
+  <line x1="225" y1="186" x2="357" y2="186" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="291" y="210" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เห็นของจริงที่กดได้</text>
+  <text x="291" y="228" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เช็กได้ว่าตรงที่ต้องการ</text>
+  <text x="291" y="246" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ขอแก้แล้วเห็นเลย</text>
+  <rect x="247" y="256" width="88" height="24" rx="2" fill="#f8fafc" stroke="#5b6b83" stroke-width="1"/>
+  <text x="291" y="272" fill="#475569" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ตรงใจ</text>
+  <rect x="398" y="144" width="164" height="150" rx="6" fill="#f8fafc"/>
+  <rect x="398" y="144" width="164" height="150" rx="6" fill="rgba(1,1,54,0.05)" stroke="#475569" stroke-width="1"/>
+  <text x="480" y="174" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ลูกค้า</text>
+  <line x1="414" y1="186" x2="546" y2="186" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="480" y="210" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ลองกดใช้เองก่อน</text>
+  <text x="480" y="228" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ที่ระบบจะสร้างจริง</text>
+  <text x="480" y="246" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">บอกความเห็นได้ง่าย</text>
+  <rect x="436" y="256" width="88" height="24" rx="2" fill="#f8fafc" stroke="#5b6b83" stroke-width="1"/>
+  <text x="480" y="272" fill="#475569" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เข้าใจง่าย</text>
+  <rect x="587" y="144" width="164" height="150" rx="6" fill="#f8fafc"/>
+  <rect x="587" y="144" width="164" height="150" rx="6" fill="rgba(1,1,54,0.05)" stroke="#475569" stroke-width="1"/>
+  <text x="669" y="174" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ทีม dev</text>
+  <line x1="603" y1="186" x2="735" y2="186" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="669" y="210" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ได้ต้นแบบที่ใช้ได้จริง</text>
+  <text x="669" y="228" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">กับเอกสารส่งต่อล่าสุด</text>
+  <text x="669" y="246" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เข้าใจผิดน้อยลง</text>
+  <rect x="625" y="256" width="88" height="24" rx="2" fill="#f8fafc" stroke="#5b6b83" stroke-width="1"/>
+  <text x="669" y="272" fill="#475569" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ชัดเจน</text>
+  <rect x="776" y="144" width="164" height="150" rx="6" fill="#f8fafc"/>
+  <rect x="776" y="144" width="164" height="150" rx="6" fill="rgba(1,1,54,0.05)" stroke="#475569" stroke-width="1"/>
+  <text x="858" y="174" fill="#010136" font-size="14" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">องค์กร</text>
+  <line x1="792" y1="186" x2="924" y2="186" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="858" y="210" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">เจอจุดเข้าใจผิดเร็ว</text>
+  <text x="858" y="228" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">แก้ง่าย ไม่เสียงบมาก</text>
+  <text x="858" y="246" fill="#010136" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ความรู้ไม่หายไปกับคน</text>
+  <rect x="814" y="256" width="88" height="24" rx="2" fill="#f8fafc" stroke="#5b6b83" stroke-width="1"/>
+  <text x="858" y="272" fill="#475569" font-size="12" font-weight="600" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ประหยัด</text>
+
+  <!-- Footer takeaway -->
+  <line x1="24" y1="318" x2="936" y2="318" stroke="rgba(1,1,54,0.12)" stroke-width="0.8"/>
+  <text x="480" y="340" fill="#5b6b83" font-size="12" font-weight="500" font-family="'IBM Plex Sans Thai', system-ui, sans-serif" text-anchor="middle">ทุกคนเห็นและลองของจริงก่อนสร้างระบบ จึงเข้าใจตรงกันและแก้ง่ายกว่า</text>
+</svg>

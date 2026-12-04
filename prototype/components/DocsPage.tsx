@@ -5,7 +5,7 @@ import docStatusSvg from './docs/doc-status.svg?raw';
 import userFlowSvg from './docs/user-flow.svg?raw';
 import adminFlowSvg from './docs/admin-flow.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
-import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings } from 'lucide-react';
+import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings, History, GitCommitHorizontal } from 'lucide-react';
 
 // Standalone page, served at /docs (see index.tsx). Like /design-process it is not linked from the
 // app's menu — open the URL directly. It holds the system documentation for Data Comparison as sub-pages
@@ -15,18 +15,20 @@ import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, Extern
 
 const NAVY = '#010136';
 
-type PageId = 'system-flow' | 'user-flow' | 'admin-flow';
+type PageId = 'system-flow' | 'user-flow' | 'admin-flow' | 'change-logs';
 
 const GROUP = 'Data Comparison';
-const PAGES: { id: PageId; label: string; hint: string; icon: React.ElementType; title: string }[] = [
-  { id: 'system-flow', label: 'Flow ของระบบ', hint: 'สำหรับ Dev / QA', icon: Workflow, title: 'Flow ของระบบ Data Comparison' },
-  { id: 'user-flow', label: 'User flow', hint: 'Shipment → ปิดงาน', icon: MousePointerClick, title: 'User flow: Shipment → ปิดงาน' },
-  { id: 'admin-flow', label: 'Admin flow', hint: 'ตั้งค่าระบบก่อนใช้งาน', icon: Settings, title: 'Admin flow: ตั้งค่าระบบ' }
+const LOG_GROUP = 'โปรเจกต์';
+const PAGES: { id: PageId; label: string; hint: string; icon: React.ElementType; title: string; group: string }[] = [
+  { id: 'system-flow', label: 'Flow ของระบบ', hint: 'สำหรับ Dev / QA', icon: Workflow, title: 'Flow ของระบบ Data Comparison', group: GROUP },
+  { id: 'user-flow', label: 'User flow', hint: 'Shipment → ปิดงาน', icon: MousePointerClick, title: 'User flow: Shipment → ปิดงาน', group: GROUP },
+  { id: 'admin-flow', label: 'Admin flow', hint: 'ตั้งค่าระบบก่อนใช้งาน', icon: Settings, title: 'Admin flow: ตั้งค่าระบบ', group: GROUP },
+  { id: 'change-logs', label: 'Change logs', hint: 'รายการแก้ไขล่าสุดจาก GitHub', icon: History, title: 'Change logs', group: LOG_GROUP }
 ];
 
 const pageFromHash = (): PageId => {
   const h = window.location.hash.replace('#', '');
-  return h === 'user-flow' || h === 'admin-flow' ? h : 'system-flow';
+  return h === 'user-flow' || h === 'admin-flow' || h === 'change-logs' ? h : 'system-flow';
 };
 
 // ---- content -------------------------------------------------------------------------------------
@@ -825,6 +827,107 @@ const AdminFlowPage: React.FC = () => (
   </>
 );
 
+// ---- change logs (read live from GitHub) ---------------------------------------------------------
+
+const REPO = 'nui-github/BizX_Ideation_Angular';
+const LOG_PAGE_SIZE = 50;
+
+interface LogCommit { sha: string; title: string; at: Date; author: string; url: string }
+
+const dayLabel = (d: Date) => d.toLocaleDateString('th-TH-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' });
+const timeLabel = (d: Date) => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+const ChangeLogsPage: React.FC = () => {
+  const [commits, setCommits] = useState<LogCommit[]>([]);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [more, setMore] = useState(true);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true); setError('');
+    fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&per_page=${LOG_PAGE_SIZE}&page=${page}`, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => { if (!r.ok) throw new Error(r.status === 403 ? 'rate' : String(r.status)); return r.json(); })
+      .then((rows: any[]) => {
+        if (cancelled) return;
+        const next: LogCommit[] = rows.map(r => ({
+          sha: r.sha,
+          title: String(r.commit?.message || '').split('\n')[0],
+          at: new Date(r.commit?.author?.date || r.commit?.committer?.date),
+          author: r.author?.login || r.commit?.author?.name || '',
+          url: r.html_url
+        }));
+        // GitHub returns newest first; keep that order and drop anything already shown.
+        setCommits(prev => [...prev, ...next.filter(n => !prev.some(p => p.sha === n.sha))]);
+        setMore(rows.length === LOG_PAGE_SIZE);
+      })
+      .catch(e => { if (!cancelled) setError(e.message === 'rate' ? 'GitHub จำกัดจำนวนครั้งที่ดึงข้อมูล ลองใหม่อีกครั้งในอีกสักครู่' : 'ดึงรายการจาก GitHub ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [page, retry]);
+
+  // Group by day, newest day first (the list is already newest first).
+  const days: { label: string; items: LogCommit[] }[] = [];
+  commits.forEach(c => {
+    const label = dayLabel(c.at);
+    const last = days[days.length - 1];
+    if (last && last.label === label) last.items.push(c); else days.push({ label, items: [c] });
+  });
+
+  return (
+    <>
+      <Hero
+        eyebrow="โปรเจกต์ · Change logs"
+        title="Change logs"
+        lead="รายการแก้ไขของ prototype เรียงจากล่าสุดไปเก่าสุด อ่านสดจากประวัติ commit บน GitHub (branch main) กดที่รหัสเพื่อดูรายละเอียดการแก้"
+        sources={[`github.com/${REPO}`]}
+      />
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <SectionTitle title="รายการแก้ไข" subtitle={commits.length ? `แสดง ${commits.length} รายการล่าสุด` : undefined} />
+          <a href={`https://github.com/${REPO}/commits/main`} target="_blank" rel="noreferrer" className="text-[13px] font-bold text-[#1f5df9] hover:underline inline-flex items-center gap-1">
+            ดูทั้งหมดบน GitHub <ExternalLink size={12} />
+          </a>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          {days.map(day => (
+            <div key={day.label}>
+              <h3 className="text-[13px] font-black text-slate-500 tracking-wide mb-2">{day.label}</h3>
+              <ul className="rounded-xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
+                {day.items.map(c => (
+                  <li key={c.sha} className="flex items-start gap-3 px-4 py-3">
+                    <GitCommitHorizontal size={16} className="text-[#1f5df9] mt-0.5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold leading-snug" style={{ color: NAVY }}>{c.title}</p>
+                      <p className="text-[11px] font-medium text-slate-400 mt-0.5">{timeLabel(c.at)}{c.author ? ` · ${c.author}` : ''}</p>
+                    </div>
+                    <a href={c.url} target="_blank" rel="noreferrer" className="font-mono text-[11px] px-2 py-1 rounded-[6px] bg-slate-100 border border-slate-200 text-slate-500 hover:text-[#1f5df9] hover:bg-blue-50 shrink-0">{c.sha.slice(0, 7)}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {loading && <p className="mt-4 text-sm font-medium text-slate-500 inline-flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> กำลังดึงรายการจาก GitHub…</p>}
+        {error && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 flex flex-wrap items-center gap-3">
+            <span>{error}</span>
+            <button type="button" onClick={() => setRetry(n => n + 1)} className="font-bold underline">ลองอีกครั้ง</button>
+          </div>
+        )}
+        {!loading && !error && more && commits.length > 0 && (
+          <button type="button" onClick={() => setPage(p => p + 1)} className="mt-5 px-4 py-2 rounded-[6px] border border-slate-300 bg-white text-[13px] font-bold text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] transition-colors">โหลดรายการที่เก่ากว่า</button>
+        )}
+        {!loading && !error && !more && commits.length > 0 && <p className="mt-4 text-[13px] font-medium text-slate-400">ถึงรายการแรกสุดแล้ว</p>}
+      </section>
+    </>
+  );
+};
+
 // ---- page --------------------------------------------------------------------------------------
 
 export const DocsPage: React.FC = () => {
@@ -876,13 +979,16 @@ export const DocsPage: React.FC = () => {
               <img src="/logo-bizx-mark.svg" alt="BizX" className="w-6 h-6" />
               <span className="font-black text-sm" style={{ color: NAVY }}>Docs</span>
             </div>
-            <div className="px-3 mb-1 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400">
-              <ArrowLeftRight size={12} /> {GROUP}
-            </div>
-            {PAGES.map(p => {
+            {PAGES.map((p, i) => {
               const active = page === p.id;
               const Icon = p.icon;
               return (
+                <React.Fragment key={p.id}>
+                {(i === 0 || PAGES[i - 1].group !== p.group) && (
+                  <div className={`px-3 mb-1 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400 ${i === 0 ? '' : 'mt-4'}`}>
+                    {p.group === GROUP ? <ArrowLeftRight size={12} /> : <History size={12} />} {p.group}
+                  </div>
+                )}
                 <a
                   key={p.id}
                   href={`#${p.id}`}
@@ -894,6 +1000,7 @@ export const DocsPage: React.FC = () => {
                   <span className="flex items-center gap-2 text-[13px] font-bold"><Icon size={14} /> {p.label}</span>
                   <span className="block text-[11px] font-medium text-slate-400 mt-0.5 pl-[22px]">{p.hint}</span>
                 </a>
+                </React.Fragment>
               );
             })}
             <div className="mt-4 pt-4 border-t border-slate-200">
@@ -909,7 +1016,7 @@ export const DocsPage: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 py-10 flex flex-col gap-12">
-          {page === 'system-flow' ? <SystemFlowPage /> : page === 'user-flow' ? <UserFlowPage /> : <AdminFlowPage />}
+          {page === 'system-flow' ? <SystemFlowPage /> : page === 'user-flow' ? <UserFlowPage /> : page === 'admin-flow' ? <AdminFlowPage /> : <ChangeLogsPage />}
         </main>
       </div>
     </div>
