@@ -19,7 +19,7 @@ const NAVY = '#010136';
 
 const SECTIONS = [
   { id: 'benefits', label: 'Benefit' },
-  { id: 'principles', label: 'หลักคิด' },
+  { id: 'principles', label: 'แนวทางหลัก 5 ข้อ' },
   { id: 'roles', label: 'บทบาท' },
   { id: 'loop', label: 'วงจรทำงาน' },
   { id: 'prompts', label: 'วิธีสั่งงาน' },
@@ -555,7 +555,7 @@ export const DesignProcessPage: React.FC = () => {
 
         {/* Principles */}
         <section>
-          <SectionTitle id="principles" icon={BookOpen} title="หลักคิด" subtitle="5 ข้อที่ทำให้วิธีนี้ได้ผล" />
+          <SectionTitle id="principles" icon={BookOpen} title="แนวทางหลัก 5 ข้อ" subtitle="สิ่งที่ยึดไว้ตลอดการทำงาน" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
               { t: 'Prototype คือเครื่องมือคิด', d: 'ใช้เพื่อหาคำตอบเรื่อง UX ไม่ใช่ของที่ส่งมอบ จึงเปลี่ยนได้เร็วและทิ้งได้โดยไม่เสียดาย' },
