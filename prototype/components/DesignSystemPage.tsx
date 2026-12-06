@@ -40,7 +40,7 @@ const FSection: React.FC<{ title: string; children: React.ReactNode }> = ({ titl
 );
 
 const FGroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="text-[14px] font-semibold mt-6 mb-2.5 first:mt-0" style={{ color: TXT }}>{children}</div>
+  <div className="text-[16px] font-semibold mt-7 mb-3 first:mt-0" style={{ color: TXT }}>{children}</div>
 );
 
 const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -52,14 +52,20 @@ const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 type Sw = [string, string]; // [token label, hex or hex+alpha]
 const checker = 'repeating-conic-gradient(#e4e5e7 0% 25%, #fff 0% 50%) 50% / 10px 10px';
 
-const SwatchRow: React.FC<{ items: Sw[] }> = ({ items }) => (
-  <div className="flex flex-wrap gap-x-3 gap-y-3">
-    {items.map(([name, hex]) => (
-      <div key={name + hex} className="w-[72px]">
-        <div className="h-9 rounded-[4px] border border-black/[0.06]" style={{ background: hex.length > 7 ? `linear-gradient(${hex},${hex}), ${checker}` : hex }} />
-        <div className="mt-1 text-[10px] font-medium leading-tight break-words" style={{ color: TXT }}>{name}</div>
-        <div className="text-[10px] font-mono leading-tight" style={{ color: '#a0a3ac' }}>{hex}</div>
-      </div>
+const Swatch: React.FC<{ item: Sw }> = ({ item: [name, hex] }) => (
+  <div className="w-[72px]">
+    <div className="h-12 rounded-md border border-black/[0.06]" style={{ background: hex.length > 7 || hex === '#ffffff00' ? `linear-gradient(${hex},${hex}), ${checker}` : hex }} />
+    <div className="mt-1 text-[10px] font-medium leading-tight break-words" style={{ color: TXT }}>{name}</div>
+    <div className="text-[10px] font-mono leading-tight" style={{ color: '#a0a3ac' }}>{hex}</div>
+  </div>
+);
+
+// A row of swatches. Each entry of `groups` is one cluster (e.g. default / hover / pressed) kept tight;
+// clusters are spaced apart, as in the Figma frames.
+const SwatchRow: React.FC<{ items?: Sw[]; groups?: Sw[][] }> = ({ items, groups }) => (
+  <div className="flex flex-wrap gap-x-7 gap-y-4">
+    {(groups ?? [items ?? []]).map((g, i) => (
+      <div key={i} className="flex flex-wrap gap-x-1.5 gap-y-3">{g.map(it => <Swatch key={it[0] + it[1]} item={it} />)}</div>
     ))}
   </div>
 );
@@ -69,11 +75,13 @@ const TEXT_STATUS = ['#bfbfbf', '#00994d', '#00b359', '#0644e0', '#386ffa', '#c7
 const BG_STATUS = ['#bbbec4', '#e5fff2', '#00b359', '#e6edfe', '#386ffa', '#fef8e6', '#f9b806', '#fde8e7', '#f25c5a', '#eee9fb', '#8b67e5', '#ffeae6', '#fc5836'];
 const zip = (names: string[], hexes: string[]): Sw[] => names.map((n, i) => [n, hexes[i]]);
 
+// three-step cluster: prefix/default, prefix/hover, prefix/pressed
+const tri = (prefix: string, d: string, h: string, p: string, steps = ['default', 'hover', 'pressed']): Sw[] => [[`${prefix}/${steps[0]}`, d], [`${prefix}/${steps[1]}`, h], [`${prefix}/${steps[2]}`, p]];
+
 const ColorsBody: React.FC = () => (
   <>
-    <FSection title="main">
-      <SwatchRow items={[['main', '#1f5df9'], ['blue-100', '#e6edfe']]} />
-    </FSection>
+    <SwatchRow items={[['main', '#1f5df9']]} />
+
     <FSection title="text">
       <SwatchRow items={[['primary', '#010819'], ['secondary', '#6b707b'], ['tertiary', '#a0a3ac'], ['placeholder', '#a0a3ac'], ['icon', '#bbbec4'], ['disable', '#adb0b8'], ['main', '#1f5df9']]} />
       <FGroupLabel>white</FGroupLabel>
@@ -81,6 +89,7 @@ const ColorsBody: React.FC = () => (
       <FGroupLabel>status</FGroupLabel>
       <SwatchRow items={zip(STATUS_NAMES, TEXT_STATUS)} />
     </FSection>
+
     <FSection title="bg">
       <SwatchRow items={[['primary', '#ffffff'], ['secondary', '#f1f2f3'], ['tertiary', '#e6edfe'], ['quaternary', '#d6d7db'], ['disable', '#f1f2f3'], ['main', '#1f5df9']]} />
       <FGroupLabel>status</FGroupLabel>
@@ -90,22 +99,71 @@ const ColorsBody: React.FC = () => (
       <FGroupLabel>action-bar</FGroupLabel>
       <SwatchRow items={[['primary', '#e6edfe']]} />
     </FSection>
+
     <FSection title="border">
       <SwatchRow items={[['primary', '#f1f2f3'], ['secondary', '#bbbec4'], ['disable', '#e4e5e7']]} />
     </FSection>
+
     <FSection title="state">
       <FGroupLabel>main</FGroupLabel>
-      <SwatchRow items={[['ma-1 default', '#1f5df9'], ['ma-1 hover', '#064bf9'], ['ma-1 press', '#0644e0'], ['ma-2 default', '#ffffff00'], ['ma-2 hover', '#e6edfe'], ['ma-2 press', '#cddbfe']]} />
+      <SwatchRow groups={[
+        tri('ma-nf-1', '#064bf9', '#064bf9', '#0644e0'), tri('ma-1', '#1f5df9', '#064bf9', '#0644e0'), tri('ma-2', '#ffffff00', '#e6edfe', '#cddbfe'),
+        tri('ma-3', '#1f5df9', '#1f5df9', '#064bf9'), tri('ma-4', '#064bf9', '#064bf9', '#0644e0'), tri('ma-5', '#064bf9', '#0644e0', '#0644e0')
+      ]} />
       <FGroupLabel>gray</FGroupLabel>
-      <SwatchRow items={[['g-1 default', '#5f636d'], ['g-1 press', '#53565f'], ['g-2 hover', '#f1f2f3'], ['g-2 press', '#e4e5e7'], ['g-3 default', '#a0a3ac'], ['g-3 press', '#9296a0'], ['g-4 hover', '#e4e5e7'], ['g-4 press', '#d6d7db'], ['g-5 hover', '#6b707b'], ['g-6 hover', '#777c88']]} />
-      <FGroupLabel>form</FGroupLabel>
-      <SwatchRow items={[['default', '#e4e5e7'], ['active', '#1f5df9'], ['active outer', '#1f5df933'], ['hover', '#1f5df9'], ['error', '#f25c5a'], ['error outer', '#bd120f33']]} />
+      <SwatchRow groups={[
+        tri('g-nf-1', '#5f636d', '#777c88', '#777c88'), tri('g-1', '#5f636d', '#5f636d', '#53565f'), tri('g-2', '#ffffff00', '#f1f2f3', '#e4e5e7'),
+        tri('g-3', '#a0a3ac', '#a0a3ac', '#9296a0'), tri('g-4', '#f1f2f3', '#e4e5e7', '#d6d7db'), tri('g-5', '#a0a3ac', '#6b707b', '#6b707b'), tri('g-6', '#5f636d', '#777c88', '#777c88')
+      ]} />
+      <FGroupLabel>white</FGroupLabel>
+      <SwatchRow groups={[tri('w-nf-1', '#ffffff', '#ffffff', '#ffffff')]} />
+      <FGroupLabel>status</FGroupLabel>
+      <SwatchRow items={[['Default', '#e4e5e7'], ['Active', '#1f5df9'], ['Active-outer', '#1f5df933'], ['Hover', '#1f5df9'], ['Error', '#f25c5a'], ['Error-outer', '#bd120f33']]} />
     </FSection>
+
     <FSection title="component">
       <FGroupLabel>bg</FGroupLabel>
       <SwatchRow items={[['bg-primary', '#e4e5e7'], ['bg-raise', '#010819cc'], ['bg-hover', '#f1f2f3'], ['bg-active', '#1f5df91a'], ['bg-disable', '#f1f2f3']]} />
       <FGroupLabel>text</FGroupLabel>
-      <SwatchRow items={[['text-disable', '#bbbec4'], ['text-on-gray', '#5f636d']]} />
+      <SwatchRow items={[['text-disabled', '#bbbec4'], ['text-on-gray', '#5f636d']]} />
+    </FSection>
+
+    <FSection title="button">
+      <FGroupLabel>base</FGroupLabel>
+      <SwatchRow items={[['bg/disabled', '#f1f2f3'], ['text/disabled', '#bbbec4']]} />
+
+      <FGroupLabel>contained</FGroupLabel>
+      <div className="flex flex-wrap gap-x-10 gap-y-5">
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>standard</div>
+          <SwatchRow items={[['text/default', '#ffffff'], ['bg/default', '#1f5df9'], ['bg/hover', '#064bf9'], ['bg/pressed', '#0644e0']]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>subsidiary</div>
+          <SwatchRow items={[['text/default', '#5f636d'], ['bg/default', '#f1f2f3'], ['bg/hover', '#e4e5e7'], ['bg/pressed', '#d6d7db']]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>Danger</div>
+          <SwatchRow items={[['text/default', '#ffffff'], ['bg/default', '#f25c5a'], ['bg/hover', '#ee2e2b']]} /></div>
+      </div>
+
+      <FGroupLabel>outlined</FGroupLabel>
+      <div className="flex flex-col gap-5">
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>standard</div>
+          <SwatchRow groups={[tri('text', '#064bf9', '#064bf9', '#0644e0'), tri('bg', '#ffffff00', '#e6edfe', '#cddbfe'), tri('border', '#1f5df9', '#1f5df9', '#064bf9')]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>subsidiary</div>
+          <SwatchRow groups={[tri('text', '#5f636d', '#5f636d', '#53565f'), tri('bg', '#ffffff00', '#f1f2f3', '#e4e5e7'), tri('border', '#a0a3ac', '#a0a3ac', '#9296a0')]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>Danger</div>
+          <SwatchRow groups={[[['text/default', '#f04542'], ['text/hover', '#ee2e2b']], [['bg/default', '#ffffff00'], ['bg/hover', '#fbd1d0']], [['border/default', '#f04542'], ['border/hover', '#ee2e2b']]]} /></div>
+      </div>
+
+      <FGroupLabel>texted</FGroupLabel>
+      <div className="flex flex-col gap-5">
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>standard</div>
+          <SwatchRow groups={[tri('text', '#064bf9', '#0644e0', '#0644e0'), tri('bg', '#ffffff00', '#ffffff00', '#ffffff00')]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>subsidiary</div>
+          <SwatchRow groups={[tri('text', '#5f636d', '#777c88', '#777c88'), tri('bg', '#ffffff00', '#ffffff00', '#ffffff00')]} /></div>
+        <div><div className="text-[13px] font-semibold mb-2" style={{ color: TXT }}>Danger</div>
+          <SwatchRow groups={[[['text/default', '#f04542'], ['text/hover', '#f47471']], [['bg/default', '#ffffff00'], ['bg/hover', '#ffffff00']]]} /></div>
+      </div>
+
+      <FGroupLabel>component-icon</FGroupLabel>
+      <SwatchRow items={[['default', '#a0a3ac'], ['hover', '#6b707b'], ['pressed', '#6b707b']]} />
     </FSection>
   </>
 );
