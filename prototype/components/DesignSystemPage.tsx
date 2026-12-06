@@ -112,45 +112,59 @@ const ColorsBody: React.FC = () => (
 
 // ---- typography ----------------------------------------------------------------------------------
 
-type Ty = { name: string; weight: 400 | 500 | 600; size: number; lh: number; ls: number };
-const TYPE_GROUPS: { title: string; items: Ty[] }[] = [
-  { title: 'header', items: [
-    { name: 'h-over', weight: 600, size: 32, lh: 48, ls: 0 }, { name: 'h1', weight: 600, size: 28, lh: 44, ls: 0 },
-    { name: 'h2', weight: 600, size: 24, lh: 38, ls: 0 }, { name: 'subheader', weight: 500, size: 20, lh: 32, ls: 0 }] },
-  { title: 'title', items: [
-    { name: 'title-lg', weight: 500, size: 18, lh: 26, ls: 0.12 }, { name: 'title', weight: 500, size: 16, lh: 24, ls: 0.18 }] },
-  { title: 'body', items: [
-    { name: 'body-lg/bold', weight: 500, size: 16, lh: 26, ls: 0.12 }, { name: 'body-lg/regular', weight: 400, size: 16, lh: 26, ls: 0 },
-    { name: 'body/bold', weight: 500, size: 14, lh: 24, ls: 0.18 }, { name: 'body/regular', weight: 400, size: 14, lh: 24, ls: 0.18 }] },
-  { title: 'caption', items: [
-    { name: 'caption/bold', weight: 500, size: 12, lh: 22, ls: 0.2 }, { name: 'caption/regular', weight: 400, size: 12, lh: 22, ls: 0.2 },
-    { name: 'remark/bold', weight: 500, size: 10, lh: 20, ls: 0.24 }, { name: 'remark/regular', weight: 400, size: 10, lh: 20, ls: 0.24 }] },
-  { title: 'component', items: [
-    { name: 'component/2xs', weight: 500, size: 10, lh: 16, ls: 0.24 }, { name: 'component/xs', weight: 500, size: 12, lh: 16, ls: 0.2 },
-    { name: 'component/sm', weight: 500, size: 14, lh: 16, ls: 0.12 }, { name: 'component/md', weight: 500, size: 16, lh: 18, ls: 0.06 },
-    { name: 'component/xl', weight: 500, size: 24, lh: 38, ls: 0 }] },
-  { title: 'button', items: [
-    { name: 'button/xs', weight: 500, size: 12, lh: 16, ls: 0.2 }, { name: 'button/sm', weight: 500, size: 14, lh: 16, ls: 0.12 },
-    { name: 'button/md', weight: 500, size: 16, lh: 24, ls: 0.06 }, { name: 'button/lg', weight: 500, size: 16, lh: 24, ls: 0.06 }] }
-];
+// One variant of a text style (a Figma text style such as body-lg/bold). Cards group variants that
+// share one spec box, the way the Figma file does.
+type Variant = { name: string; weight: 400 | 500 | 600; underline?: boolean };
+type Card = { variants: Variant[]; size: number; lh: number; ls: number };
 const WEIGHT_NAME: Record<number, string> = { 400: 'Regular', 500: 'Medium', 600: 'SemiBold' };
+const one = (name: string, weight: 400 | 500 | 600, size: number, lh: number, ls: number): Card => ({ variants: [{ name, weight }], size, lh, ls });
+const triple = (base: string, size: number, lh: number, ls: number): Card => ({
+  variants: [{ name: `${base}/bold`, weight: 500 }, { name: `${base}/regular`, weight: 400 }, { name: `${base}/underline`, weight: 400, underline: true }],
+  size, lh, ls
+});
+const pair = (name: string, size: number, lh: number, ls: number): Card => ({
+  variants: [{ name, weight: 500 }, { name: `${name}-regular`, weight: 400 }], size, lh, ls
+});
 
-const TypeCard: React.FC<{ t: Ty }> = ({ t }) => (
-  <div className="rounded-lg bg-white w-[300px] p-2.5" style={{ boxShadow: '0 1px 4px rgba(0,0,0,0.1)' }}>
-    <span className="inline-block rounded px-1.5 py-px text-[10px] font-medium" style={{ background: '#e6edfe', color: '#1f5df9' }}>{WEIGHT_NAME[t.weight]}</span>
-    <div className="mt-2 min-h-[84px]" style={{ fontFamily: FONT_BRAND, fontWeight: t.weight, fontSize: Math.min(t.size, 24), lineHeight: `${Math.min(t.lh, 34)}px`, letterSpacing: t.ls, color: TXT }}>
-      <div>บริษัท เน็ตเบย์ จำกัด (มหาชน)</div>
-      <div>Netbay Public Company Limited</div>
-      <div>0123456789</div>
+const DISPLAY_ROWS: { label: string; faded?: boolean; cards: Card[] }[] = [
+  { label: 'header', cards: [one('h-over', 600, 32, 48, 0), one('h1', 600, 28, 44, 0), one('h2', 600, 24, 38, 0), one('subheader', 500, 20, 32, 0)] },
+  { label: 'title', cards: [one('title-lg', 500, 18, 26, 0.12), one('title', 500, 16, 24, 0.18)] },
+  { label: 'body', cards: [triple('body-lg', 16, 26, 0.12), triple('body', 14, 24, 0.18)] },
+  { label: 'caption', cards: [triple('caption', 12, 22, 0.2), triple('remark', 10, 20, 0.24)] },
+  { label: 'remark', faded: true, cards: [triple('remark', 10, 20, 0.24)] }
+];
+const COMPONENT_CARDS: Card[] = [pair('component/2xs', 10, 16, 0.24), pair('component/xs', 12, 16, 0.2), pair('component/sm', 14, 16, 0.12), pair('component/md', 16, 18, 0.06), pair('component/xl', 24, 38, 0)];
+const BUTTON_CARDS: Card[] = [one('button/xs', 500, 12, 16, 0.2), one('button/sm', 500, 14, 16, 0.12), one('button/md', 500, 16, 24, 0.06), one('button/lg', 500, 16, 24, 0.06)];
+
+const SAMPLE = ['ตัวอย่างข้อความภาษาไทย', 'Sample Text Typography', '0123456789'];
+
+const TypeCard: React.FC<{ c: Card }> = ({ c }) => (
+  <div className="rounded-lg bg-white p-2.5 self-start" style={{ boxShadow: '0 1px 6px rgba(0,0,0,0.1)', width: c.variants.length === 1 ? 290 : undefined, maxWidth: '100%' }}>
+    <div className="flex gap-4">
+      {c.variants.map(v => (
+        <div key={v.name} className="min-w-0" style={{ width: c.variants.length === 1 ? '100%' : 150 }}>
+          <span className="inline-block rounded px-1.5 py-px text-[10px] font-medium" style={{ background: '#e6edfe', color: '#1f5df9' }}>{WEIGHT_NAME[v.weight]}</span>
+          <div className="mt-2" style={{ fontFamily: FONT_BRAND, fontWeight: v.weight, fontSize: c.size, lineHeight: `${c.lh}px`, letterSpacing: c.ls, color: TXT, textDecoration: v.underline ? 'underline' : undefined }}>
+            {SAMPLE.map(t => <div key={t}>{t}</div>)}
+          </div>
+          {c.variants.length > 1 && (
+            <div className="mt-2 text-[9px]"><div style={{ color: '#a0a3ac' }}>Name</div><div className="font-medium" style={{ color: TXT }}>{v.name}</div></div>
+          )}
+        </div>
+      ))}
     </div>
-    <div className="mt-2 rounded-md p-2 text-[9px]" style={{ background: '#f8f8f9', color: TXT }}>
-      <div style={{ color: '#a0a3ac' }}>Name</div>
-      <div className="font-medium mb-1.5">{t.name}</div>
+    <div className="mt-3 rounded-md p-2 text-[9px]" style={{ background: '#f8f8f9', color: TXT }}>
+      {c.variants.length === 1 && (
+        <>
+          <div style={{ color: '#a0a3ac' }}>Name</div>
+          <div className="font-medium mb-1.5">{c.variants[0].name}</div>
+        </>
+      )}
       <div className="grid grid-cols-4 gap-1">
         <div><div style={{ color: '#a0a3ac' }}>Font family</div><div className="font-medium">IBM Plex Sans</div></div>
-        <div><div style={{ color: '#a0a3ac' }}>Font size</div><div className="font-medium">{t.size}</div></div>
-        <div><div style={{ color: '#a0a3ac' }}>Line-height</div><div className="font-medium">{t.lh}</div></div>
-        <div><div style={{ color: '#a0a3ac' }}>Letter-spacing</div><div className="font-medium">{t.ls}</div></div>
+        <div><div style={{ color: '#a0a3ac' }}>Font size</div><div className="font-medium">{c.size}</div></div>
+        <div><div style={{ color: '#a0a3ac' }}>Line-height</div><div className="font-medium">{c.lh}</div></div>
+        <div><div style={{ color: '#a0a3ac' }}>Letter-spacing</div><div className="font-medium">{c.ls}</div></div>
       </div>
     </div>
   </div>
@@ -158,11 +172,22 @@ const TypeCard: React.FC<{ t: Ty }> = ({ t }) => (
 
 const TypographyBody: React.FC = () => (
   <>
-    {TYPE_GROUPS.map(g => (
-      <FSection key={g.title} title={g.title}>
-        <div className="flex flex-wrap gap-4">{g.items.map(t => <TypeCard key={t.name} t={t} />)}</div>
-      </FSection>
-    ))}
+    <FSection title="Display (breakpoint lg, md, sm)">
+      <div className="flex flex-col gap-6">
+        {DISPLAY_ROWS.map(r => (
+          <div key={r.label} className="flex gap-4" style={{ opacity: r.faded ? 0.25 : 1 }}>
+            <div className="w-14 shrink-0 pt-1 text-[12px] font-semibold" style={{ color: TXT }}>{r.label}</div>
+            <div className="flex flex-wrap gap-4 min-w-0">{r.cards.map(c => <TypeCard key={c.variants[0].name} c={c} />)}</div>
+          </div>
+        ))}
+      </div>
+    </FSection>
+    <FSection title="Component">
+      <div className="flex flex-wrap gap-4">{COMPONENT_CARDS.map(c => <TypeCard key={c.variants[0].name} c={c} />)}</div>
+    </FSection>
+    <FSection title="Button">
+      <div className="flex flex-wrap gap-4">{BUTTON_CARDS.map(c => <TypeCard key={c.variants[0].name} c={c} />)}</div>
+    </FSection>
   </>
 );
 
@@ -489,7 +514,7 @@ const DesignSystemPage: React.FC = () => (
     </Frame>
 
     <Frame>
-      <FHeader group="Foundation" sub="Core system" title="Typography" />
+      <FHeader group="Foundation" sub="Core system" title="Head" />
       <div className="mt-6"><TypographyBody /></div>
     </Frame>
 
