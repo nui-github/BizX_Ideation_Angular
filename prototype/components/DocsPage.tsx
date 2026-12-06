@@ -5,6 +5,7 @@ import docStatusSvg from './docs/doc-status.svg?raw';
 import userFlowSvg from './docs/user-flow.svg?raw';
 import adminFlowSvg from './docs/admin-flow.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
+import { ConfigProvider, Button as AButton, Input as AInput, Select as ASelect, Switch as ASwitch, Checkbox as ACheckbox, Radio as ARadio, Tag as ATag, Table as ATable, Alert as AAlert, Modal as AModal, Drawer as ADrawer, Tabs as ATabs, message as amessage, notification as anotification } from 'antd';
 import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings, History, GitCommitHorizontal, Palette, Search, Plus, Pencil, Trash2, Upload, Download, FileText, Bell } from 'lucide-react';
 
 // Standalone page, served at /docs (see index.tsx). Like /design-process it is not linked from the
@@ -967,6 +968,131 @@ const DsCard: React.FC<{ icon: React.ElementType; title: string; children: React
   </div>
 );
 
+const FIGMA_URL = 'https://www.figma.com/design/7zqiRCcGzBg9K2X6oYBwI6/-BizX--Design-System?m=auto&t=P6qhIG5u3I1gp4B0-1';
+
+const DS_THEME = { token: { colorPrimary: '#1f5df9', borderRadius: 4, fontFamily: FONT_BRAND, colorText: '#010136' } };
+
+const DsDemo: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
+  <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="text-[13px] font-black" style={{ color: NAVY }}>{title}</div>
+    {hint && <div className="text-[12px] text-slate-400 font-medium mt-0.5">{hint}</div>}
+    <div className="mt-4 flex flex-wrap items-center gap-3">{children}</div>
+  </div>
+);
+
+const DS_TABLE_ROWS = [
+  { key: '1', field: 'Invoice No.', main: 'INV-2026-0042', other: 'INV-2026-0042', result: 'MATCH' },
+  { key: '2', field: 'Total Amount', main: '12,500.00', other: '12,050.00', result: 'MISMATCH' },
+  { key: '3', field: 'Consignee', main: 'ABC Trading Co.', other: 'ABC Trading', result: 'PENDING_REVIEW' }
+];
+const RESULT_TAG: Record<string, { color: string; text: string }> = {
+  MATCH: { color: 'success', text: 'ตรงกัน' },
+  MISMATCH: { color: 'error', text: 'ไม่ตรงกัน' },
+  PENDING_REVIEW: { color: 'warning', text: 'รอตรวจสอบ' }
+};
+
+// Real Ant Design components, themed the way the prototype does it (primary #1f5df9, 4px radius, IBM Plex Sans Thai).
+const DsComponents: React.FC = () => {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [msg, msgCtx] = amessage.useMessage();
+  const [noti, notiCtx] = anotification.useNotification();
+  return (
+    <ConfigProvider theme={DS_THEME}>
+      {msgCtx}{notiCtx}
+      <div className="grid md:grid-cols-2 gap-4" style={{ fontFamily: FONT_BRAND }}>
+        <DsDemo title="Button" hint="ปุ่มหลัก 1 ปุ่มต่อพื้นที่ ที่เหลือใช้ปุ่มรอง">
+          <AButton type="primary" icon={<Plus size={14} />}>สร้างรายการใหม่</AButton>
+          <AButton>ยกเลิก</AButton>
+          <AButton type="dashed" icon={<Upload size={14} />}>อัปโหลดไฟล์</AButton>
+          <AButton type="text" icon={<Download size={14} />}>ดาวน์โหลด</AButton>
+          <AButton danger icon={<Trash2 size={14} />}>ลบ</AButton>
+          <AButton type="primary" loading>กำลังบันทึก</AButton>
+          <AButton type="primary" disabled>กดไม่ได้</AButton>
+        </DsDemo>
+
+        <DsDemo title="Input / Select" hint="สูง 32 px มุมโค้ง 4 px">
+          <AInput prefix={<Search size={14} className="text-slate-400" />} placeholder="ค้นหา Shipment" style={{ width: 200 }} />
+          <ASelect defaultValue="inv" style={{ width: 180 }} options={[{ value: 'inv', label: 'Invoice' }, { value: 'pl', label: 'Packing List' }, { value: 'bl', label: 'Bill of Lading' }]} />
+          <AInput status="error" defaultValue="CN-TH-2026" style={{ width: 200 }} />
+          <AInput disabled placeholder="แก้ไม่ได้" style={{ width: 200 }} />
+        </DsDemo>
+
+        <DsDemo title="Switch / Checkbox / Radio">
+          <ASwitch defaultChecked />
+          <ASwitch />
+          <ACheckbox defaultChecked>เริ่ม OCR ทันที</ACheckbox>
+          <ACheckbox>ทับชุดเดิม</ACheckbox>
+          <ARadio.Group defaultValue="a">
+            <ARadio value="a">ทับชุดเดิม</ARadio>
+            <ARadio value="b">รวมกับชุดเดิม</ARadio>
+          </ARadio.Group>
+        </DsDemo>
+
+        <DsDemo title="Tag" hint="ป้ายสถานะ สีตามความหมาย">
+          <ATag color="success">ตรงกัน</ATag>
+          <ATag color="error">ไม่ตรงกัน</ATag>
+          <ATag color="warning">รอตรวจสอบ</ATag>
+          <ATag color="processing">กำลังอ่านไฟล์</ATag>
+          <ATag>ยังไม่มีไฟล์</ATag>
+          <ATag color="blue">Main</ATag>
+        </DsDemo>
+
+        <DsDemo title="Alert" hint="แถบแจ้งในหน้า">
+          <div className="flex flex-col gap-2 w-full">
+            <AAlert type="info" showIcon title="กำลังอ่านเอกสารอีก 2 ฉบับ ผลจะอัปเดตเองเมื่อครบ" />
+            <AAlert type="warning" showIcon title="Invoice ยังไม่ถูกตรวจ — ไม่พบค่าให้เทียบ" />
+            <AAlert type="error" showIcon title="Extract ไม่สำเร็จ: ไฟล์เสียหาย" />
+          </div>
+        </DsDemo>
+
+        <DsDemo title="Tabs">
+          <div className="w-full">
+            <ATabs defaultActiveKey="1" items={[{ key: '1', label: 'ข้อมูลทั่วไป', children: <span className="text-[13px] text-slate-500">เนื้อหาแท็บแรก</span> }, { key: '2', label: 'เอกสาร', children: <span className="text-[13px] text-slate-500">เนื้อหาแท็บเอกสาร</span> }, { key: '3', label: 'ประวัติ', children: <span className="text-[13px] text-slate-500">เนื้อหาแท็บประวัติ</span> }]} />
+          </div>
+        </DsDemo>
+
+        <div className="md:col-span-2">
+          <DsDemo title="Table" hint="ตารางเปรียบเทียบ ตัวหนังสือชิดซ้าย ป้ายสถานะท้ายแถว">
+            <div className="w-full">
+              <ATable
+                size="small"
+                pagination={false}
+                dataSource={DS_TABLE_ROWS}
+                columns={[
+                  { title: 'ฟิลด์', dataIndex: 'field' },
+                  { title: 'เอกสารหลัก', dataIndex: 'main' },
+                  { title: 'Packing List', dataIndex: 'other' },
+                  { title: 'ผล', dataIndex: 'result', render: (r: string) => <ATag color={RESULT_TAG[r].color} style={{ marginInlineEnd: 0 }}>{RESULT_TAG[r].text}</ATag> }
+                ]}
+              />
+            </div>
+          </DsDemo>
+        </div>
+
+        <div className="md:col-span-2">
+          <DsDemo title="Modal / Drawer / Message / Notification" hint="กดเพื่อลองของจริง">
+            <AButton onClick={() => setModalOpen(true)}>เปิด Modal</AButton>
+            <AButton onClick={() => setDrawerOpen(true)}>เปิด Drawer</AButton>
+            <AButton onClick={() => msg.success('บันทึกเรียบร้อย')}>Message</AButton>
+            <AButton onClick={() => noti.warning({ title: 'มีฟิลด์ไม่ตรง 3 รายการ', description: 'ตรวจสอบแล้วกด "ยืนยันใช้ค่านี้" หรือแก้ไขค่า', placement: 'topRight' })}>Notification</AButton>
+          </DsDemo>
+        </div>
+      </div>
+
+      <AModal open={modalOpen} title="ยืนยันการลบ" okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }} onOk={() => setModalOpen(false)} onCancel={() => setModalOpen(false)}>
+        <p className="text-[14px]">ลบแล้วกู้คืนไม่ได้ ต้องการลบรายการนี้ใช่หรือไม่</p>
+      </AModal>
+      <ADrawer open={drawerOpen} title="ตั้งค่า" size={420} onClose={() => setDrawerOpen(false)} footer={<div className="flex justify-end gap-2"><AButton onClick={() => setDrawerOpen(false)}>ยกเลิก</AButton><AButton type="primary" onClick={() => setDrawerOpen(false)}>บันทึก</AButton></div>}>
+        <div className="flex flex-col gap-3">
+          <div><div className="text-[12px] font-bold text-slate-500 mb-1">ชื่อ</div><AInput placeholder="ชื่อรายการ" /></div>
+          <div><div className="text-[12px] font-bold text-slate-500 mb-1">ประเภท</div><ASelect style={{ width: '100%' }} defaultValue="inv" options={[{ value: 'inv', label: 'Invoice' }, { value: 'pl', label: 'Packing List' }]} /></div>
+        </div>
+      </ADrawer>
+    </ConfigProvider>
+  );
+};
+
 const DesignSystemPage: React.FC = () => (
   <>
     <Hero
@@ -975,6 +1101,20 @@ const DesignSystemPage: React.FC = () => (
       lead="ชุดสไตล์ที่ต้นแบบใช้ ยึดตามเว็บ UAT ทั้งหมด เพื่อให้หน้าที่ออกแบบในต้นแบบเอาไปสร้างบนเว็บจริงได้ตรงกัน ไม่ต้องแปลงหน้าตาใหม่"
       sources={['prototype/index.html', 'prototype/components/*', 'UAT: main-*.js (ng-zorro config)']}
     />
+
+    <a
+      href={FIGMA_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="-mt-6 rounded-xl border border-slate-200 bg-white px-5 py-4 flex items-center gap-4 hover:border-[#1f5df9] hover:bg-blue-50/40 transition-colors group"
+    >
+      <span className="w-9 h-9 rounded-lg bg-blue-50 text-[#1f5df9] flex items-center justify-center shrink-0"><Palette size={18} /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14px] font-black" style={{ color: NAVY }}>ไฟล์ Design system บน Figma</span>
+        <span className="block text-[12px] font-medium text-slate-500 mt-0.5">[BizX] Design System — ดูคอมโพเนนต์ สี และตัวอักษรต้นฉบับ</span>
+      </span>
+      <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#1f5df9] shrink-0">เปิดใน Figma <ExternalLink size={13} /></span>
+    </a>
 
     <section>
       <SectionTitle title="ภาพรวม" subtitle="เว็บ UAT ทำด้วย Angular ใช้ ng-zorro (Ant Design เวอร์ชัน Angular) ส่วนต้นแบบนี้ทำด้วย React ใช้ Ant Design ตัวเดียวกัน หน้าตาและชื่อคอมโพเนนต์จึงเทียบกันได้ตรงๆ" />
@@ -1077,6 +1217,11 @@ const DesignSystemPage: React.FC = () => (
           </ul>
         </div>
       </div>
+    </section>
+
+    <section>
+      <SectionTitle title="ตัวอย่างคอมโพเนนต์" subtitle="คอมโพเนนต์ Ant Design จริงที่ตั้งสีหลัก มุมโค้ง และฟอนต์ตามต้นแบบ กดลองได้เลย" />
+      <DsComponents />
     </section>
 
     <section>
