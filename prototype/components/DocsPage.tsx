@@ -5,7 +5,7 @@ import docStatusSvg from './docs/doc-status.svg?raw';
 import userFlowSvg from './docs/user-flow.svg?raw';
 import adminFlowSvg from './docs/admin-flow.svg?raw';
 import { DiagramFigure } from './design-process/DiagramFigure';
-import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings, History, GitCommitHorizontal } from 'lucide-react';
+import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, ExternalLink, Check, X, HelpCircle, Loader2, Bug, Undo2, AlertTriangle, Settings, History, GitCommitHorizontal, Palette, Search, Plus, Pencil, Trash2, Upload, Download, FileText, Bell } from 'lucide-react';
 
 // Standalone page, served at /docs (see index.tsx). Like /design-process it is not linked from the
 // app's menu — open the URL directly. It holds the system documentation for Data Comparison as sub-pages
@@ -15,7 +15,7 @@ import { Workflow, MousePointerClick, ArrowLeftRight, ChevronRight, Info, Extern
 
 const NAVY = '#010136';
 
-type PageId = 'system-flow' | 'user-flow' | 'admin-flow' | 'change-logs';
+type PageId = 'system-flow' | 'user-flow' | 'admin-flow' | 'design-system' | 'change-logs';
 
 const GROUP = 'Data Comparison';
 const LOG_GROUP = 'โปรเจกต์';
@@ -23,12 +23,13 @@ const PAGES: { id: PageId; label: string; hint: string; icon: React.ElementType;
   { id: 'system-flow', label: 'Flow ของระบบ', hint: 'สำหรับ Dev / QA', icon: Workflow, title: 'Flow ของระบบ Data Comparison', group: GROUP },
   { id: 'user-flow', label: 'User flow', hint: 'Shipment → ปิดงาน', icon: MousePointerClick, title: 'User flow: Shipment → ปิดงาน', group: GROUP },
   { id: 'admin-flow', label: 'Admin flow', hint: 'ตั้งค่าระบบก่อนใช้งาน', icon: Settings, title: 'Admin flow: ตั้งค่าระบบ', group: GROUP },
+  { id: 'design-system', label: 'Design system', hint: 'ฟอนต์ ไอคอน สี และชุดคอมโพเนนต์', icon: Palette, title: 'Design system', group: LOG_GROUP },
   { id: 'change-logs', label: 'Change logs', hint: 'รายการแก้ไขล่าสุดจาก GitHub', icon: History, title: 'Change logs', group: LOG_GROUP }
 ];
 
 const pageFromHash = (): PageId => {
   const h = window.location.hash.replace('#', '');
-  return h === 'user-flow' || h === 'admin-flow' || h === 'change-logs' ? h : 'system-flow';
+  return h === 'user-flow' || h === 'admin-flow' || h === 'design-system' || h === 'change-logs' ? h : 'system-flow';
 };
 
 // ---- content -------------------------------------------------------------------------------------
@@ -928,6 +929,183 @@ const ChangeLogsPage: React.FC = () => {
   );
 };
 
+// ---- design system -----------------------------------------------------------------------------
+
+const FONT_BRAND = "'IBM Plex Sans Thai', sans-serif";
+
+const SWATCHES: { name: string; hex: string; use: string; dark?: boolean; line?: boolean }[] = [
+  { name: 'Primary', hex: '#1f5df9', use: 'ปุ่มหลัก ลิงก์ เมนูที่เลือก สวิตช์ที่เปิด', dark: true },
+  { name: 'Primary hover', hex: '#104be3', use: 'ปุ่มหลักตอนเอาเมาส์ชี้', dark: true },
+  { name: 'Primary tint', hex: '#e6edfe', use: 'พื้นของแถวหรือป้ายที่เลือกอยู่' },
+  { name: 'Navy', hex: '#010136', use: 'หัวข้อและข้อความเน้น', dark: true },
+  { name: 'Text muted', hex: '#6b707b', use: 'คำอธิบาย ข้อความรอง' },
+  { name: 'Success', hex: '#52c41a', use: 'ตรงกัน ผ่าน สำเร็จ' },
+  { name: 'Warning', hex: '#faad14', use: 'รอตรวจสอบ ต้องระวัง' },
+  { name: 'Error', hex: '#ff4d4f', use: 'ไม่ตรงกัน ผิดพลาด' }
+];
+
+const ICON_SAMPLES: { name: string; icon: React.ElementType }[] = [
+  { name: 'Search', icon: Search }, { name: 'Plus', icon: Plus }, { name: 'Pencil', icon: Pencil }, { name: 'Trash2', icon: Trash2 },
+  { name: 'Upload', icon: Upload }, { name: 'Download', icon: Download }, { name: 'FileText', icon: FileText }, { name: 'Settings', icon: Settings },
+  { name: 'Check', icon: Check }, { name: 'X', icon: X }, { name: 'AlertTriangle', icon: AlertTriangle }, { name: 'Bell', icon: Bell }
+];
+
+const COMPONENT_MAP: { zorro: string; antd: string; use: string }[] = [
+  { zorro: 'nz-button', antd: 'Button', use: 'ปุ่ม (หลัก / รอง / ขอบ / ข้อความ)' },
+  { zorro: 'nz-table', antd: 'Table', use: 'ตารางรายการ แบ่งหน้า เรียงลำดับ' },
+  { zorro: 'nz-modal', antd: 'Modal', use: 'หน้าต่างยืนยันและฟอร์มสั้น' },
+  { zorro: 'nz-drawer', antd: 'Drawer', use: 'ลิ้นชักตั้งค่าด้านข้าง' },
+  { zorro: 'nz-select / nz-input', antd: 'Select / Input', use: 'ช่องเลือกและช่องกรอก' },
+  { zorro: 'nz-tag / nz-badge', antd: 'Tag / Badge', use: 'ป้ายสถานะและตัวเลข' },
+  { zorro: 'nz-message / nz-notification', antd: 'message / notification', use: 'แจ้งผลชั่วคราวมุมบนขวา' }
+];
+
+const DsCard: React.FC<{ icon: React.ElementType; title: string; children: React.ReactNode }> = ({ icon: Icon, title, children }) => (
+  <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="flex items-center gap-2 text-[13px] font-black" style={{ color: NAVY }}><Icon size={15} className="text-[#1f5df9]" /> {title}</div>
+    <div className="mt-3 text-[13px] text-slate-600 font-medium leading-relaxed">{children}</div>
+  </div>
+);
+
+const DesignSystemPage: React.FC = () => (
+  <>
+    <Hero
+      eyebrow="Design system · สำหรับ Designer / Dev"
+      title="Design system ของ BizX"
+      lead="ชุดสไตล์ที่ต้นแบบใช้ ยึดตามเว็บ UAT ทั้งหมด เพื่อให้หน้าที่ออกแบบในต้นแบบเอาไปสร้างบนเว็บจริงได้ตรงกัน ไม่ต้องแปลงหน้าตาใหม่"
+      sources={['prototype/index.html', 'prototype/components/*', 'UAT: main-*.js (ng-zorro config)']}
+    />
+
+    <section>
+      <SectionTitle title="ภาพรวม" subtitle="เว็บ UAT ทำด้วย Angular ใช้ ng-zorro (Ant Design เวอร์ชัน Angular) ส่วนต้นแบบนี้ทำด้วย React ใช้ Ant Design ตัวเดียวกัน หน้าตาและชื่อคอมโพเนนต์จึงเทียบกันได้ตรงๆ" />
+      <div className="grid md:grid-cols-3 gap-4">
+        <DsCard icon={Palette} title="Font">
+          <div className="text-[22px] font-bold leading-tight" style={{ fontFamily: FONT_BRAND, color: NAVY }}>IBM Plex Sans Thai</div>
+          <p className="mt-2">ใช้ฟอนต์เดียวทั้งระบบ รวมถึงคอมโพเนนต์ Ant Design ทุกตัว น้ำหนัก 400–700 ส่วนโค้ดและเลขอ้างอิงใช้ฟอนต์ monospace</p>
+        </DsCard>
+        <DsCard icon={Settings} title="คอมโพเนนต์">
+          <div className="text-[22px] font-bold leading-tight" style={{ color: NAVY }}>ng-zorro · Ant Design</div>
+          <p className="mt-2">ใช้คอมโพเนนต์สำเร็จรูปก่อน ปรับเฉพาะสีหลักกับมุมโค้ง ไม่เขียนคอมโพเนนต์ใหม่ถ้าของเดิมใช้ได้</p>
+        </DsCard>
+        <DsCard icon={Upload} title="ไอคอน">
+          <div className="text-[22px] font-bold leading-tight" style={{ color: NAVY }}>Lucide</div>
+          <p className="mt-2">ไอคอนเส้นบาง ชุดเดียวทั้งระบบ UAT ใช้ lucide-angular ต้นแบบใช้ lucide-react ชื่อไอคอนเหมือนกัน</p>
+        </DsCard>
+      </div>
+    </section>
+
+    <section>
+      <SectionTitle title="ฟอนต์" subtitle="IBM Plex Sans Thai ทั้งภาษาไทยและอังกฤษ" />
+      <div className="rounded-xl border border-slate-200 bg-white p-6 grid md:grid-cols-[1.2fr_1fr] gap-6">
+        <div style={{ fontFamily: FONT_BRAND, color: NAVY }}>
+          <div className="text-[28px] font-bold leading-snug">เปรียบเทียบข้อมูลเอกสาร</div>
+          <div className="text-[20px] font-semibold mt-1">Shipment CN-TH-2026-80942</div>
+          <div className="text-[14px] font-medium mt-2 text-slate-600">ตัวอย่างข้อความปกติ 14 px อ่านง่ายทั้งไทยและ English 0123456789</div>
+        </div>
+        <table className="w-full text-[12px]">
+          <tbody>
+            {[
+              ['หัวข้อหน้า', '24–28 px', 700],
+              ['หัวข้อส่วน', '16–20 px', 600],
+              ['ข้อความทั่วไป', '14 px', 400],
+              ['ข้อความรอง / ป้าย', '12 px', 500]
+            ].map(([n, sz, w]) => (
+              <tr key={n as string} className="border-t border-slate-100 first:border-0">
+                <td className="py-2 font-bold" style={{ color: NAVY, fontFamily: FONT_BRAND, fontWeight: w as number }}>{n}</td>
+                <td className="py-2 text-slate-500 font-mono">{sz}</td>
+                <td className="py-2 text-slate-400 font-mono text-right">{w}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <SectionTitle title="ไอคอน" subtitle="Lucide เส้นบาง ขนาดมาตรฐาน 14–16 px สีตามข้อความรอบข้าง ไม่ใช้ไอคอนจากชุดอื่นปนกัน" />
+      <div className="rounded-xl border border-slate-200 bg-white p-5 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+        {ICON_SAMPLES.map(({ name, icon: Icon }) => (
+          <div key={name} className="flex flex-col items-center gap-2 rounded-lg border border-slate-100 py-4">
+            <Icon size={20} style={{ color: NAVY }} strokeWidth={2} />
+            <code className="text-[11px] font-mono text-slate-500">{name}</code>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <SectionTitle title="สี" subtitle="สีหลักตรงกับที่ตั้งไว้ในเว็บ UAT (primaryColor #1f5df9) สีสถานะใช้ชุดเดียวกับ Ant Design" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {SWATCHES.map(c => (
+          <div key={c.hex} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="h-16 flex items-end p-2" style={{ backgroundColor: c.hex }}>
+              <code className="text-[11px] font-mono font-bold" style={{ color: c.dark ? '#fff' : NAVY }}>{c.hex}</code>
+            </div>
+            <div className="p-3">
+              <div className="text-[13px] font-black" style={{ color: NAVY }}>{c.name}</div>
+              <div className="text-[12px] text-slate-500 font-medium mt-0.5 leading-snug">{c.use}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <SectionTitle title="รูปร่างและการวางตัว" subtitle="ค่าที่ต้นแบบตั้งทับ Ant Design ไว้ให้ตรงกับเว็บจริง" />
+      <div className="grid md:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="text-[13px] font-black mb-3" style={{ color: NAVY }}>มุมโค้ง</div>
+          <div className="flex items-center gap-4 flex-wrap">
+            {[['ปุ่ม', '4 px', <button key="b" className="px-4 py-1.5 text-[13px] font-bold text-white bg-[#1f5df9]" style={{ borderRadius: 4 }}>บันทึก</button>],
+              ['ช่องกรอก', '4 px', <span key="i" className="inline-block w-28 px-3 py-1.5 text-[13px] text-slate-400 border border-slate-300 bg-white" style={{ borderRadius: 4 }}>ค้นหา…</span>],
+              ['การ์ด', '8 px', <span key="c" className="inline-block px-4 py-1.5 text-[13px] font-bold border border-slate-200 bg-white" style={{ borderRadius: 8, color: NAVY }}>การ์ด</span>],
+              ['ป้ายสถานะ', 'เม็ดยา', <span key="t" className="inline-block px-3 py-0.5 text-[12px] font-bold text-[#1f5df9] bg-[#e6edfe]" style={{ borderRadius: 999 }}>ตรงกัน</span>]
+            ].map(([n, r, el]) => (
+              <div key={n as string} className="flex flex-col items-start gap-1.5">
+                {el as React.ReactNode}
+                <span className="text-[11px] text-slate-500 font-medium">{n as string} <code className="font-mono text-slate-400">{r as string}</code></span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="text-[13px] font-black mb-3" style={{ color: NAVY }}>แจ้งผลและภาษา</div>
+          <ul className="flex flex-col gap-2 text-[13px] text-slate-600 font-medium leading-relaxed list-disc pl-5">
+            <li>message และ notification โผล่ห่างขอบบน 24 px, notification อยู่มุมบนขวา, ซ้อนได้สูงสุด 3 อัน</li>
+            <li>ภาษาของคอมโพเนนต์ตั้งเป็นไทย (th-TH)</li>
+            <li>สวิตช์ที่เปิดใช้สีหลัก #1f5df9 ตอนชี้เป็น #104be3</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <SectionTitle title="ng-zorro กับ Ant Design" subtitle="ออกแบบด้วยชื่อคอมโพเนนต์ฝั่ง Ant Design ได้เลย Dev นำไปใช้ฝั่ง ng-zorro ตามตารางนี้" />
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <table className="w-full text-left text-[13px]">
+          <thead>
+            <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-2.5 w-[240px]">เว็บ UAT (ng-zorro)</th>
+              <th className="px-4 py-2.5 w-[200px]">ต้นแบบ (Ant Design)</th>
+              <th className="px-4 py-2.5">ใช้ทำอะไร</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMPONENT_MAP.map(r => (
+              <tr key={r.zorro} className="border-t border-slate-100 align-top">
+                <td className="px-4 py-2.5"><code className="font-mono text-[12px] font-bold text-[#1f5df9]">{r.zorro}</code></td>
+                <td className="px-4 py-2.5"><code className="font-mono text-[12px] font-bold" style={{ color: NAVY }}>{r.antd}</code></td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium">{r.use}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[12px] text-slate-400 font-medium leading-relaxed max-w-3xl">ที่มา: สีหลัก ไอคอน และค่าแจ้งผลอ่านจากชุดโค้ดของเว็บ UAT ส่วนฟอนต์ มุมโค้ง และสีอื่นมาจากไฟล์ตั้งค่าของต้นแบบ (prototype/index.html) ที่ทำให้ตรงกับ UAT</p>
+    </section>
+  </>
+);
+
 // ---- page --------------------------------------------------------------------------------------
 
 export const DocsPage: React.FC = () => {
@@ -1016,7 +1194,7 @@ export const DocsPage: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 py-10 flex flex-col gap-12">
-          {page === 'system-flow' ? <SystemFlowPage /> : page === 'user-flow' ? <UserFlowPage /> : page === 'admin-flow' ? <AdminFlowPage /> : <ChangeLogsPage />}
+          {page === 'system-flow' ? <SystemFlowPage /> : page === 'user-flow' ? <UserFlowPage /> : page === 'admin-flow' ? <AdminFlowPage /> : page === 'design-system' ? <DesignSystemPage /> : <ChangeLogsPage />}
         </main>
       </div>
     </div>
