@@ -356,31 +356,41 @@ const B_STATES: BState[] = ['default', 'hovered', 'disabled'];
 const B_SIZES: BSize[] = ['xsmall', 'small', 'medium', 'large'];
 
 // One wide matrix like the Figma frame: columns = variant × type, rows = size × state.
-// first column stays put while the matrix scrolls sideways
-const STICKY_COL: React.CSSProperties = { position: 'sticky', left: 0, zIndex: 2, background: '#fff', paddingRight: 8, boxShadow: '6px 0 6px -6px rgba(0,0,0,0.15)' };
-
-const ButtonMatrix: React.FC = () => (
-  <div className="overflow-x-auto pb-2">
-    <div className="grid items-center gap-y-3" style={{ gridTemplateColumns: `76px repeat(${B_VARS.length * B_TYPES.length}, 136px)`, width: 'max-content' }}>
-      <span style={STICKY_COL} />
-      {B_VARS.map(v => (
-        <div key={v} className="text-[13px] font-semibold border-b pb-1 mb-1 capitalize" style={{ gridColumn: `span ${B_TYPES.length}`, color: TXT, borderColor: '#e4e5e7' }}>{v}</div>
-      ))}
-      <span style={STICKY_COL} />
-      {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t} className="text-[10px] font-medium pb-1" style={{ color: '#a0a3ac' }}>{t}</span>))}
-      {B_SIZES.map(z => (
-        <React.Fragment key={z}>
-          {B_STATES.map((st, si) => (
+// One wide matrix like the Figma frame: columns = variant × type, rows = size × state.
+// Every cell is placed explicitly so a full-height "rail" can sit behind the first (label) column:
+// the rail and the labels are sticky, so the label column stays put while the matrix scrolls sideways,
+// and the rail shows one continuous shadow down the whole table once it has been scrolled.
+const LABEL_W = 84;
+const ButtonMatrix: React.FC = () => {
+  const [scrolled, setScrolled] = useState(false);
+  const stick: React.CSSProperties = { position: 'sticky', left: 0, zIndex: 2 };
+  const rows = 2 + B_SIZES.length * B_STATES.length;
+  return (
+    <div className="overflow-x-auto pb-2" onScroll={e => setScrolled(e.currentTarget.scrollLeft > 0)}>
+      <div className="grid items-center gap-y-3" style={{ gridTemplateColumns: `${LABEL_W}px repeat(${B_VARS.length * B_TYPES.length}, 136px)`, width: 'max-content' }}>
+        <div aria-hidden style={{ gridColumn: 1, gridRow: `1 / span ${rows}`, position: 'sticky', left: 0, zIndex: 1, alignSelf: 'stretch', background: '#fff', boxShadow: scrolled ? '8px 0 8px -6px rgba(0,0,0,0.18)' : 'none', transition: 'box-shadow .15s' }} />
+        {B_VARS.map((v, vi) => (
+          <div key={v} className="text-[13px] font-semibold border-b pb-1 mb-1 capitalize" style={{ gridRow: 1, gridColumn: `${2 + vi * B_TYPES.length} / span ${B_TYPES.length}`, color: TXT, borderColor: '#e4e5e7' }}>{v}</div>
+        ))}
+        {B_VARS.flatMap((v, vi) => B_TYPES.map((t, ti) => (
+          <span key={v + t} className="text-[10px] font-medium pb-1" style={{ gridRow: 2, gridColumn: 2 + vi * B_TYPES.length + ti, color: '#a0a3ac' }}>{t}</span>
+        )))}
+        {B_SIZES.map((z, zi) => B_STATES.map((st, si) => {
+          const row = 3 + zi * B_STATES.length + si;
+          const top = si === 0 ? 14 : 0;
+          return (
             <React.Fragment key={z + st}>
-              <span className="text-[10px] font-medium" style={{ ...STICKY_COL, color: '#a0a3ac', paddingTop: si === 0 ? 14 : 0, alignSelf: 'stretch', display: 'flex', alignItems: 'center' }}>{si === 0 ? `${z} · ` : ''}{st}</span>
-              {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t + st} style={{ marginTop: si === 0 ? 14 : 0 }}><FButton type={t} variant={v} size={z} state={st} /></span>))}
+              <span className="text-[10px] font-medium" style={{ ...stick, gridRow: row, gridColumn: 1, color: '#a0a3ac', paddingTop: top, paddingRight: 8, alignSelf: 'stretch', display: 'flex', alignItems: 'center' }}>{si === 0 ? `${z} · ` : ''}{st}</span>
+              {B_VARS.flatMap((v, vi) => B_TYPES.map((t, ti) => (
+                <span key={v + t + st} style={{ gridRow: row, gridColumn: 2 + vi * B_TYPES.length + ti, marginTop: top }}><FButton type={t} variant={v} size={z} state={st} /></span>
+              )))}
             </React.Fragment>
-          ))}
-        </React.Fragment>
-      ))}
+          );
+        }))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const StickyCard: React.FC<{ children: React.ReactNode; shadow?: boolean }> = ({ children, shadow = true }) => (
   <div className="rounded-md bg-white p-3" style={{ boxShadow: shadow ? '0 1px 6px rgba(0,0,0,0.12)' : undefined }}>{children}</div>
