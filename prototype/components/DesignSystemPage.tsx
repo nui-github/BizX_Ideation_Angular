@@ -356,20 +356,23 @@ const B_STATES: BState[] = ['default', 'hovered', 'disabled'];
 const B_SIZES: BSize[] = ['xsmall', 'small', 'medium', 'large'];
 
 // One wide matrix like the Figma frame: columns = variant × type, rows = size × state.
+// first column stays put while the matrix scrolls sideways
+const STICKY_COL: React.CSSProperties = { position: 'sticky', left: 0, zIndex: 2, background: '#fff', paddingRight: 8, boxShadow: '6px 0 6px -6px rgba(0,0,0,0.15)' };
+
 const ButtonMatrix: React.FC = () => (
   <div className="overflow-x-auto pb-2">
     <div className="grid items-center gap-y-3" style={{ gridTemplateColumns: `76px repeat(${B_VARS.length * B_TYPES.length}, 136px)`, width: 'max-content' }}>
-      <span />
+      <span style={STICKY_COL} />
       {B_VARS.map(v => (
         <div key={v} className="text-[13px] font-semibold border-b pb-1 mb-1 capitalize" style={{ gridColumn: `span ${B_TYPES.length}`, color: TXT, borderColor: '#e4e5e7' }}>{v}</div>
       ))}
-      <span />
+      <span style={STICKY_COL} />
       {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t} className="text-[10px] font-medium pb-1" style={{ color: '#a0a3ac' }}>{t}</span>))}
       {B_SIZES.map(z => (
         <React.Fragment key={z}>
           {B_STATES.map((st, si) => (
             <React.Fragment key={z + st}>
-              <span className="text-[10px] font-medium" style={{ color: '#a0a3ac', marginTop: si === 0 ? 14 : 0 }}>{si === 0 ? `${z} · ` : ''}{st}</span>
+              <span className="text-[10px] font-medium" style={{ ...STICKY_COL, color: '#a0a3ac', paddingTop: si === 0 ? 14 : 0, alignSelf: 'stretch', display: 'flex', alignItems: 'center' }}>{si === 0 ? `${z} · ` : ''}{st}</span>
               {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t + st} style={{ marginTop: si === 0 ? 14 : 0 }}><FButton type={t} variant={v} size={z} state={st} /></span>))}
             </React.Fragment>
           ))}
