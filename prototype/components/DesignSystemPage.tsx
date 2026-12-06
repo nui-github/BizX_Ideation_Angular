@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ConfigProvider, Button as AButton, Input as AInput, Select as ASelect, Switch as ASwitch, Checkbox as ACheckbox, Radio as ARadio, Tag as ATag, Table as ATable, Alert as AAlert, Modal as AModal, Drawer as ADrawer, Tabs as ATabs, message as amessage, notification as anotification } from 'antd';
-import { ExternalLink, Palette, Settings, Upload, Search, Plus, Pencil, Trash2, Download, FileText, Bell, Check, X, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Package, Sparkles, MessageCircle, ExternalLink, Palette, Settings, Upload, Search, Plus, Pencil, Trash2, Download, FileText, Bell, Check, X, AlertTriangle } from 'lucide-react';
 
 // "Design system" sub-page of /docs. Laid out like the BizX Design System file in Figma
 // (https://www.figma.com/design/7zqiRCcGzBg9K2X6oYBwI6): grey title bar with breadcrumb + version chip,
@@ -299,84 +299,182 @@ const ShapeBody: React.FC = () => (
   </>
 );
 
-// ---- button matrix -------------------------------------------------------------------------------
+// ---- button ------------------------------------------------------------------------------------
 
-type BType = 'contained' | 'outlined' | 'texted';
+type BType = 'contained' | 'contained-white' | 'outlined' | 'texted' | 'without padding';
 type BVar = 'standard' | 'subsidiary' | 'danger';
-type BState = 'default' | 'hover' | 'disabled';
+type BState = 'default' | 'hovered' | 'disabled';
 type BSize = 'xsmall' | 'small' | 'medium' | 'large';
-const B_SIZE: Record<BSize, { h: number; px: number; fs: number; ls: number; lh: number }> = {
-  xsmall: { h: 24, px: 8, fs: 12, ls: 0.2, lh: 16 }, small: { h: 32, px: 16, fs: 14, ls: 0.12, lh: 16 },
-  medium: { h: 40, px: 20, fs: 16, ls: 0.06, lh: 24 }, large: { h: 48, px: 32, fs: 16, ls: 0.06, lh: 24 }
+// padding / font follow the Figma button/xs..lg text styles; "without padding" is shorter and has no padding or radius
+const B_SIZE: Record<BSize, { h: number; hp: number; px: number; fs: number; ls: number; lh: number; r: number }> = {
+  xsmall: { h: 24, hp: 24, px: 8, fs: 12, ls: 0.2, lh: 16, r: 2 }, small: { h: 32, hp: 24, px: 16, fs: 14, ls: 0.12, lh: 16, r: 4 },
+  medium: { h: 40, hp: 32, px: 20, fs: 16, ls: 0.06, lh: 24, r: 4 }, large: { h: 48, hp: 40, px: 32, fs: 16, ls: 0.06, lh: 24, r: 4 }
 };
-// [text, bg, border] per type / variant / state (disabled is shared)
-const B_STYLE: Record<BType, Record<BVar, Record<'default' | 'hover', [string, string, string]>>> = {
-  contained: {
-    standard: { default: ['#ffffff', '#1f5df9', 'transparent'], hover: ['#ffffff', '#064bf9', 'transparent'] },
-    subsidiary: { default: ['#5f636d', '#f1f2f3', 'transparent'], hover: ['#5f636d', '#e4e5e7', 'transparent'] },
-    danger: { default: ['#ffffff', '#f25c5a', 'transparent'], hover: ['#ffffff', '#ee2e2b', 'transparent'] }
+type BCol = [string, string, string]; // text, bg, border
+const TEXTED: Record<BVar, Record<'default' | 'hovered', string>> = {
+  standard: { default: '#064bf9', hovered: '#0644e0' }, subsidiary: { default: '#5f636d', hovered: '#777c88' }, danger: { default: '#f04542', hovered: '#f47471' }
+};
+const B_STYLE: Record<BVar, Record<'contained' | 'outlined', Record<'default' | 'hovered', BCol>>> = {
+  standard: {
+    contained: { default: ['#ffffff', '#1f5df9', 'transparent'], hovered: ['#ffffff', '#0644e0', 'transparent'] },
+    outlined: { default: ['#064bf9', 'transparent', '#1f5df9'], hovered: ['#0644e0', '#cddbfe', '#064bf9'] }
   },
-  outlined: {
-    standard: { default: ['#064bf9', 'transparent', '#1f5df9'], hover: ['#064bf9', '#e6edfe', '#1f5df9'] },
-    subsidiary: { default: ['#5f636d', 'transparent', '#a0a3ac'], hover: ['#5f636d', '#f1f2f3', '#a0a3ac'] },
-    danger: { default: ['#f04542', 'transparent', '#f04542'], hover: ['#ee2e2b', '#fbd1d0', '#ee2e2b'] }
+  subsidiary: {
+    contained: { default: ['#5f636d', '#f1f2f3', 'transparent'], hovered: ['#5f636d', '#d6d7db', 'transparent'] },
+    outlined: { default: ['#5f636d', 'transparent', '#a0a3ac'], hovered: ['#53565f', '#e4e5e7', '#9296a0'] }
   },
-  texted: {
-    standard: { default: ['#064bf9', 'transparent', 'transparent'], hover: ['#0644e0', 'transparent', 'transparent'] },
-    subsidiary: { default: ['#5f636d', 'transparent', 'transparent'], hover: ['#777c88', 'transparent', 'transparent'] },
-    danger: { default: ['#f04542', 'transparent', 'transparent'], hover: ['#f47471', 'transparent', 'transparent'] }
+  danger: {
+    contained: { default: ['#ffffff', '#f25c5a', 'transparent'], hovered: ['#ffffff', '#ee2e2b', 'transparent'] },
+    outlined: { default: ['#f04542', 'transparent', '#f04542'], hovered: ['#ee2e2b', '#fbd1d0', '#ee2e2b'] }
   }
 };
+const WHITE_TEXT: Record<BVar, Record<'default' | 'hovered', string>> = {
+  standard: { default: '#1f5df9', hovered: '#0644e0' }, subsidiary: TEXTED.subsidiary, danger: TEXTED.danger
+};
 
-const FButton: React.FC<{ type: BType; variant: BVar; size: BSize; state: BState }> = ({ type, variant, size, state }) => {
+const FButton: React.FC<{ type: BType; variant: BVar; size: BSize; state: BState; label?: string }> = ({ type, variant, size, state, label = 'Button' }) => {
   const z = B_SIZE[size];
-  const [color, bg, border] = state === 'disabled'
-    ? [type === 'texted' ? '#bbbec4' : '#bbbec4', type === 'contained' ? '#f1f2f3' : type === 'outlined' ? 'transparent' : 'transparent', type === 'outlined' ? '#e4e5e7' : 'transparent']
-    : B_STYLE[type][variant][state];
+  const plain = type === 'without padding';
+  let col: BCol;
+  if (state === 'disabled') col = ['#bbbec4', plain ? 'transparent' : '#f1f2f3', 'transparent'];
+  else if (type === 'contained' || type === 'outlined') col = B_STYLE[variant][type][state];
+  else if (type === 'contained-white') col = [WHITE_TEXT[variant][state], '#ffffff', 'transparent'];
+  else col = [TEXTED[variant][state], 'transparent', 'transparent'];
   return (
     <span
       className="inline-flex items-center justify-center whitespace-nowrap select-none"
-      style={{ height: z.h, padding: `0 ${z.px}px`, borderRadius: 4, fontFamily: FONT_BRAND, fontWeight: 500, fontSize: z.fs, lineHeight: `${z.lh}px`, letterSpacing: z.ls, color, background: bg, border: `1px solid ${border}`, cursor: state === 'disabled' ? 'not-allowed' : 'default' }}
+      style={{ height: plain ? z.hp : z.h, padding: plain ? 0 : `0 ${z.px}px`, borderRadius: plain ? 0 : z.r, fontFamily: FONT_BRAND, fontWeight: 500, fontSize: z.fs, lineHeight: `${z.lh}px`, letterSpacing: z.ls, color: col[0], background: col[1], border: `1px solid ${col[2]}`, cursor: state === 'disabled' ? 'not-allowed' : 'default' }}
     >
-      Button
+      {label}
     </span>
   );
 };
 
-const ButtonMatrix: React.FC = () => {
-  const types: BType[] = ['contained', 'outlined', 'texted'];
-  const variants: BVar[] = ['standard', 'subsidiary', 'danger'];
-  const states: BState[] = ['default', 'hover', 'disabled'];
-  const sizes: BSize[] = ['xsmall', 'small', 'medium', 'large'];
-  return (
-    <>
-      {types.map(t => (
-        <FSection key={t} title={t}>
-          <div className="grid gap-x-6 gap-y-6 grid-cols-1 2xl:grid-cols-3">
-            {variants.map(v => (
-              <div key={v}>
-                <div className="text-[12px] font-semibold mb-2" style={{ color: SEC }}>{v}</div>
-                <div className="rounded-lg border p-3 overflow-x-auto" style={{ borderColor: '#e4e5e7', background: '#fff' }}>
-                  <div className="grid grid-cols-[52px_repeat(3,max-content)] gap-x-6 gap-y-3 items-center">
-                    <span />
-                    {states.map(s => <span key={s} className="text-[10px] font-medium" style={{ color: '#a0a3ac' }}>{s}</span>)}
-                    {sizes.map(z => (
-                      <React.Fragment key={z}>
-                        <span className="text-[10px] font-medium" style={{ color: '#a0a3ac' }}>{z}</span>
-                        {states.map(s => <span key={s}><FButton type={t} variant={v} size={z} state={s} /></span>)}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </div>
-              </div>
+const B_TYPES: BType[] = ['contained', 'contained-white', 'outlined', 'texted', 'without padding'];
+const B_VARS: BVar[] = ['standard', 'subsidiary', 'danger'];
+const B_STATES: BState[] = ['default', 'hovered', 'disabled'];
+const B_SIZES: BSize[] = ['xsmall', 'small', 'medium', 'large'];
+
+// One wide matrix like the Figma frame: columns = variant × type, rows = size × state.
+const ButtonMatrix: React.FC = () => (
+  <div className="overflow-x-auto pb-2">
+    <div className="grid items-center gap-y-3" style={{ gridTemplateColumns: `76px repeat(${B_VARS.length * B_TYPES.length}, 136px)`, width: 'max-content' }}>
+      <span />
+      {B_VARS.map(v => (
+        <div key={v} className="text-[13px] font-semibold border-b pb-1 mb-1 capitalize" style={{ gridColumn: `span ${B_TYPES.length}`, color: TXT, borderColor: '#e4e5e7' }}>{v}</div>
+      ))}
+      <span />
+      {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t} className="text-[10px] font-medium pb-1" style={{ color: '#a0a3ac' }}>{t}</span>))}
+      {B_SIZES.map(z => (
+        <React.Fragment key={z}>
+          {B_STATES.map((st, si) => (
+            <React.Fragment key={z + st}>
+              <span className="text-[10px] font-medium" style={{ color: '#a0a3ac', marginTop: si === 0 ? 14 : 0 }}>{si === 0 ? `${z} · ` : ''}{st}</span>
+              {B_VARS.flatMap(v => B_TYPES.map(t => <span key={v + t + st} style={{ marginTop: si === 0 ? 14 : 0 }}><FButton type={t} variant={v} size={z} state={st} /></span>))}
+            </React.Fragment>
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  </div>
+);
+
+const StickyCard: React.FC<{ children: React.ReactNode; shadow?: boolean }> = ({ children, shadow = true }) => (
+  <div className="rounded-md bg-white p-3" style={{ boxShadow: shadow ? '0 1px 6px rgba(0,0,0,0.12)' : undefined }}>{children}</div>
+);
+const FlexBtn: React.FC<{ kind: 'main' | 'sub' | 'ghost' }> = ({ kind }) => (
+  <span
+    className="flex-1 inline-flex items-center justify-center text-[14px] font-medium"
+    style={{ height: 40, borderRadius: 4, fontFamily: FONT_BRAND, background: kind === 'main' ? '#1f5df9' : kind === 'sub' ? '#f1f2f3' : 'transparent', color: kind === 'main' ? '#fff' : kind === 'sub' ? '#5f636d' : '#fff', border: kind === 'ghost' ? '1px solid #f1f2f3' : undefined }}
+  >
+    Button
+  </span>
+);
+const CheckRow: React.FC<{ text: string }> = ({ text }) => (
+  <div className="flex items-center gap-2 mb-2 text-[12px]" style={{ color: SEC }}>
+    <span className="w-4 h-4 rounded-[3px] border" style={{ borderColor: '#bbbec4' }} />{text}
+  </div>
+);
+
+const StickyBar: React.FC = () => (
+  <div className="flex flex-wrap gap-5 items-start">
+    <div className="w-[300px] flex flex-col gap-3">
+      <StickyCard><div className="flex gap-3"><FlexBtn kind="sub" /><FlexBtn kind="main" /></div></StickyCard>
+      <StickyCard><CheckRow text="title" /><div className="flex gap-3"><FlexBtn kind="sub" /><FlexBtn kind="main" /></div></StickyCard>
+      <StickyCard>
+        <div className="flex items-center gap-1.5 mb-2 text-[12px]" style={{ color: SEC }}><span className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center text-[9px] text-white" style={{ background: '#6b707b' }}>i</span>text here</div>
+        <div className="flex gap-3 px-8"><FlexBtn kind="sub" /><FlexBtn kind="main" /></div>
+      </StickyCard>
+    </div>
+    <div className="w-[300px] flex flex-col gap-3">
+      <StickyCard shadow={false}>
+        <div className="flex items-center gap-3">
+          <span className="flex gap-1.5 w-24 shrink-0">{[0, 1, 2, 3].map(i => <span key={i} className="w-2 h-2 rounded-full" style={{ background: i === 0 ? '#1f5df9' : '#bbbec4' }} />)}</span>
+          <FlexBtn kind="main" />
+        </div>
+      </StickyCard>
+      <StickyCard><div className="flex"><FlexBtn kind="main" /></div></StickyCard>
+      <StickyCard shadow={false}><CheckRow text="title" /><div className="flex"><FlexBtn kind="main" /></div></StickyCard>
+      <div className="rounded-md p-3 flex" style={{ background: '#6b707b' }}><FlexBtn kind="ghost" /></div>
+    </div>
+  </div>
+);
+
+const IconCircle: React.FC<{ size: number; color: string; border: boolean; children: React.ReactNode }> = ({ size, color, border, children }) => (
+  <span className="inline-flex items-center justify-center rounded-full" style={{ width: size, height: size, border: border ? `1px solid ${color}` : '1px solid transparent', color }}>{children}</span>
+);
+
+const OtherButtons: React.FC = () => (
+  <div className="flex flex-wrap gap-x-12 gap-y-8">
+    <div>
+      <div className="text-[13px] font-semibold mb-3" style={{ color: TXT }}>Controller</div>
+      <div className="flex flex-col gap-3">
+        {[['default', '#53565f'], ['hover', '#6b707b']].map(([n, bg]) => (
+          <div key={n} className="flex items-center gap-3">
+            {[ChevronLeft, ChevronRight].map((Ic, i) => <span key={i} className="inline-flex items-center justify-center rounded-full text-white" style={{ width: 32, height: 32, background: bg }}><Ic size={16} /></span>)}
+            <span className="text-[10px]" style={{ color: '#a0a3ac' }}>{n}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div>
+      <div className="text-[13px] font-semibold mb-3" style={{ color: TXT }}>Secondary icon Button</div>
+      <div className="flex items-center gap-3">
+        <IconCircle size={40} color="#1f5df9" border><Package size={18} /></IconCircle>
+        <IconCircle size={40} color="#1f5df9" border><Heart size={18} fill="#1f5df9" /></IconCircle>
+        <IconCircle size={40} color="#f25c5a" border><Package size={18} /></IconCircle>
+        <IconCircle size={40} color="#f25c5a" border><Heart size={18} fill="#f25c5a" /></IconCircle>
+      </div>
+      <div className="flex items-center gap-3 mt-3">
+        <IconCircle size={60} color="#1f5df9" border><Heart size={26} fill="#1f5df9" /></IconCircle>
+        <IconCircle size={60} color="#f25c5a" border><Heart size={26} fill="#f25c5a" /></IconCircle>
+        <IconCircle size={40} color="#1f5df9" border={false}><Package size={18} /></IconCircle>
+        <IconCircle size={40} color="#f25c5a" border={false}><Heart size={18} fill="#f25c5a" /></IconCircle>
+      </div>
+    </div>
+    <div>
+      <div className="text-[13px] font-semibold mb-3" style={{ color: TXT }}>Floating button</div>
+      <div className="flex flex-col gap-3">
+        {[Sparkles, MessageCircle].map((Ic, r) => (
+          <div key={r} className="flex items-center gap-3">
+            {[['default', '#1f5df9'], ['hovered', '#064bf9'], ['pressed', '#0644e0'], ['disabled', '#bbbec4']].map(([n, bg]) => (
+              <span key={n} className="inline-flex items-center justify-center rounded-full text-white" title={n} style={{ width: 48, height: 48, background: bg }}><Ic size={22} /></span>
             ))}
           </div>
-        </FSection>
-      ))}
-    </>
-  );
-};
+        ))}
+      </div>
+      <div className="text-[10px] mt-1.5" style={{ color: '#a0a3ac' }}>default · hovered · pressed · disabled</div>
+    </div>
+  </div>
+);
 
+const ButtonBody: React.FC = () => (
+  <>
+    <FSection title="light mode"><ButtonMatrix /></FSection>
+    <FSection title="Action Sticky Bar"><StickyBar /></FSection>
+    <FSection title="Controller · Secondary icon Button · Floating button"><OtherButtons /></FSection>
+  </>
+);
 
 const ICON_SAMPLES: { name: string; icon: React.ElementType }[] = [
   { name: 'Search', icon: Search }, { name: 'Plus', icon: Plus }, { name: 'Pencil', icon: Pencil }, { name: 'Trash2', icon: Trash2 },
@@ -583,7 +681,7 @@ const DesignSystemPage: React.FC = () => (
 
     <Frame>
       <FHeader group="Component" sub="Action" title="Button" />
-      <div className="mt-6"><ButtonMatrix /></div>
+      <div className="mt-6"><ButtonBody /></div>
     </Frame>
 
     <Frame>
