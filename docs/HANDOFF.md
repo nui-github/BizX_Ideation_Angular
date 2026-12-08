@@ -142,14 +142,25 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   `cds` (`App.tsx` `currentTeam`, also the fallback in `Layout.tsx` / `DataComparison.tsx`).
 - **Dataset selector** — jobs with `datasets` get a "select dataset" row, now pinned to the left
   while the table scrolls horizontally; document status badges follow the selected dataset.
-- **Demo shipments** ("Merge field value", "Incoterm by freight terms") use **hand-built result
+- **Demo shipments** ("Merge field value", "Compose field value", "Incoterm by freight terms") use **hand-built result
   sets** (`getMergeFieldValueDemoResults`, `getCompositeFieldDemoResults`,
   `getValueGroupDemoResults`) instead of the general generator, plus `applyUserCellEdits` so manual
   OCR edits (stored per item as `<doc>_<field>@<group>`) and "confirm value" still work on them.
   This is demo scaffolding — in a real port the comparison results come from the backend, so don't
   port these functions, only the UI they exercise. The Incoterm demo reads the `VALUE_GROUPS` cells
-  from the localStorage rules (`readValueGroupRules`), and flow 3 of "Merge field value" pairs the grouped Form FTA lines with declaration items via the `ITEM_MATCH` cell (`readItemMatchRule`, `matchItemName`, data in `COMPOSE_FTA_LINES`); the HS Code demo cells show the latest
+  from the localStorage rules (`readValueGroupRules`), and flow 3 of "Compose field value" pairs the grouped Form FTA lines with declaration items via the `ITEM_MATCH` cell (`readItemMatchRule`, `matchItemName`, data in `COMPOSE_FTA_LINES`); the HS Code demo cells show the latest
   older-edition code (`xxxx.xx (HS year)`) under the current 6-digit HS code, informational only.
+- **Merge vs Compose shipments** (2026-12-08) — the old single "Merge field value" shipment is split so
+  each shipment has only one flow in review at a time (flows must finish in order): "Merge field value" =
+  flow 1 READY (`job-mfv-a`), flow 2 REVIEW (`job-mfv-b`, merge demo), flows 3-4 NEW (`job-mfv-e/f`);
+  "Compose field value" = flows 1-2 READY (`job-cfv-a/b`), flow 3 REVIEW (`job-mfv-c`, compose demo),
+  flow 4 NEW (`job-mfv-d`). The old "flow 3 stays openable" exception (`job-mfv-c` in the job-list
+  `isBlocked` and in the stepper) is gone.
+- **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
+  every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
+  READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
+  show a `message.warning`. The open flow has a ring. Documented on `/docs#user-flow` ("แถบ flow ในหน้างาน",
+  `FlowStepperDemo` in `DocsPage.tsx`).
 
 Follow the same pattern for each: add a `src/mock-data/*.mock.ts` file (if new data is needed), a
 `src/app/core/services/*.service.ts` wrapping it in an `Observable`, then a standalone

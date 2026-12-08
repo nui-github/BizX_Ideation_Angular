@@ -513,7 +513,7 @@ const MFV_HS_LEGACY_CODES: Record<string, { code: string; year: string }[]> = {
   '6111.30': [{ code: '6111.20', year: '2017' }, { code: '6111.90', year: '2012' }]
 };
 
-// Flow 3 of the "Merge field value" shipment compares the same three invoices against the customs
+// Flow 3 of the "Compose field value" shipment compares the same three invoices against the customs
 // XML ("ใบขนสินค้า"), which writes each item's description + colour + size into one field. xmlDesc is
 // what the XML says; a few differ on purpose (letter case — fine with a flexible rule; a wrong size
 // or colour — a genuine mismatch). See getCompositeFieldDemoResults.
@@ -3916,8 +3916,8 @@ const mockWorkflows: Workflow[] = [
     },
 
     // --- Shipment 18: "Merge field value" — same 4-flow CDS preset as shipment 14. Flow 1 is
-    // done; in flow 2 only Invoice + Packing List are uploaded and read (the rest still to
-    // upload); flows 3-4 haven't started. Flow 2's data is hand-built in
+    // done; flow 2 is the one in review (only Invoice + Packing List are uploaded and read, the
+    // rest still to upload); flows 3-4 haven't started. Flow 2's data is hand-built in
     // getMergeFieldValueDemoResults to demo the "items that couldn't be matched with the
     // invoice" section: the invoice lists 3 items, the packing list splits each into several
     // sub-rows whose quantities add back up to the invoice's, so row-by-row matching leaves
@@ -3976,8 +3976,108 @@ const mockWorkflows: Workflow[] = [
       mismatchedCount: 3
     },
     {
-      id: 'job-mfv-c',
+      id: 'job-mfv-e',
       reference: 'Merge field value',
+      expiryDate: '14 OCT 2026 17:00:00',
+      createdAt: '09 OCT 2026',
+      workflowName: 'Import Declaration Matching#1',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'ใบขนสินค้า': ComparisonDocStatus.MISSING,
+        'Invoice': ComparisonDocStatus.MISSING,
+        'Packing List': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 6,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-mfv-f',
+      reference: 'Merge field value',
+      expiryDate: '15 OCT 2026 17:00:00',
+      createdAt: '09 OCT 2026',
+      workflowName: 'Import Declaration Matching#2',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'Import Dec.': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'License': ComparisonDocStatus.MISSING,
+        'LPI': ComparisonDocStatus.MISSING,
+        'Other': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 5,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+
+    // --- Shipment 18b: "Compose field value" — same 4-flow CDS preset. Flows 1-2 are done, so flow 3
+    // (Import Declaration Matching#1) is the one in review: it demos composing the customs XML's
+    // Product Description from the invoice's description + colour + size (see
+    // getCompositeFieldDemoResults and composeRulesByJob). Flow 4 hasn't started. ---
+    {
+      id: 'job-cfv-a',
+      reference: 'Compose field value',
+      expiryDate: '12 OCT 2026 17:00:00',
+      createdAt: '09 OCT 2026',
+      workflowName: 'PO/PI Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      isLocked: true,
+      status: JobStatus.READY,
+      totalFieldsCount: 11,
+      accuracyScore: 100.0,
+      docs: {
+        'PO/PI': ComparisonDocStatus.LOCKED,
+        'Invoice': ComparisonDocStatus.LOCKED
+      },
+      progress: 100,
+      totalDocs: 2,
+      foundDocs: 2,
+      matchedCount: 2,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-cfv-b',
+      reference: 'Compose field value',
+      expiryDate: '13 OCT 2026 17:00:00',
+      createdAt: '09 OCT 2026',
+      workflowName: 'Shipping Doc Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      isLocked: true,
+      status: JobStatus.READY,
+      totalFieldsCount: 24,
+      accuracyScore: 100.0,
+      docs: {
+        'Invoice': ComparisonDocStatus.LOCKED,
+        'Packing List': ComparisonDocStatus.LOCKED,
+        'Bill of Lading': ComparisonDocStatus.LOCKED,
+        'FREIGHT INVOICE': ComparisonDocStatus.LOCKED,
+        'HS Code': ComparisonDocStatus.LOCKED,
+        'FTA Draft': ComparisonDocStatus.LOCKED
+      },
+      progress: 100,
+      totalDocs: 6,
+      foundDocs: 6,
+      matchedCount: 6,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-mfv-c',
+      reference: 'Compose field value',
       expiryDate: '14 OCT 2026 17:00:00',
       createdAt: '09 OCT 2026',
       workflowName: 'Import Declaration Matching#1',
@@ -4015,7 +4115,7 @@ const mockWorkflows: Workflow[] = [
     },
     {
       id: 'job-mfv-d',
-      reference: 'Merge field value',
+      reference: 'Compose field value',
       expiryDate: '15 OCT 2026 17:00:00',
       createdAt: '09 OCT 2026',
       workflowName: 'Import Declaration Matching#2',
@@ -4036,6 +4136,7 @@ const mockWorkflows: Workflow[] = [
       matchedCount: 0,
       mismatchedCount: 0
     },
+
 
     // --- Shipment 19: "Incoterm by freight terms" — 4-flow CDS preset. Flow 1 is done. Flow 2
     // (Shipping Doc Matching) uses a "value groups" compare rule on Incoterm: what the Bill of
@@ -6806,9 +6907,7 @@ const mockWorkflows: Workflow[] = [
                   // all docs matching isn't enough on its own (that's still PENDING) — so the next
                   // sub-item stays blocked until this one is actually READY.
                   const isWorkflowCompleted = (j: ComparisonJob) => j.status === JobStatus.READY;
-                  // The "Merge field value" demo's flow 3 stays openable even though its flow 2 is still
-                  // half-uploaded, so the compose-field-values demo can be reached directly.
-                  const isBlocked = job.id !== 'job-mfv-c' && seqIndex > 0 && shipmentJobs.slice(0, seqIndex).some(prevJob => !isWorkflowCompleted(prevJob));
+                  const isBlocked = seqIndex > 0 && shipmentJobs.slice(0, seqIndex).some(prevJob => !isWorkflowCompleted(prevJob));
                   
                   return (
                     <tr 
@@ -12118,10 +12217,12 @@ const mockWorkflows: Workflow[] = [
               </div>
             </div>
 
-            {/* Flow stepper — shows which job in this shipment's sequence is currently open.
-                Read-only (navigation between steps is already gated in the shipment job list).
-                Collapses once the matrix table below is scrolled, to free up table height, and
-                reappears once scrolled back to the top. */}
+            {/* Flow stepper — every job in this shipment's sequence. Colour = progress:
+                green = done (READY), blue = in progress (every earlier step is done, same rule the
+                shipment job list uses to unlock a job), grey = not started yet (locked).
+                Done and in-progress steps are clickable and open that job; the job that is open now
+                carries a ring. Collapses once the matrix table below is scrolled, to free up table
+                height, and reappears once scrolled back to the top. */}
             {(() => {
               const shipmentSteps = jobs.filter(j => j.reference === selectedJob.reference);
               return (
@@ -12129,29 +12230,46 @@ const mockWorkflows: Workflow[] = [
                 <div className="px-6 py-3 bg-slate-50/60 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
                   {shipmentSteps.map((step, idx) => {
                     const isActive = step.id === selectedJob.id;
+                    const isDone = step.status === JobStatus.READY;
+                    const reachable = shipmentSteps.slice(0, idx).every(prev => prev.status === JobStatus.READY);
+                    const state: 'done' | 'doing' | 'todo' = isDone ? 'done' : reachable ? 'doing' : 'todo';
                     const teamLabel = MOCK_TEAMS.find(team => team.value === step.assignedTeam)?.label || (language === 'TH' ? 'ยังไม่ได้กำหนด' : 'Unassigned');
+                    const tone = {
+                      done: { box: 'bg-emerald-50 border-emerald-300', ring: 'ring-2 ring-emerald-200 shadow-sm', circle: 'bg-emerald-500 text-white', name: 'text-emerald-900', team: 'text-emerald-500', hover: 'hover:bg-emerald-100/70 cursor-pointer' },
+                      doing: { box: 'bg-blue-50 border-blue-300', ring: 'ring-2 ring-blue-200 shadow-sm', circle: 'bg-blue-600 text-white', name: 'text-blue-900', team: 'text-blue-400', hover: 'hover:bg-blue-100/70 cursor-pointer' },
+                      todo: { box: 'bg-white border-slate-200', ring: '', circle: 'bg-slate-100 text-slate-400', name: 'text-slate-500', team: 'text-slate-300', hover: 'cursor-not-allowed' }
+                    }[state];
+                    const stateLabel = state === 'done' ? (language === 'TH' ? 'เสร็จแล้ว' : 'Done') : state === 'doing' ? (language === 'TH' ? 'กำลังทำ' : 'In progress') : (language === 'TH' ? 'ยังไม่เริ่ม' : 'Not started');
                     return (
                       <React.Fragment key={step.id}>
-                        {idx > 0 && <ChevronRight size={14} className="text-slate-300 shrink-0" />}
-                        <div
-                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border transition-all shrink-0 ${
-                            isActive ? 'bg-blue-50 border-blue-300 shadow-sm' : 'bg-white border-slate-200'
-                          }`}
+                        {idx > 0 && <ChevronRight size={14} className={`shrink-0 ${state === 'todo' ? 'text-slate-300' : 'text-emerald-300'}`} />}
+                        <button
+                          type="button"
+                          aria-current={isActive ? 'step' : undefined}
+                          title={`${stateLabel}${state !== 'todo' && !isActive ? (language === 'TH' ? ' · กดเพื่อไปดูงานนี้' : ' · click to open') : ''}`}
+                          onClick={() => {
+                            if (isActive) return;
+                            if (state === 'todo') {
+                              message.warning(language === 'TH' ? 'ไม่สามารถเริ่มงานนี้ได้ เนื่องจากขั้นตอนก่อนหน้ายังไม่เสร็จสมบูรณ์' : 'Cannot start this job because the previous step is not completed.');
+                              return;
+                            }
+                            setSelectedJob(step);
+                            setStep(1);
+                          }}
+                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border transition-all shrink-0 text-left ${tone.box} ${isActive ? `${tone.ring} cursor-default` : tone.hover}`}
                         >
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
-                            isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'
-                          }`}>
-                            {idx + 1}
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${tone.circle}`}>
+                            {state === 'done' ? <Check size={13} strokeWidth={3} /> : idx + 1}
                           </div>
                           <div className="flex flex-col items-start leading-tight">
-                            <span className={`text-[11px] font-black whitespace-nowrap ${isActive ? 'text-blue-900' : 'text-slate-500'}`}>
+                            <span className={`text-[11px] font-black whitespace-nowrap ${tone.name}`}>
                               {step.workflowName?.replace(/\s*\[[^\]]*\]\s*$/, '') || 'N/A'}
                             </span>
-                            <span className={`text-[9px] font-bold uppercase tracking-wide whitespace-nowrap ${isActive ? 'text-blue-400' : 'text-slate-300'}`}>
+                            <span className={`text-[9px] font-bold uppercase tracking-wide whitespace-nowrap ${tone.team}`}>
                               {teamLabel}
                             </span>
                           </div>
-                        </div>
+                        </button>
                       </React.Fragment>
                     );
                   })}

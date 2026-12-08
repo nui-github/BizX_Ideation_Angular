@@ -390,6 +390,49 @@ const SystemFlowPage: React.FC = () => (
   </>
 );
 
+// Mini replica of the flow stepper shown above the compare table of a job (DataComparison.tsx). One
+// shipment = one chain of flows; each chip is done (green) / doing (blue) / not started (grey).
+const STEPPER_STATES = [
+  { key: 'done', color: 'เขียว', label: 'เสร็จแล้ว', when: 'งานนี้ถูกกด "เสร็จสิ้น" แล้ว (สถานะ "เสร็จสมบูรณ์")', click: 'กดเพื่อไปดูงานนั้นได้ทันที (ข้อมูลที่ส่งแล้วอยู่ครบ)' },
+  { key: 'doing', color: 'น้ำเงิน', label: 'กำลังทำ', when: 'งานก่อนหน้าทุกงานเสร็จแล้ว แต่งานนี้ยังไม่เสร็จ (เปิดทำได้)', click: 'กดเพื่อไปทำงานนั้นได้' },
+  { key: 'todo', color: 'เทา', label: 'ยังไม่เริ่ม', when: 'ยังมีงานก่อนหน้าที่ไม่เสร็จ จึงเริ่มไม่ได้ (เสร็จทีละงานตามลำดับ)', click: 'กดแล้วขึ้นแจ้งเตือนว่าต้องทำงานก่อนหน้าให้เสร็จก่อน ไม่พาไปไหน' }
+] as const;
+
+const STEPPER_TONE = {
+  done: { chip: 'bg-emerald-50 border-emerald-300', dot: 'bg-emerald-500 text-white', title: 'text-emerald-900', sub: 'text-emerald-500', link: 'text-emerald-300' },
+  doing: { chip: 'bg-blue-50 border-blue-300', dot: 'bg-blue-600 text-white', title: 'text-blue-900', sub: 'text-blue-400', link: 'text-emerald-300' },
+  todo: { chip: 'bg-slate-50 border-slate-200', dot: 'bg-slate-200 text-slate-400', title: 'text-slate-400', sub: 'text-slate-300', link: 'text-slate-200' }
+} as const;
+
+const STEPPER_DEMO: { n: number; name: string; team: string; state: keyof typeof STEPPER_TONE; current?: boolean }[] = [
+  { n: 1, name: 'PO/PI Matching', team: 'CDS', state: 'done' },
+  { n: 2, name: 'Shipping Doc Matching', team: 'CDS', state: 'done' },
+  { n: 3, name: 'Import Declaration Matching#1', team: 'CUSTOMS', state: 'doing', current: true },
+  { n: 4, name: 'Import Declaration Matching#2', team: 'CUSTOMS', state: 'todo' }
+];
+
+const FlowStepperDemo: React.FC = () => (
+  <div className="px-6 py-3 bg-slate-50/60 border border-slate-200 rounded-xl flex items-center gap-1.5 overflow-x-auto">
+    {STEPPER_DEMO.map((st, i) => {
+      const tone = STEPPER_TONE[st.state];
+      return (
+        <React.Fragment key={st.n}>
+          {i > 0 && <ChevronRight size={14} className={`shrink-0 ${STEPPER_TONE[STEPPER_DEMO[i - 1].state === 'todo' || st.state === 'todo' ? 'todo' : 'done'].link}`} />}
+          <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border shrink-0 ${tone.chip} ${st.current ? 'ring-2 ring-blue-200 shadow-sm' : ''}`}>
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${tone.dot}`}>
+              {st.state === 'done' ? <Check size={13} strokeWidth={3} /> : st.n}
+            </div>
+            <div className="flex flex-col items-start leading-tight">
+              <span className={`text-[11px] font-black whitespace-nowrap ${tone.title}`}>{st.name}</span>
+              <span className={`text-[9px] font-bold uppercase tracking-wide whitespace-nowrap ${tone.sub}`}>{st.team}</span>
+            </div>
+          </div>
+        </React.Fragment>
+      );
+    })}
+  </div>
+);
+
 const UserFlowPage: React.FC = () => (
   <>
     <Hero
@@ -428,6 +471,38 @@ const UserFlowPage: React.FC = () => (
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section>
+      <SectionTitle title="แถบ flow ในหน้างาน" subtitle="แถบเหนือตารางเปรียบเทียบ บอกว่า Shipment นี้มีกี่ flow อยู่ flow ไหน และกดข้ามไปดู flow อื่นได้" />
+      <FlowStepperDemo />
+      <p className="text-[12px] text-slate-500 font-medium mt-2 mb-4">ตัวอย่าง: flow 1-2 เสร็จแล้ว กำลังทำ flow 3 (มีวงแหวนล้อมรอบ = flow ที่เปิดดูอยู่) flow 4 ยังเริ่มไม่ได้</p>
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden mb-4">
+        <table className="w-full text-left text-[13px]">
+          <thead>
+            <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-2.5 w-32">สี</th>
+              <th className="px-4 py-2.5">เมื่อไหร่</th>
+              <th className="px-4 py-2.5">กดแล้วเกิดอะไร</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STEPPER_STATES.map(st => (
+              <tr key={st.key} className="border-t border-slate-100 align-top">
+                <td className="px-4 py-2.5 font-bold" style={{ color: NAVY }}>{st.color} · {st.label}</td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium leading-relaxed">{st.when}</td>
+                <td className="px-4 py-2.5 text-slate-600 font-medium leading-relaxed">{st.click}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="list-disc pl-5 space-y-1 text-[13px] text-slate-600 font-medium leading-relaxed">
+        <li>flow ที่เปิดดูอยู่มีวงแหวนล้อมรอบ กดซ้ำไม่เกิดอะไร</li>
+        <li>เมื่อไป flow อื่น ระบบเปิดที่ขั้นแรกของ flow นั้น (ขั้นอัปโหลด/ตรวจสอบตามเดิม)</li>
+        <li>flow ที่เสร็จแล้วไม่ว่ากี่งานก็กดกลับไปดูได้ ส่วน flow ถัดไปจะเริ่มได้ก็ต่อเมื่อ flow ก่อนหน้าทุกอันเสร็จ จึงมี flow สถานะ "รอตรวจสอบ" ได้ทีละ flow เดียวใน Shipment</li>
+        <li>เส้นเชื่อมระหว่าง flow เป็นสีเขียวเมื่อ flow ปลายทางเริ่มได้แล้ว เป็นสีเทาเมื่อยังเริ่มไม่ได้</li>
+      </ul>
     </section>
   </>
 );
