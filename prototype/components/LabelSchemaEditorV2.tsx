@@ -215,7 +215,13 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [missingAns, setMissingAns] = useState<Record<string, 'none' | 'nomatch'>>({});
   const [quirksOn, setQuirksOn] = useState<Record<string, boolean>>(() => Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
   const [split, setSplit] = useState<'none' | 'rule'>('rule');
-  const [mergeCmp, setMergeCmp] = useState<'same' | 'contains' | 'regex' | 'num'>('same');
+  // Page-merge rules (screen-only). An empty `field` means the default invoice-number field.
+  type MergeOp = 'same' | 'contains' | 'regex' | 'num';
+  type MergeRuleRow = { id: number; field: string; op: MergeOp; value: string; ignoreCase: boolean; onMissing: 'join' | 'split' };
+  const newMergeRule = (id: number): MergeRuleRow => ({ id, field: '', op: 'same', value: '', ignoreCase: true, onMissing: 'join' });
+  const [mergeRules, setMergeRules] = useState<MergeRuleRow[]>(() => [newMergeRule(1)]);
+  const [mergeEditId, setMergeEditId] = useState<number | null>(null);
+  const mergeSeq = useRef(1);
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
   const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: UploadKind; size: number; at: string; sheets?: string[]; html?: Record<string, string>; text?: string }>>({});
@@ -259,7 +265,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
     window.clearTimeout(readTimer.current);
     setUploads({}); setReading({}); setLeftView('file'); setGenerated({});
-    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeCmp('same');
+    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeRules([newMergeRule(1)]); setMergeEditId(null); mergeSeq.current = 1;
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
   }, [p.open]);
@@ -1045,8 +1051,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {/* multi-page */}
                 {(() => {
                   const quirkCount = QUIRKS.filter(q => quirksOn[q.id] && !(q.id === 'attach' && split === 'none')).length;
-                  const setCount = (split === 'rule' ? 1 : 0) + quirkCount;
-                  const cmpLabel: Record<typeof mergeCmp, string> = { same: '', contains: t('คำที่ต้องมี', 'Word it must contain'), regex: t('รูปแบบ (regex)', 'Pattern (regex)'), num: t('ห่างกันไม่เกิน', 'Within') };
+                  const setCount = (split === 'rule' ? mergeRules.length : 0) + quirkCount;
                   return (
                 <section className="border-t border-[#f0f0f0] pt-4 flex flex-col gap-5" aria-labelledby="v2-pages-title">
                   <div className="flex flex-wrap gap-3 items-center justify-between">
@@ -1072,20 +1077,61 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                       {split === 'rule' && (
                         <div className="pl-6 flex flex-col gap-3">
                           <div className="flex flex-col gap-2">
-                            <span className="text-[12.5px] text-[#6b707b]">{t('ระบบดูช่องนี้ของทุกหน้า หน้าไหนมีค่าเหมือนกันจะถูกรวมเป็นเอกสารเดียว', 'The system looks at this field on every page; pages with the same value become one document.')}</span>
-                            <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-                              <label className="flex gap-1.5 items-center">{t('ดูจากช่อง', 'Look at field')} <select className={inputCls} defaultValue={mergeField} onChange={bump}>{enabledItems.map(i => <option key={keyOf(i)}>{i.label.name}</option>)}</select></label>
-                              <label className="flex gap-1.5 items-center">{t('ถือว่าเหมือนกันเมื่อ', 'Same when')} <select className={inputCls} value={mergeCmp} onChange={e => { setMergeCmp(e.target.value as typeof mergeCmp); bump(); }}><option value="same">{t('ค่าตรงกันทุกตัวอักษร', 'identical')}</option><option value="contains">{t('มีคำนี้อยู่ทั้งคู่', 'both contain a word')}</option><option value="regex">{t('ตรงกับรูปแบบ (regex)', 'both match a pattern (regex)')}</option><option value="num">{t('ตัวเลขห่างกันไม่เกิน', 'numbers within')}</option></select></label>
-                              {mergeCmp !== 'same' && (
-                                <label className="flex gap-1.5 items-center">{cmpLabel[mergeCmp]} <input type="text" placeholder={mergeCmp === 'regex' ? '^INV-' : mergeCmp === 'num' ? '0' : 'INV'} defaultValue={mergeCmp === 'num' ? '0' : ''} key={mergeCmp} className={`${inputCls} w-[120px]`} onChange={bump} /></label>
-                              )}
-                              {mergeCmp !== 'num' && <label className="flex gap-1.5 items-center"><input type="checkbox" defaultChecked onChange={bump} /> {t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case')}</label>}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <strong>{t(`เงื่อนไขรวมหน้า (${mergeRules.length} ข้อ)`, `Merge conditions (${mergeRules.length})`)}</strong>
+                                <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบเทียบแต่ละหน้ากับหน้าก่อนหน้า หน้าที่ตรงเงื่อนไขข้อใดข้อหนึ่งจะถูกรวมเป็นเอกสารเดียวกัน', 'Each page is compared with the one before it; a page that meets any condition joins that document.')}</p>
+                              </div>
+                              <button type="button" className={btnSmall} onClick={() => { const id = ++mergeSeq.current; setMergeRules(r => [...r, newMergeRule(id)]); setMergeEditId(id); bump(); }}>+ {t('เพิ่มเงื่อนไข', 'Add condition')}</button>
                             </div>
+                            {mergeRules.length === 0 && (
+                              <div className="border border-dashed border-[#d9d9d9] rounded-[6px] px-3 py-3 text-[12.5px] text-[#6b707b]">{t('ยังไม่มีเงื่อนไข ระบบจะไม่รวมหน้า กด "+ เพิ่มเงื่อนไข" เพื่อเพิ่มอย่างน้อย 1 ข้อ', 'No conditions yet, so no pages are merged. Press "+ Add condition" to add at least one.')}</div>
+                            )}
+                            {mergeRules.map((r, idx) => {
+                              const editing = mergeEditId === r.id;
+                              const fieldName = r.field || mergeField;
+                              const opText: Record<MergeOp, string> = { same: t('ค่าตรงกันทุกตัวอักษร', 'identical'), contains: t('มีคำนี้อยู่ทั้งคู่', 'both contain a word'), regex: t('ตรงกับรูปแบบ (regex)', 'both match a pattern (regex)'), num: t('ตัวเลขห่างกันไม่เกิน', 'numbers within') };
+                              const upd = (patch: Partial<MergeRuleRow>) => { setMergeRules(rs => rs.map(x => (x.id === r.id ? { ...x, ...patch } : x))); bump(); };
+                              const valueLabel = r.op === 'contains' ? t('คำที่ต้องมี', 'Word it must contain') : r.op === 'regex' ? t('รูปแบบ (regex)', 'Pattern (regex)') : t('ห่างกันไม่เกิน', 'Within');
+                              return (
+                                <div key={r.id} className={`border rounded-[6px] ${editing ? 'border-[#1f5df9] bg-[#fbfcff]' : 'border-[#f0f0f0] bg-white'}`}>
+                                  <div className="flex items-start gap-2.5 px-3 py-2.5">
+                                    <span className="shrink-0 w-6 h-6 rounded-full bg-[#e6edfe] text-[#1f5df9] text-[12.5px] font-semibold inline-flex items-center justify-center mt-0.5">{idx + 1}</span>
+                                    <div className="min-w-0 flex-1 text-[13.5px] leading-6">
+                                      <span>{t('ดูช่อง', 'Field')} <b className="font-semibold">{fieldName}</b> · {opText[r.op]}{r.op !== 'same' && r.value ? <> <b className="font-semibold">"{r.value}"</b></> : null}</span>
+                                      <div className="text-[12.5px] text-[#6b707b]">
+                                        {r.op !== 'num' && (r.ignoreCase ? t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case') : t('แยกตัวพิมพ์เล็กใหญ่', 'case sensitive'))}{r.op !== 'num' && ' · '}{t('ถ้าหน้านั้นหาช่องไม่เจอ ', 'if the field is missing: ')}{r.onMissing === 'join' ? t('ต่อกับหน้าก่อนหน้า', 'join the previous page') : t('เริ่มเป็นเอกสารใบใหม่', 'start a new document')}
+                                      </div>
+                                    </div>
+                                    <button type="button" className={iconBtn} aria-label={t(`แก้ไขเงื่อนไขข้อ ${idx + 1}`, `Edit condition ${idx + 1}`)} onClick={() => setMergeEditId(editing ? null : r.id)}><Pencil size={16} /></button>
+                                    <button type="button" className={`${iconBtn} hover:!text-[#f04542] hover:!bg-[#fff6f5]`} aria-label={t(`ลบเงื่อนไขข้อ ${idx + 1}`, `Delete condition ${idx + 1}`)}
+                                      onClick={() => { setMergeRules(rs => rs.filter(x => x.id !== r.id)); if (editing) setMergeEditId(null); bump(); }}><Trash2 size={16} /></button>
+                                  </div>
+                                  {editing && (
+                                    <div className="border-t border-[#f0f0f0] px-3 py-3 flex flex-col gap-3">
+                                      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                                        <label className="flex flex-col gap-1"><span className="text-[12.5px] text-[#6b707b]">{t('ดูจากช่อง', 'Look at field')}</span>
+                                          <select className={inputCls} value={fieldName} onChange={e => upd({ field: e.target.value })}>{enabledItems.map(i => <option key={keyOf(i)}>{i.label.name}</option>)}</select></label>
+                                        <label className="flex flex-col gap-1"><span className="text-[12.5px] text-[#6b707b]">{t('ถือว่าเหมือนกันเมื่อ', 'Same when')}</span>
+                                          <select className={inputCls} value={r.op} onChange={e => upd({ op: e.target.value as MergeOp, value: '' })}>{(Object.keys(opText) as MergeOp[]).map(k => <option key={k} value={k}>{opText[k]}</option>)}</select></label>
+                                        {r.op !== 'same' && (
+                                          <label className="flex flex-col gap-1"><span className="text-[12.5px] text-[#6b707b]">{valueLabel}</span>
+                                            <input type="text" className={inputCls} value={r.value} placeholder={r.op === 'regex' ? '^INV-' : r.op === 'num' ? '0' : 'INV'} onChange={e => upd({ value: e.target.value })} /></label>
+                                        )}
+                                        <label className="flex flex-col gap-1"><span className="text-[12.5px] text-[#6b707b]">{t('ถ้าหน้านั้นหาช่องนี้ไม่เจอ', 'If a page has no such field')}</span>
+                                          <select className={inputCls} value={r.onMissing} onChange={e => upd({ onMissing: e.target.value as 'join' | 'split' })}><option value="join">{t('ให้ต่อกับหน้าก่อนหน้า', 'joins the previous page')}</option><option value="split">{t('ให้เริ่มเป็นเอกสารใบใหม่', 'starts a new document')}</option></select></label>
+                                      </div>
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        {r.op !== 'num' ? <label className="flex gap-1.5 items-center"><input type="checkbox" checked={r.ignoreCase} onChange={e => upd({ ignoreCase: e.target.checked })} /> {t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case')}</label> : <span />}
+                                        <button type="button" className={btnSmall} onClick={() => setMergeEditId(null)}>{t('เรียบร้อย', 'Done')}</button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
-                          <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-                            <label className="flex gap-1.5 items-center">{t('หน้าที่หาช่องนี้ไม่เจอ', 'A page where the field is missing')} <select className={inputCls} onChange={bump}><option>{t('ให้ต่อกับหน้าก่อนหน้า', 'joins the previous page')}</option><option>{t('ให้เริ่มเป็นเอกสารใบใหม่', 'starts a new document')}</option></select></label>
-                            <button type="button" className={btnSmall} onClick={bump}>+ {t('เพิ่มเงื่อนไขอีกข้อ', 'Add another condition')}</button>
-                          </div>
+                          {mergeRules.length > 0 && (
                           <div className="flex flex-col gap-2 pt-1">
                             <strong>{t('ตัวอย่าง: หน้า 1-2 ของไฟล์นี้ เมื่อรวมกันแล้ว', 'Example: pages 1-2 of this file once merged')}</strong>
                             <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
@@ -1107,6 +1153,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                               </div>
                             </div>
                           </div>
+                          )}
                         </div>
                       )}
                     </div>

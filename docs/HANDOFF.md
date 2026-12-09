@@ -157,12 +157,15 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   flow 4 NEW (`job-mfv-d`). The old "flow 3 stays openable" exception (`job-mfv-c` in the job-list
   `isBlocked` and in the stepper) is gone.
 - **Label Schema v2 multi-page section** (2026-12-09, `LabelSchemaEditorV2.tsx`) — retitled "ไฟล์ที่มีหลายหน้า" with two
-  numbered blocks: (1) which pages are one document — "ไม่รวมหน้า" (default) vs "รวมหน้า" (pages with the same
-  <field> value merge); the before/after example sits inside the merge option and renders only when it is chosen; the
-  compare mode is controlled state (`mergeCmp`): the word/regex input shows only for contains/regex, the tolerance
-  input only for numbers, "ignore case" hidden for numbers; (2) tidy untidy table rows (the `QUIRKS` cards). Only the
-  "see attachment" quirk (`attach`) depends on merging, so it is disabled with a hint when "ไม่รวมหน้า" is chosen. The
-  header tag counts what is actually switched on instead of a fixed "2".
+  numbered blocks: (1) which pages are one document — "ไม่รวมหน้า" (default) vs "รวมหน้า"; (2) tidy untidy table rows
+  (the `QUIRKS` cards). The merge option holds a **list of merge conditions** (`mergeRules` state, screen-only, shape
+  mirrors `MergeRule` in `LabelSchemaSettings.tsx`: field / op same|contains|regex|num / value / ignoreCase / onMissing
+  join|split): each condition is one card with a one-line summary plus edit (pencil, expands an inline form) and delete
+  (trash); "+ เพิ่มเงื่อนไข" appends a new condition and opens it; with zero conditions an empty-state hint shows and the
+  before/after example is hidden. The word/regex input shows only for contains/regex, tolerance only for numbers, "ignore
+  case" is hidden for numbers. Copy says a page meeting ANY condition joins the previous document — an assumption, confirm
+  against the backend before porting. Only the "see attachment" quirk (`attach`) depends on merging, so it is disabled
+  with a hint when "ไม่รวมหน้า" is chosen. The header tag counts what is actually switched on.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
