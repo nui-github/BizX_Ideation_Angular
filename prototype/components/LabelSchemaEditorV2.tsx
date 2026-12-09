@@ -215,6 +215,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [missingAns, setMissingAns] = useState<Record<string, 'none' | 'nomatch'>>({});
   const [quirksOn, setQuirksOn] = useState<Record<string, boolean>>(() => Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
   const [split, setSplit] = useState<'none' | 'rule'>('rule');
+  const [mergeCmp, setMergeCmp] = useState<'same' | 'contains' | 'regex' | 'num'>('same');
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
   const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: UploadKind; size: number; at: string; sheets?: string[]; html?: Record<string, string>; text?: string }>>({});
@@ -258,7 +259,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
     window.clearTimeout(readTimer.current);
     setUploads({}); setReading({}); setLeftView('file'); setGenerated({});
-    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule');
+    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeCmp('same');
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
   }, [p.open]);
@@ -1042,74 +1043,89 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 </div>
 
                 {/* multi-page */}
-                <section className="border-t border-[#f0f0f0] pt-4 flex flex-col gap-4" aria-labelledby="v2-pages-title">
+                {(() => {
+                  const quirkCount = QUIRKS.filter(q => quirksOn[q.id] && !(q.id === 'attach' && split === 'none')).length;
+                  const setCount = (split === 'rule' ? 1 : 0) + quirkCount;
+                  const cmpLabel: Record<typeof mergeCmp, string> = { same: '', contains: t('คำที่ต้องมี', 'Word it must contain'), regex: t('รูปแบบ (regex)', 'Pattern (regex)'), num: t('ห่างกันไม่เกิน', 'Within') };
+                  return (
+                <section className="border-t border-[#f0f0f0] pt-4 flex flex-col gap-5" aria-labelledby="v2-pages-title">
                   <div className="flex flex-wrap gap-3 items-center justify-between">
                     <div>
-                      <h2 id="v2-pages-title" className="text-base font-semibold m-0">{t('เอกสารหลายหน้า', 'Multi-page documents')}</h2>
-                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบอ่านทีละหน้า แล้วรวมหน้าตามที่ตั้งไว้ตรงนี้ ตัวอย่างนี้มี 2 หน้า ระบบพบ 2 อย่างที่ต้องตั้งและเปิดไว้ให้แล้ว', 'The system reads page by page, then merges as set here. This sample has 2 pages; the system found 2 things to set and switched them on.')}</p>
+                      <h2 id="v2-pages-title" className="text-base font-semibold m-0">{t('ไฟล์ที่มีหลายหน้า', 'Files with several pages')}</h2>
+                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('ระบบอ่านทีละหน้า ถ้าเอกสารแบบนี้ยาวเกิน 1 หน้า ให้ตั้งสองเรื่อง คือ หน้าไหนนับเป็นเอกสารใบเดียวกัน และแถวในตารางที่ต่อกันข้ามหน้าให้จัดอย่างไร', 'The system reads page by page. If this document runs over one page, set two things: which pages are one document, and how table rows that run across pages are tidied.')}</p>
                     </div>
-                    <Tag tone="blue">{t('ตั้งแล้ว 2 อย่าง จากที่ระบบพบในตัวอย่าง', '2 set, found in the sample')}</Tag>
+                    <Tag tone={setCount ? 'blue' : undefined}>{setCount ? t(`ตั้งไว้ ${setCount} อย่าง`, `${setCount} set`) : t('ยังไม่ได้ตั้ง', 'Nothing set')}</Tag>
                   </div>
+
                   <div className="flex flex-col gap-2">
-                    <strong>{t('หน้าไหนเป็นเอกสารใบเดียวกัน', 'Which pages are one document')}</strong>
+                    <div>
+                      <strong>{t('1. หน้าไหนนับเป็นเอกสารใบเดียวกัน', '1. Which pages are one document')}</strong>
+                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('ใช้เมื่อไฟล์เดียวมีหลายหน้าของเอกสารใบเดียว เช่น ใบกำกับสินค้ายาว 2 หน้า', 'Use when one file holds several pages of one document, e.g. a 2-page invoice.')}</p>
+                    </div>
                     <div className={`border rounded-[6px] px-3 py-2.5 ${split === 'none' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
                       <label className="flex gap-2 items-start cursor-pointer"><input type="radio" name="v2-split" className="mt-1" checked={split === 'none'} onChange={() => { setSplit('none'); bump(); }} />
-                        <span>{t('อ่านแต่ละหน้าแยกกัน ไม่รวมหน้า (ค่าเริ่มต้น เมื่อไม่มีกฎรวมหน้า)', 'Read each page separately, no merging (default when there is no merge rule)')}</span></label>
+                        <span><b className="font-semibold">{t('ไม่รวมหน้า', 'Do not merge')}</b> {t('ถือว่าแต่ละหน้าเป็นเอกสารแยกกัน', 'each page is its own document')} <span className="text-[12.5px] text-[#6b707b]">{t('(ค่าเริ่มต้น)', '(default)')}</span></span></label>
                     </div>
-                    <div className={`border rounded-[6px] px-3 py-2.5 flex flex-col gap-2 ${split === 'rule' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
+                    <div className={`border rounded-[6px] px-3 py-2.5 flex flex-col gap-3 ${split === 'rule' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
                       <label className="flex gap-2 items-start cursor-pointer"><input type="radio" name="v2-split" className="mt-1" checked={split === 'rule'} onChange={() => { setSplit('rule'); bump(); }} />
-                        <span>{t('หน้าที่', 'Pages where')} <b>{mergeField}</b> {t('เท่ากันเป็นใบเดียวกัน', 'is equal are one document')} <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag> <span className="text-[12.5px] text-[#6b707b]">{t('หน้า 2 พิมพ์ INV-2026/0042 เหมือนหน้า 1', 'page 2 prints INV-2026/0042 like page 1')}</span></span></label>
+                        <span><b className="font-semibold">{t('รวมหน้า', 'Merge pages')}</b> {t('หน้าที่มี', 'pages with the same')} <b>{mergeField}</b> {t('เหมือนกัน ถือเป็นเอกสารใบเดียวกัน', 'are one document')} <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag> <span className="text-[12.5px] text-[#6b707b]">{t('หน้า 2 พิมพ์ INV-2026/0042 เหมือนหน้า 1', 'page 2 prints INV-2026/0042 like page 1')}</span></span></label>
                       {split === 'rule' && (
-                        <div className="pl-6 flex flex-col gap-2">
-                          <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-                            <label className="flex gap-1.5 items-center">{t('ใช้ field', 'Field')} <select className={inputCls} onChange={bump}>{enabledItems.map(i => <option key={keyOf(i)}>{i.label.name}</option>)}</select></label>
-                            <label className="flex gap-1.5 items-center">{t('ถือว่าเท่ากันเมื่อ', 'Equal when')} <select className={inputCls} onChange={bump}><option>{t('ตรงกันทุกตัว', 'identical')}</option><option>{t('มีคำนี้อยู่', 'contains')}</option><option>{t('ตรงกับรูปแบบ (regex)', 'matches (regex)')}</option><option>{t('ตัวเลขห่างกันไม่เกิน', 'numbers within')}</option></select></label>
-                            <label className="flex gap-1.5 items-center">{t('รูปแบบหรือคำ', 'Pattern')} <input type="text" placeholder="^INV-" className={`${inputCls} w-[120px]`} onChange={bump} /></label>
-                            <label className="flex gap-1.5 items-center">{t('ค่าเผื่อ', 'Tolerance')} <input type="text" defaultValue="0" className={`${inputCls} w-16`} onChange={bump} /></label>
-                            <label className="flex gap-1.5 items-center"><input type="checkbox" defaultChecked onChange={bump} /> {t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case')}</label>
+                        <div className="pl-6 flex flex-col gap-3">
+                          <div className="flex flex-col gap-2">
+                            <span className="text-[12.5px] text-[#6b707b]">{t('ระบบดูช่องนี้ของทุกหน้า หน้าไหนมีค่าเหมือนกันจะถูกรวมเป็นเอกสารเดียว', 'The system looks at this field on every page; pages with the same value become one document.')}</span>
+                            <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+                              <label className="flex gap-1.5 items-center">{t('ดูจากช่อง', 'Look at field')} <select className={inputCls} defaultValue={mergeField} onChange={bump}>{enabledItems.map(i => <option key={keyOf(i)}>{i.label.name}</option>)}</select></label>
+                              <label className="flex gap-1.5 items-center">{t('ถือว่าเหมือนกันเมื่อ', 'Same when')} <select className={inputCls} value={mergeCmp} onChange={e => { setMergeCmp(e.target.value as typeof mergeCmp); bump(); }}><option value="same">{t('ค่าตรงกันทุกตัวอักษร', 'identical')}</option><option value="contains">{t('มีคำนี้อยู่ทั้งคู่', 'both contain a word')}</option><option value="regex">{t('ตรงกับรูปแบบ (regex)', 'both match a pattern (regex)')}</option><option value="num">{t('ตัวเลขห่างกันไม่เกิน', 'numbers within')}</option></select></label>
+                              {mergeCmp !== 'same' && (
+                                <label className="flex gap-1.5 items-center">{cmpLabel[mergeCmp]} <input type="text" placeholder={mergeCmp === 'regex' ? '^INV-' : mergeCmp === 'num' ? '0' : 'INV'} defaultValue={mergeCmp === 'num' ? '0' : ''} key={mergeCmp} className={`${inputCls} w-[120px]`} onChange={bump} /></label>
+                              )}
+                              {mergeCmp !== 'num' && <label className="flex gap-1.5 items-center"><input type="checkbox" defaultChecked onChange={bump} /> {t('ไม่สนตัวพิมพ์เล็กใหญ่', 'ignore case')}</label>}
+                            </div>
                           </div>
                           <div className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-                            <label className="flex gap-1.5 items-center">{t('หน้าที่ไม่มีค่านี้', 'A page without it')} <select className={inputCls} onChange={bump}><option>{t('ต่อกับหน้าก่อนหน้า', 'joins the previous page')}</option><option>{t('เริ่มเป็นใบใหม่', 'starts a new document')}</option></select></label>
-                            <button type="button" className={btnSmall} onClick={bump}>+ {t('เพิ่มเงื่อนไข', 'Add condition')}</button>
+                            <label className="flex gap-1.5 items-center">{t('หน้าที่หาช่องนี้ไม่เจอ', 'A page where the field is missing')} <select className={inputCls} onChange={bump}><option>{t('ให้ต่อกับหน้าก่อนหน้า', 'joins the previous page')}</option><option>{t('ให้เริ่มเป็นเอกสารใบใหม่', 'starts a new document')}</option></select></label>
+                            <button type="button" className={btnSmall} onClick={bump}>+ {t('เพิ่มเงื่อนไขอีกข้อ', 'Add another condition')}</button>
                           </div>
-                          <span className="text-[12.5px] text-[#6b707b]">{t('เท่ากับ Merge Rules ของหน้าจอตอนนี้ เขียนเป็นประโยค ลักษณะพิเศษของตารางด้านล่างทำงานเฉพาะเมื่อเลือกข้อนี้', 'Same as the Merge Rules on today\'s screen, written as a sentence. The table quirks below only apply when this is chosen.')}</span>
                           <div className="flex flex-col gap-2 pt-1">
-                            <strong>{t('ตัวอย่างผลของการรวมหน้า', 'What merging pages does')}</strong>
-                          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                            <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                              <strong>{t('ก่อนรวมหน้า', 'Before merging')}</strong>
-                              <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
-                                <thead><tr>{[t('หน้า', 'Page'), t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
-                                <tbody>{MERGE_BEFORE.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.page}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className={`py-1 pr-2 border-b border-[#f0f0f0] ${r.marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{r.name}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
-                              </table></div>
-                              <span className="text-[12.5px] text-[#6b707b]">{t('4 แถว สินค้า CSM-01-0260 ซ้ำสองแถว และแถวแรกไม่มีชื่อสินค้าจริง', '4 rows; CSM-01-0260 appears twice and the first has no real item name')}</span>
+                            <strong>{t('ตัวอย่าง: หน้า 1-2 ของไฟล์นี้ เมื่อรวมกันแล้ว', 'Example: pages 1-2 of this file once merged')}</strong>
+                            <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                              <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                                <strong>{t('ที่ระบบอ่านได้ (แยกทีละหน้า)', 'As read (page by page)')}</strong>
+                                <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                                  <thead><tr>{[t('หน้า', 'Page'), t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                                  <tbody>{MERGE_BEFORE.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.page}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className={`py-1 pr-2 border-b border-[#f0f0f0] ${r.marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{r.name}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                                </table></div>
+                                <span className="text-[12.5px] text-[#6b707b]">{t('4 แถว รหัส CSM-01-0260 ขึ้นสองแถว และแถวแรกไม่มีชื่อสินค้าจริง (เขียนแค่ "ดูใบแนบ")', '4 rows; CSM-01-0260 appears twice and the first has no real item name (only "see attachment")')}</span>
+                              </div>
+                              <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                                <strong>{t('หลังรวมเป็นเอกสารใบเดียว', 'After merging into one document')}</strong>
+                                <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                                  <thead><tr>{[t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                                  <tbody>{MERGE_AFTER.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.name} {r.filled && <Tag tone="ok">{t('เติมจากใบแนบ', 'filled from attachment')}</Tag>}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                                </table></div>
+                                <span className="text-[12.5px] text-[#6b707b]">{t('3 แถว ตรงกับจำนวนรายการในใบกำกับ', '3 rows, matching the number of items on the invoice')}</span>
+                              </div>
                             </div>
-                            <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                              <strong>{t('หลังรวมหน้า', 'After merging')}</strong>
-                              <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
-                                <thead><tr>{[t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
-                                <tbody>{MERGE_AFTER.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.name} {r.filled && <Tag tone="ok">{t('เติมจากใบแนบ', 'filled from attachment')}</Tag>}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
-                              </table></div>
-                              <span className="text-[12.5px] text-[#6b707b]">{t('3 แถว ตรงกับจำนวนรายการในใบกำกับ', '3 rows, matching the number of items on the invoice')}</span>
-                            </div>
-                          </div>
                           </div>
                         </div>
                       )}
                     </div>
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ไฟล์เดียวมีหลายใบกำกับในตารางเดียว ตั้งที่ Rule Set ("แยกใบด้วยชื่อกลาง") ไม่ใช่ที่ Template', 'One file with several invoices in one table is set in the Rule Set ("split by central name"), not in the template.')}</p>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ถ้าไฟล์เดียวมีหลายใบกำกับอยู่ในตารางเดียวกัน (ไม่ใช่คนละหน้า) ให้ตั้งที่ Rule Set ("แยกใบด้วยชื่อกลาง") ไม่ใช่ตรงนี้', 'If one file holds several invoices in one table (not on separate pages), set it in the Rule Set ("split by central name"), not here.')}</p>
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <strong>{t('ลักษณะพิเศษของตาราง', 'Table quirks')}</strong>
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('เปิดเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเปิดข้อที่พบในตัวอย่างไว้ให้แล้ว แต่ละข้อมีตัวอย่างก่อนและหลัง', 'Switch on only what this document does. The system switched on what it found in the sample. Each has a before / after example.')}</p>
+                    <div>
+                      <strong>{t('2. จัดแถวในตารางที่พิมพ์มาไม่เรียบร้อย', '2. Tidy table rows that were printed untidily')}</strong>
+                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('เปิดเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเปิดข้อที่เจอในตัวอย่างให้แล้ว ข้อที่เปิดจะมีตัวอย่างก่อน-หลังให้ดู', 'Switch on only what this document does. The system switched on what it found in the sample; each one you switch on shows a before / after example.')}</p>
+                    </div>
                     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' }}>
                       {QUIRKS.map(q => {
-                        const on = !!quirksOn[q.id];
+                        const needsMerge = q.id === 'attach' && split === 'none';
+                        const on = !!quirksOn[q.id] && !needsMerge;
                         return (
-                          <div key={q.id} className={`border rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0 ${on ? 'border-[#1f5df9] bg-[#fbfcff]' : 'border-[#f0f0f0]'}`}>
-                            <label className="grid grid-cols-[36px_1fr] gap-2.5 items-start cursor-pointer">
-                              <input type="checkbox" className={`${swCls} mt-[3px]`} checked={on} onChange={e => { setQuirksOn(s => ({ ...s, [q.id]: e.target.checked })); bump(); }} />
+                          <div key={q.id} className={`border rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0 ${on ? 'border-[#1f5df9] bg-[#fbfcff]' : 'border-[#f0f0f0]'} ${needsMerge ? 'opacity-60' : ''}`}>
+                            <label className={`grid grid-cols-[36px_1fr] gap-2.5 items-start ${needsMerge ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+                              <input type="checkbox" className={`${swCls} mt-[3px]`} checked={on} disabled={needsMerge} onChange={e => { setQuirksOn(s => ({ ...s, [q.id]: e.target.checked })); bump(); }} />
                               <span><b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
                                 {q.found && <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag>}{' '}
                                 {q.exists && <Tag>{t('มีบนหน้าจอ v1', 'on the v1 screen')}</Tag>}
@@ -1117,6 +1133,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                               </span>
                             </label>
                             <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
+                            {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ข้อนี้ต้องใช้หน้าแนบ จึงต้องเลือก "รวมหน้า" ด้านบนก่อน', 'This needs the attachment page, so choose "Merge pages" above first.')}</p>}
                             {on && <p className="text-[12.5px] text-[#6b707b] bg-[#fafafa] rounded-[4px] px-2 py-1.5 m-0 break-words font-mono">{q.eg}</p>}
                           </div>
                         );
@@ -1124,6 +1141,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     </div>
                   </div>
                 </section>
+                  );
+                })()}
 
                 {/* advanced */}
                 <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
