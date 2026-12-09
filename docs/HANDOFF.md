@@ -156,6 +156,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "Compose field value" = flows 1-2 READY (`job-cfv-a/b`), flow 3 REVIEW (`job-mfv-c`, compose demo),
   flow 4 NEW (`job-mfv-d`). The old "flow 3 stays openable" exception (`job-mfv-c` in the job-list
   `isBlocked` and in the stepper) is gone.
+- **Label Schema v2 multi-page section** (2026-12-09, `LabelSchemaEditorV2.tsx`) — the Before/After merge example
+  tables now sit inside the "pages where <field> is equal are one document" option card (below its settings, under
+  "ตัวอย่างผลของการรวมหน้า") and only render when that option is selected; "read each page separately" shows no example.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

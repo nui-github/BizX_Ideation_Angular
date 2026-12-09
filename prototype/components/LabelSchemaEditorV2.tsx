@@ -1050,25 +1050,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     </div>
                     <Tag tone="blue">{t('ตั้งแล้ว 2 อย่าง จากที่ระบบพบในตัวอย่าง', '2 set, found in the sample')}</Tag>
                   </div>
-                  <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                    <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                      <strong>{t('ก่อนรวมหน้า', 'Before merging')}</strong>
-                      <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
-                        <thead><tr>{[t('หน้า', 'Page'), t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
-                        <tbody>{MERGE_BEFORE.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.page}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className={`py-1 pr-2 border-b border-[#f0f0f0] ${r.marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{r.name}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
-                      </table></div>
-                      <span className="text-[12.5px] text-[#6b707b]">{t('4 แถว สินค้า CSM-01-0260 ซ้ำสองแถว และแถวแรกไม่มีชื่อสินค้าจริง', '4 rows; CSM-01-0260 appears twice and the first has no real item name')}</span>
-                    </div>
-                    <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                      <strong>{t('หลังรวมหน้า', 'After merging')}</strong>
-                      <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
-                        <thead><tr>{[t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
-                        <tbody>{MERGE_AFTER.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.name} {r.filled && <Tag tone="ok">{t('เติมจากใบแนบ', 'filled from attachment')}</Tag>}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
-                      </table></div>
-                      <span className="text-[12.5px] text-[#6b707b]">{t('3 แถว ตรงกับจำนวนรายการในใบกำกับ', '3 rows, matching the number of items on the invoice')}</span>
-                    </div>
-                  </div>
-
                   <div className="flex flex-col gap-2">
                     <strong>{t('หน้าไหนเป็นเอกสารใบเดียวกัน', 'Which pages are one document')}</strong>
                     <div className={`border rounded-[6px] px-3 py-2.5 ${split === 'none' ? 'border-[#1f5df9]' : 'border-[#f0f0f0]'}`}>
@@ -1092,6 +1073,27 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                             <button type="button" className={btnSmall} onClick={bump}>+ {t('เพิ่มเงื่อนไข', 'Add condition')}</button>
                           </div>
                           <span className="text-[12.5px] text-[#6b707b]">{t('เท่ากับ Merge Rules ของหน้าจอตอนนี้ เขียนเป็นประโยค ลักษณะพิเศษของตารางด้านล่างทำงานเฉพาะเมื่อเลือกข้อนี้', 'Same as the Merge Rules on today\'s screen, written as a sentence. The table quirks below only apply when this is chosen.')}</span>
+                          <div className="flex flex-col gap-2 pt-1">
+                            <strong>{t('ตัวอย่างผลของการรวมหน้า', 'What merging pages does')}</strong>
+                          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                            <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                              <strong>{t('ก่อนรวมหน้า', 'Before merging')}</strong>
+                              <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                                <thead><tr>{[t('หน้า', 'Page'), t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                                <tbody>{MERGE_BEFORE.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.page}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className={`py-1 pr-2 border-b border-[#f0f0f0] ${r.marker ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1]' : ''}`}>{r.name}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                              </table></div>
+                              <span className="text-[12.5px] text-[#6b707b]">{t('4 แถว สินค้า CSM-01-0260 ซ้ำสองแถว และแถวแรกไม่มีชื่อสินค้าจริง', '4 rows; CSM-01-0260 appears twice and the first has no real item name')}</span>
+                            </div>
+                            <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
+                              <strong>{t('หลังรวมหน้า', 'After merging')}</strong>
+                              <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px]">
+                                <thead><tr>{[t('รหัสสินค้า', 'Item code'), t('ชื่อสินค้า', 'Description'), t('จำนวน', 'Qty')].map(h => <th key={h} className="text-left py-1 pr-2 border-b border-[#f0f0f0] font-semibold text-[#6b707b]">{h}</th>)}</tr></thead>
+                                <tbody>{MERGE_AFTER.map((r, i) => <tr key={i}><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.code}</td><td className="py-1 pr-2 border-b border-[#f0f0f0]">{r.name} {r.filled && <Tag tone="ok">{t('เติมจากใบแนบ', 'filled from attachment')}</Tag>}</td><td className="py-1 border-b border-[#f0f0f0] text-right">{r.qty}</td></tr>)}</tbody>
+                              </table></div>
+                              <span className="text-[12.5px] text-[#6b707b]">{t('3 แถว ตรงกับจำนวนรายการในใบกำกับ', '3 rows, matching the number of items on the invoice')}</span>
+                            </div>
+                          </div>
+                          </div>
                         </div>
                       )}
                     </div>
