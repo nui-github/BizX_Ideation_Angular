@@ -165,7 +165,11 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   before/after example is hidden. The word/regex input shows only for contains/regex, tolerance only for numbers, "ignore
   case" is hidden for numbers. Copy says a page meeting ANY condition joins the previous document — an assumption, confirm
   against the backend before porting. Only the "see attachment" quirk (`attach`) depends on merging, so it is disabled
-  with a hint when "ไม่รวมหน้า" is chosen. The header tag counts what is actually switched on.
+  with a hint when "ไม่รวมหน้า" is chosen. The header tag counts what is actually switched on. Block (2) is also a list
+  now: the `QUIRKS` that are on (`quirksOn`) show as cards with a Before / After box (parsed from the quirk's `eg` string)
+  and a trash button that switches it off; "+ เพิ่มการจัดแถว" (`quirkPickOpen`) opens a picker of the ones not yet added.
+  Quirks have no parameters yet, so there is no edit form. If the real backend gives them settings (e.g. key columns,
+  marker), add an edit form like the merge conditions.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

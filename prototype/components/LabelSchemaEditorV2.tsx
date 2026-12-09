@@ -222,6 +222,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [mergeRules, setMergeRules] = useState<MergeRuleRow[]>(() => [newMergeRule(1)]);
   const [mergeEditId, setMergeEditId] = useState<number | null>(null);
   const mergeSeq = useRef(1);
+  const [quirkPickOpen, setQuirkPickOpen] = useState(false);
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
   const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: UploadKind; size: number; at: string; sheets?: string[]; html?: Record<string, string>; text?: string }>>({});
@@ -265,7 +266,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
     window.clearTimeout(readTimer.current);
     setUploads({}); setReading({}); setLeftView('file'); setGenerated({});
-    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeRules([newMergeRule(1)]); setMergeEditId(null); mergeSeq.current = 1;
+    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeRules([newMergeRule(1)]); setMergeEditId(null); mergeSeq.current = 1; setQuirkPickOpen(false);
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
   }, [p.open]);
@@ -1161,31 +1162,68 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <div>
-                      <strong>{t('2. จัดแถวในตารางที่พิมพ์มาไม่เรียบร้อย', '2. Tidy table rows that were printed untidily')}</strong>
-                      <p className="text-[12.5px] text-[#6b707b] m-0">{t('เปิดเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเปิดข้อที่เจอในตัวอย่างให้แล้ว ข้อที่เปิดจะมีตัวอย่างก่อน-หลังให้ดู', 'Switch on only what this document does. The system switched on what it found in the sample; each one you switch on shows a before / after example.')}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong>{t(`2. จัดแถวในตาราง (${quirkCount} ข้อ)`, `2. Tidy table rows (${quirkCount})`)}</strong>
+                        <p className="text-[12.5px] text-[#6b707b] m-0">{t('ใช้เมื่อตารางในเอกสารพิมพ์มาไม่เรียบร้อย เช่น แถวถูกตัดข้ามหน้า เลือกเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเพิ่มข้อที่เจอในตัวอย่างให้แล้ว', 'Use when the table in this document is printed untidily, e.g. a row cut across pages. Add only what applies; the system added what it found in the sample.')}</p>
+                      </div>
+                      <button type="button" className={btnSmall} onClick={() => setQuirkPickOpen(o => !o)} aria-expanded={quirkPickOpen}>{quirkPickOpen ? t('ปิดรายการ', 'Close list') : `+ ${t('เพิ่มการจัดแถว', 'Add a tidy-up')}`}</button>
                     </div>
-                    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' }}>
-                      {QUIRKS.map(q => {
-                        const needsMerge = q.id === 'attach' && split === 'none';
-                        const on = !!quirksOn[q.id] && !needsMerge;
-                        return (
-                          <div key={q.id} className={`border rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0 ${on ? 'border-[#1f5df9] bg-[#fbfcff]' : 'border-[#f0f0f0]'} ${needsMerge ? 'opacity-60' : ''}`}>
-                            <label className={`grid grid-cols-[36px_1fr] gap-2.5 items-start ${needsMerge ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
-                              <input type="checkbox" className={`${swCls} mt-[3px]`} checked={on} disabled={needsMerge} onChange={e => { setQuirksOn(s => ({ ...s, [q.id]: e.target.checked })); bump(); }} />
-                              <span><b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
-                                {q.found && <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag>}{' '}
-                                {q.exists && <Tag>{t('มีบนหน้าจอ v1', 'on the v1 screen')}</Tag>}
+
+                    {quirkPickOpen && (
+                      <div className="border border-[#1f5df9] rounded-[6px] bg-[#fbfcff] px-3 py-2.5 flex flex-col gap-1">
+                        <span className="text-[12.5px] text-[#6b707b]">{t('เลือกปัญหาที่เอกสารแบบนี้เจอ', 'Pick the problem this document has')}</span>
+                        {QUIRKS.filter(q => !quirksOn[q.id]).length === 0 && <span className="text-[12.5px] text-[#6b707b] py-1">{t('เพิ่มครบทุกข้อแล้ว', 'Everything is already added.')}</span>}
+                        {QUIRKS.filter(q => !quirksOn[q.id]).map(q => {
+                          const needsMerge = q.id === 'attach' && split === 'none';
+                          return (
+                            <div key={q.id} className={`flex items-start gap-3 py-2 border-t border-[#f0f0f0] first:border-t-0 ${needsMerge ? 'opacity-60' : ''}`}>
+                              <div className="min-w-0 flex-1">
+                                <b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
                                 {q.apiOnly && <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'API only today')}</Tag>}
-                              </span>
-                            </label>
-                            <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
-                            {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ข้อนี้ต้องใช้หน้าแนบ จึงต้องเลือก "รวมหน้า" ด้านบนก่อน', 'This needs the attachment page, so choose "Merge pages" above first.')}</p>}
-                            {on && <p className="text-[12.5px] text-[#6b707b] bg-[#fafafa] rounded-[4px] px-2 py-1.5 m-0 break-words font-mono">{q.eg}</p>}
+                                <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
+                                {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ต้องเลือก "รวมหน้า" ด้านบนก่อน (ข้อนี้ใช้หน้าแนบ)', 'Choose "Merge pages" above first (this uses the attachment page).')}</p>}
+                              </div>
+                              <button type="button" className={btnSmall} disabled={needsMerge} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: true })); bump(); }}>{t('เพิ่ม', 'Add')}</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {quirkCount === 0 && !QUIRKS.some(q => quirksOn[q.id]) && (
+                      <div className="border border-dashed border-[#d9d9d9] rounded-[6px] px-3 py-3 text-[12.5px] text-[#6b707b]">{t('ยังไม่ได้เพิ่มการจัดแถว ระบบจะใช้ตารางตามที่อ่านได้ กด "+ เพิ่มการจัดแถว" ถ้าตารางมีปัญหา', 'Nothing added; the table is used as read. Press "+ Add a tidy-up" if the table has a problem.')}</div>
+                    )}
+
+                    {QUIRKS.filter(q => quirksOn[q.id]).map(q => {
+                      const needsMerge = q.id === 'attach' && split === 'none';
+                      const [beforeRaw, afterRaw = ''] = q.eg.replace(/^ก่อน\s*/, '').split(/\s*→\s*หลัง\s*/);
+                      const beforeLines = beforeRaw.split(/\s+\/\s+/);
+                      return (
+                        <div key={q.id} className={`border rounded-[6px] bg-white ${needsMerge ? 'border-[#f9e3a1]' : 'border-[#f0f0f0]'}`}>
+                          <div className="flex items-start gap-2.5 px-3 py-2.5">
+                            <div className="min-w-0 flex-1">
+                              <b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
+                              {q.found && <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag>}{' '}
+                              {q.apiOnly && <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'API only today')}</Tag>}
+                              <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
+                              {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ยังไม่ทำงาน เพราะเลือก "ไม่รวมหน้า" ด้านบน (ข้อนี้ใช้หน้าแนบ)', 'Not active: "Do not merge" is chosen above (this uses the attachment page).')}</p>}
+                            </div>
+                            <button type="button" className={`${iconBtn} hover:!text-[#f04542] hover:!bg-[#fff6f5]`} aria-label={t(`เอาออก ${q.th}`, `Remove ${q.en}`)} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: false })); bump(); }}><Trash2 size={16} /></button>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div className="grid gap-2 px-3 pb-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+                            <div className="rounded-[4px] bg-[#fafafa] px-2.5 py-2 text-[12.5px] min-w-0">
+                              <div className="text-[#6b707b] font-semibold mb-0.5">{t('ก่อน', 'Before')}</div>
+                              {beforeLines.map((ln, i) => <div key={i} className="break-words font-mono">{ln}</div>)}
+                            </div>
+                            <div className="rounded-[4px] bg-[#f3fbf6] px-2.5 py-2 text-[12.5px] min-w-0">
+                              <div className="text-[#00994d] font-semibold mb-0.5">{t('หลัง', 'After')}</div>
+                              <div className="break-words font-mono">{afterRaw}</div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </section>
                   );
