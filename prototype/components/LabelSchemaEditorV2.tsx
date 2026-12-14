@@ -202,6 +202,84 @@ const Paper: React.FC<{
 
 /* ------------------------------------------------------------------ main component */
 
+/* ---- table tidy-ups: plain wording + a small before/after picture for each one (non-tech admins) ---- */
+type VisCell = string | { v: string; hl?: 'bad' | 'good' };
+type VisTable = { cols: [string, string][]; rows: VisCell[][] };
+const QUIRK_UI: Record<string, { th: string; en: string; descTh: string; descEn: string; before: VisTable; after: VisTable }> = {
+  attach: {
+    th: 'ชื่อสินค้าเขียนแค่ "ดูใบแนบ"', en: 'Item name just says "see attachment"',
+    descTh: 'ชื่อสินค้าจริงไปอยู่ที่หน้าแนบ ระบบจะเอาชื่อจากหน้าแนบมาใส่ให้ แล้วตัดแถวของหน้าแนบทิ้ง',
+    descEn: 'The real item name sits on the attachment page. The system puts that name in and drops the attachment row.',
+    before: { cols: [['หน้า', 'Page'], ['รหัส', 'Code'], ['ชื่อสินค้า', 'Item']], rows: [[ '1', '0251', 'PLATFORM-SMALL'], ['1', '0260', { v: 'AS PER ATTACHMENT', hl: 'bad' }], ['2', '0260', 'PLATFORM-MINI, GREY']] },
+    after: { cols: [['รหัส', 'Code'], ['ชื่อสินค้า', 'Item']], rows: [['0251', 'PLATFORM-SMALL'], ['0260', { v: 'PLATFORM-MINI, GREY', hl: 'good' }]] }
+  },
+  cont: {
+    th: 'ชื่อสินค้าถูกตัดขาดข้ามหน้า', en: 'Item name cut off at a page break',
+    descTh: 'ชื่อสินค้ายาวจนครึ่งหลังไปขึ้นหน้าถัดไปโดยไม่มีรหัส ระบบจะต่อสองครึ่งกลับเป็นแถวเดียว',
+    descEn: 'A long item name runs onto the next page with no code. The system joins the two halves back into one row.',
+    before: { cols: [['หน้า', 'Page'], ['รหัส', 'Code'], ['ชื่อสินค้า', 'Item']], rows: [['1', '0251', { v: 'PLATFORM-SMALL, WHITE,', hl: 'bad' }], ['2', { v: '(ไม่มี)', hl: 'bad' }, { v: 'FOLDABLE', hl: 'bad' }]] },
+    after: { cols: [['รหัส', 'Code'], ['ชื่อสินค้า', 'Item']], rows: [['0251', { v: 'PLATFORM-SMALL, WHITE, FOLDABLE', hl: 'good' }]] }
+  },
+  carry: {
+    th: 'พิมพ์ค่าแค่แถวแรก แถวถัดไปเว้นว่าง', en: 'Value printed once, next rows left blank',
+    descTh: 'ช่องที่เว้นว่างไว้ แปลว่าใช้ค่าเดียวกับแถวบน ระบบจะเติมค่าให้ครบทุกแถว',
+    descEn: 'A blank cell means "same as the row above". The system fills every row.',
+    before: { cols: [['เลขใบกำกับ', 'Invoice no.'], ['สินค้า', 'Item']], rows: [['INV-0042', 'A'], [{ v: '', hl: 'bad' }, 'B'], [{ v: '', hl: 'bad' }, 'C']] },
+    after: { cols: [['เลขใบกำกับ', 'Invoice no.'], ['สินค้า', 'Item']], rows: [['INV-0042', 'A'], [{ v: 'INV-0042', hl: 'good' }, 'B'], [{ v: 'INV-0042', hl: 'good' }, 'C']] }
+  },
+  keyfill: {
+    th: 'ชื่อสินค้าอยู่แค่ในหน้าสรุป', en: 'Item name only on a summary page',
+    descTh: 'แถวรายกล่องไม่มีชื่อสินค้า ระบบจะหยิบชื่อจากแถวอื่นที่รหัสเดียวกัน แล้วตัดแถวที่มีไว้แค่บอกชื่อทิ้ง',
+    descEn: 'Per-carton rows have no item name. The system takes it from the row with the same code and drops the name-only row.',
+    before: { cols: [['รหัส', 'Code'], ['ชื่อสินค้า', 'Item'], ['จำนวน', 'Qty']], rows: [['0251', 'PLATFORM-SMALL', '—'], ['0251', { v: '', hl: 'bad' }, '24']] },
+    after: { cols: [['รหัส', 'Code'], ['ชื่อสินค้า', 'Item'], ['จำนวน', 'Qty']], rows: [['0251', { v: 'PLATFORM-SMALL', hl: 'good' }, '24']] }
+  },
+  collapse: {
+    th: 'สินค้ารายการเดียว แต่ตารางแตกเป็นหลายบรรทัด', en: 'One item split over several lines',
+    descTh: 'รวมทุกแถวของตารางให้เหลือแถวเดียว ใช้กับเอกสารที่มีสินค้าแค่รายการเดียว',
+    descEn: 'Merge all table rows into one row, for documents with a single item.',
+    before: { cols: [['ลำดับ', 'No.'], ['รหัส', 'Code']], rows: [['33', { v: 'PFY260113W', hl: 'bad' }], ['34', { v: 'PFY260113WA', hl: 'bad' }]] },
+    after: { cols: [['ลำดับ', 'No.'], ['รหัส', 'Code']], rows: [[{ v: '33 34', hl: 'good' }, { v: 'PFY260113W PFY260113WA', hl: 'good' }]] }
+  },
+  itemlines: {
+    th: 'สินค้าเดียวพิมพ์สองบรรทัด', en: 'One item printed on two lines',
+    descTh: 'บรรทัดที่ไม่มีลำดับที่ ใต้บรรทัดที่มี ในหน้าเดียวกัน คือบรรทัดต่อของสินค้าเดิม ระบบจะรวมเข้าบรรทัดบน',
+    descEn: 'A line with no number under one that has it, on the same page, belongs to the same item. The system merges it up.',
+    before: { cols: [['ลำดับ', 'No.'], ['สินค้า', 'Item'], ['จำนวน', 'Qty']], rows: [['1', 'CAPS', '80'], [{ v: '', hl: 'bad' }, { v: '', hl: 'bad' }, { v: '611', hl: 'bad' }]] },
+    after: { cols: [['ลำดับ', 'No.'], ['สินค้า', 'Item'], ['จำนวน', 'Qty']], rows: [['1', 'CAPS', { v: '691', hl: 'good' }]] }
+  },
+  last: {
+    th: 'ยอดรวมพิมพ์ซ้ำ ให้ใช้ค่าสุดท้าย', en: 'Total printed again: use the last one',
+    descTh: 'ปกติระบบใช้ค่าแรกที่เจอ ข้อนี้ให้ใช้ค่าที่อยู่หน้าสุดท้ายแทน เช่น ยอดรวมที่พิมพ์ยกไปทุกหน้า',
+    descEn: 'Normally the first value found is used. This uses the one on the last page instead, e.g. a total carried over on every page.',
+    before: { cols: [['หน้า', 'Page'], ['ยอดรวม', 'Total']], rows: [['1', { v: '1,230.00 (ยกไป)', hl: 'bad' }], ['3', '2,915.00']] },
+    after: { cols: [['ยอดรวมที่ใช้', 'Total used']], rows: [[{ v: '2,915.00', hl: 'good' }]] }
+  },
+  rowsplit: {
+    th: 'ตารางมีแถวหลักและแถวย่อย', en: 'Table has main rows and sub rows',
+    descTh: 'เช่น สไตล์หนึ่งแถว ตามด้วยไซซ์หลายแถว ระบบจะจดไว้ว่าแถวไหนเป็นแถวย่อยของแถวไหน',
+    descEn: 'E.g. one style row followed by size rows. The system notes which row belongs to which.',
+    before: { cols: [['สไตล์', 'Style'], ['ไซซ์', 'Size'], ['จำนวน', 'Qty']], rows: [['STYLE-01', '', '120'], [{ v: '', hl: 'bad' }, 'S', '40']] },
+    after: { cols: [['สไตล์', 'Style'], ['ไซซ์', 'Size'], ['จำนวน', 'Qty']], rows: [['STYLE-01', '', '120'], [{ v: '↳ ของ STYLE-01', hl: 'good' }, 'S', '40']] }
+  }
+};
+
+const QuirkMini: React.FC<{ vis: VisTable; tone: 'before' | 'after'; isTh: boolean; label: string }> = ({ vis, tone, isTh, label }) => (
+  <div className={`rounded-[6px] px-2.5 py-2 min-w-0 flex-1 ${tone === 'before' ? 'bg-[#fafafa]' : 'bg-[#f3fbf6]'}`}>
+    <div className={`text-[12px] font-semibold mb-1 ${tone === 'before' ? 'text-[#6b707b]' : 'text-[#00994d]'}`}>{label}</div>
+    <div className="overflow-x-auto"><table className="w-full border-collapse text-[12px]">
+      <thead><tr>{vis.cols.map((c, i) => <th key={i} className="text-left font-medium text-[#6b707b] pr-2 pb-0.5 whitespace-nowrap">{isTh ? c[0] : c[1]}</th>)}</tr></thead>
+      <tbody>{vis.rows.map((r, ri) => (
+        <tr key={ri}>{r.map((c, ci) => {
+          const cell = typeof c === 'string' ? { v: c } : c;
+          const hl = 'hl' in cell ? cell.hl : undefined;
+          return <td key={ci} className={`pr-2 py-0.5 align-top break-words ${hl === 'bad' ? 'bg-[#fef8e6] shadow-[inset_0_0_0_1px_#f9e3a1] rounded-[2px]' : hl === 'good' ? 'bg-[#e6f7ee] shadow-[inset_0_0_0_1px_#b7e6cc] rounded-[2px]' : ''}`}>{cell.v === '' ? <span className="text-[#b0b4bb] italic">{isTh ? 'ว่าง' : 'blank'}</span> : cell.v}</td>;
+        })}</tr>
+      ))}</tbody>
+    </table></div>
+  </div>
+);
+
 export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const t = (th: string, en: string) => (p.isTh ? th : en);
 
@@ -222,7 +300,6 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
   const [mergeRules, setMergeRules] = useState<MergeRuleRow[]>(() => [newMergeRule(1)]);
   const [mergeEditId, setMergeEditId] = useState<number | null>(null);
   const mergeSeq = useRef(1);
-  const [quirkPickOpen, setQuirkPickOpen] = useState(false);
   const [pdfSamples, setPdfSamples] = useState<Record<string, string>>({});
   // A sample file picked on this screen: its preview, and whether the "read it again" pass is still running.
   const [uploads, setUploads] = useState<Record<string, { url: string; name: string; kind: UploadKind; size: number; at: string; sheets?: string[]; html?: Record<string, string>; text?: string }>>({});
@@ -266,7 +343,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     (Object.values(uploads) as { url: string }[]).forEach(u => URL.revokeObjectURL(u.url));
     window.clearTimeout(readTimer.current);
     setUploads({}); setReading({}); setLeftView('file'); setGenerated({});
-    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeRules([newMergeRule(1)]); setMergeEditId(null); mergeSeq.current = 1; setQuirkPickOpen(false);
+    setAnswers({}); setMissingAns({}); setPdfSamples({}); setAddOpen(false); setAdvOpen(false); setSplit('rule'); setMergeRules([newMergeRule(1)]); setMergeEditId(null); mergeSeq.current = 1;
     setQuirksOn(Object.fromEntries(QUIRKS.map(q => [q.id, !!q.found])));
     pendingAdd.current = null;
   }, [p.open]);
@@ -1161,70 +1238,57 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     <p className="text-[12.5px] text-[#6b707b] m-0">{t('ถ้าไฟล์เดียวมีหลายใบกำกับอยู่ในตารางเดียวกัน (ไม่ใช่คนละหน้า) ให้ตั้งที่ Rule Set ("แยกใบด้วยชื่อกลาง") ไม่ใช่ตรงนี้', 'If one file holds several invoices in one table (not on separate pages), set it in the Rule Set ("split by central name"), not here.')}</p>
                   </div>
 
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <strong>{t(`2. จัดแถวในตาราง (${quirkCount} ข้อ)`, `2. Tidy table rows (${quirkCount})`)}</strong>
-                        <p className="text-[12.5px] text-[#6b707b] m-0">{t('ใช้เมื่อตารางในเอกสารพิมพ์มาไม่เรียบร้อย เช่น แถวถูกตัดข้ามหน้า เลือกเฉพาะข้อที่เอกสารแบบนี้เป็น ระบบเพิ่มข้อที่เจอในตัวอย่างให้แล้ว', 'Use when the table in this document is printed untidily, e.g. a row cut across pages. Add only what applies; the system added what it found in the sample.')}</p>
-                      </div>
-                      <button type="button" className={btnSmall} onClick={() => setQuirkPickOpen(o => !o)} aria-expanded={quirkPickOpen}>{quirkPickOpen ? t('ปิดรายการ', 'Close list') : `+ ${t('เพิ่มการจัดแถว', 'Add a tidy-up')}`}</button>
-                    </div>
-
-                    {quirkPickOpen && (
-                      <div className="border border-[#1f5df9] rounded-[6px] bg-[#fbfcff] px-3 py-2.5 flex flex-col gap-1">
-                        <span className="text-[12.5px] text-[#6b707b]">{t('เลือกปัญหาที่เอกสารแบบนี้เจอ', 'Pick the problem this document has')}</span>
-                        {QUIRKS.filter(q => !quirksOn[q.id]).length === 0 && <span className="text-[12.5px] text-[#6b707b] py-1">{t('เพิ่มครบทุกข้อแล้ว', 'Everything is already added.')}</span>}
-                        {QUIRKS.filter(q => !quirksOn[q.id]).map(q => {
-                          const needsMerge = q.id === 'attach' && split === 'none';
-                          return (
-                            <div key={q.id} className={`flex items-start gap-3 py-2 border-t border-[#f0f0f0] first:border-t-0 ${needsMerge ? 'opacity-60' : ''}`}>
-                              <div className="min-w-0 flex-1">
-                                <b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
-                                {q.apiOnly && <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'API only today')}</Tag>}
-                                <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
-                                {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ต้องเลือก "รวมหน้า" ด้านบนก่อน (ข้อนี้ใช้หน้าแนบ)', 'Choose "Merge pages" above first (this uses the attachment page).')}</p>}
-                              </div>
-                              <button type="button" className={btnSmall} disabled={needsMerge} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: true })); bump(); }}>{t('เพิ่ม', 'Add')}</button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {quirkCount === 0 && !QUIRKS.some(q => quirksOn[q.id]) && (
-                      <div className="border border-dashed border-[#d9d9d9] rounded-[6px] px-3 py-3 text-[12.5px] text-[#6b707b]">{t('ยังไม่ได้เพิ่มการจัดแถว ระบบจะใช้ตารางตามที่อ่านได้ กด "+ เพิ่มการจัดแถว" ถ้าตารางมีปัญหา', 'Nothing added; the table is used as read. Press "+ Add a tidy-up" if the table has a problem.')}</div>
-                    )}
-
-                    {QUIRKS.filter(q => quirksOn[q.id]).map(q => {
+                  {(() => {
+                    const onList = QUIRKS.filter(q => quirksOn[q.id]);
+                    const offList = QUIRKS.filter(q => !quirksOn[q.id]);
+                    const card = (q: typeof QUIRKS[number], on: boolean) => {
+                      const ui = QUIRK_UI[q.id];
                       const needsMerge = q.id === 'attach' && split === 'none';
-                      const [beforeRaw, afterRaw = ''] = q.eg.replace(/^ก่อน\s*/, '').split(/\s*→\s*หลัง\s*/);
-                      const beforeLines = beforeRaw.split(/\s+\/\s+/);
                       return (
-                        <div key={q.id} className={`border rounded-[6px] bg-white ${needsMerge ? 'border-[#f9e3a1]' : 'border-[#f0f0f0]'}`}>
-                          <div className="flex items-start gap-2.5 px-3 py-2.5">
+                        <div key={q.id} className={`border rounded-[6px] px-3.5 py-3 flex flex-col gap-2.5 min-w-0 ${on ? (needsMerge ? 'border-[#f9e3a1] bg-white' : 'border-[#1f5df9] bg-[#fbfcff]') : 'border-[#f0f0f0] bg-white'}`}>
+                          <div className="flex items-start gap-3">
                             <div className="min-w-0 flex-1">
-                              <b className="font-semibold">{p.isTh ? q.th : q.en}</b>{' '}
+                              <b className="font-semibold">{ui ? (p.isTh ? ui.th : ui.en) : (p.isTh ? q.th : q.en)}</b>{' '}
                               {q.found && <Tag tone="blue">{t('ระบบพบในตัวอย่าง', 'found in the sample')}</Tag>}{' '}
                               {q.apiOnly && <Tag>{t('ตอนนี้ตั้งได้ทาง API เท่านั้น', 'API only today')}</Tag>}
-                              <p className="text-[12.5px] text-[#6b707b] m-0">{p.isTh ? q.descTh : q.descEn}</p>
-                              {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0">{t('ยังไม่ทำงาน เพราะเลือก "ไม่รวมหน้า" ด้านบน (ข้อนี้ใช้หน้าแนบ)', 'Not active: "Do not merge" is chosen above (this uses the attachment page).')}</p>}
+                              <p className="text-[12.5px] text-[#6b707b] m-0">{ui ? (p.isTh ? ui.descTh : ui.descEn) : (p.isTh ? q.descTh : q.descEn)}</p>
                             </div>
-                            <button type="button" className={`${iconBtn} hover:!text-[#f04542] hover:!bg-[#fff6f5]`} aria-label={t(`เอาออก ${q.th}`, `Remove ${q.en}`)} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: false })); bump(); }}><Trash2 size={16} /></button>
+                            {on
+                              ? <button type="button" className={btnSmall} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: false })); bump(); }}>{t('เอาออก', 'Remove')}</button>
+                              : <button type="button" className={`${btnSmall} !border-[#1f5df9] !text-[#1f5df9] disabled:!border-[#d9d9d9] disabled:!text-[#b0b4bb] disabled:cursor-not-allowed`} disabled={needsMerge} onClick={() => { setQuirksOn(st => ({ ...st, [q.id]: true })); bump(); }}>+ {t('ใช้ข้อนี้', 'Use this')}</button>}
                           </div>
-                          <div className="grid gap-2 px-3 pb-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
-                            <div className="rounded-[4px] bg-[#fafafa] px-2.5 py-2 text-[12.5px] min-w-0">
-                              <div className="text-[#6b707b] font-semibold mb-0.5">{t('ก่อน', 'Before')}</div>
-                              {beforeLines.map((ln, i) => <div key={i} className="break-words font-mono">{ln}</div>)}
+                          {needsMerge && <p className="text-[12.5px] text-[#b26a00] m-0 bg-[#fef8e6] rounded-[4px] px-2 py-1">{on ? t('ยังไม่ทำงาน เพราะด้านบนเลือก "ไม่รวมหน้า" (ข้อนี้ต้องใช้หน้าแนบ) เลือก "รวมหน้า" เพื่อให้ทำงาน', 'Not active: "Do not merge" is chosen above (this needs the attachment page). Choose "Merge pages" to activate it.') : t('ต้องเลือก "รวมหน้า" ด้านบนก่อน (ข้อนี้ต้องใช้หน้าแนบ)', 'Choose "Merge pages" above first (this needs the attachment page).')}</p>}
+                          {ui && (
+                            <div className="flex items-stretch gap-2">
+                              <QuirkMini vis={ui.before} tone="before" isTh={p.isTh} label={t('ที่อ่านได้', 'As read')} />
+                              <span className="self-center text-[#6b707b] shrink-0" aria-hidden>→</span>
+                              <QuirkMini vis={ui.after} tone="after" isTh={p.isTh} label={t('หลังจัดแถวแล้ว', 'After tidying')} />
                             </div>
-                            <div className="rounded-[4px] bg-[#f3fbf6] px-2.5 py-2 text-[12.5px] min-w-0">
-                              <div className="text-[#00994d] font-semibold mb-0.5">{t('หลัง', 'After')}</div>
-                              <div className="break-words font-mono">{afterRaw}</div>
-                            </div>
-                          </div>
+                          )}
                         </div>
                       );
-                    })}
-                  </div>
+                    };
+                    return (
+                      <div className="flex flex-col gap-3">
+                        <div>
+                          <strong>{t(`2. จัดแถวในตาราง (ใช้อยู่ ${onList.length} ข้อ)`, `2. Tidy table rows (${onList.length} in use)`)}</strong>
+                          <p className="text-[12.5px] text-[#6b707b] m-0">{t('ดูรูปตัวอย่างว่าตารางในเอกสารของคุณหน้าตาแบบไหน ถ้าตรงกับข้อไหน กด "+ ใช้ข้อนี้" ระบบจะจัดแถวให้ก่อนนำไปเทียบ ถ้าตารางปกติดีอยู่แล้วไม่ต้องเลือกอะไร', 'Look at the pictures and find what your document\'s table looks like. If one matches, press "+ Use this" and the system tidies the rows before comparing. If the table is already fine, pick nothing.')}</p>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          <span className="text-[12.5px] font-semibold text-[#010819]">{t(`ใช้อยู่ (${onList.length})`, `In use (${onList.length})`)}</span>
+                          {onList.length === 0
+                            ? <div className="border border-dashed border-[#d9d9d9] rounded-[6px] px-3 py-3 text-[12.5px] text-[#6b707b]">{t('ยังไม่ได้ใช้ข้อไหน ระบบจะใช้ตารางตามที่อ่านได้ เลือกจากรายการด้านล่างถ้าตารางมีปัญหา', 'None in use; the table is taken as read. Choose from the list below if the table has a problem.')}</div>
+                            : <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(520px, 100%), 1fr))' }}>{onList.map(q => card(q, true))}</div>}
+                        </div>
+                        {offList.length > 0 && (
+                          <div className="flex flex-col gap-2">
+                            <span className="text-[12.5px] font-semibold text-[#010819]">{t(`ปัญหาอื่นที่เลือกเพิ่มได้ (${offList.length})`, `Other problems you can add (${offList.length})`)}</span>
+                            <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(520px, 100%), 1fr))' }}>{offList.map(q => card(q, false))}</div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </section>
                   );
                 })()}
@@ -1232,18 +1296,18 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {/* advanced */}
                 <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
                   <button type="button" onClick={() => setAdvOpen(o => !o)} aria-expanded={advOpen} className="font-medium cursor-pointer bg-transparent border-none p-0 text-left">
-                    {advOpen ? '▾' : '▸'} {t('ตั้งค่าขั้นสูง ส่วนใหญ่ไม่ต้องแตะ', 'Advanced settings, usually left alone')}
+                    {advOpen ? '▾' : '▸'} {t('ตั้งค่าเพิ่มเติม (ไม่บังคับ)', 'More settings (optional)')}
                   </button>
                   {advOpen && (
                     <div className="pt-2.5 flex flex-col gap-2">
-                      <label className="flex flex-col gap-1">{t('คำอธิบาย Template', 'Template description')}
-                        <Input.TextArea value={p.formDesc} onChange={e => p.setFormDesc(e.target.value)} onBlur={bump} rows={2} maxLength={500} placeholder={t('สรุปจุดประสงค์ในการใช้ Template นี้', 'Purpose of this template')} />
+                      <label className="flex flex-col gap-1">{t('โน้ตอธิบายแบบฟอร์มนี้', 'Note about this template')}
+                        <Input.TextArea value={p.formDesc} onChange={e => p.setFormDesc(e.target.value)} onBlur={bump} rows={2} maxLength={500} placeholder={t('เช่น ใช้กับใบกำกับสินค้าของผู้ขายรายนี้', 'e.g. for invoices from this seller')} />
                       </label>
-                      <label className="flex gap-2 items-center"><input type="checkbox" onChange={bump} /> {t('ใช้เป็น Template หลักของประเภทเอกสารนี้', 'Use as the main template of this document type')}</label>
-                      <span className="text-[12.5px] text-[#6b707b]">{t('การแปลงค่าก่อนเข้าชื่อกลางตั้งต่อ field ในหน้าต่าง "แก้" ค่าคงที่สำหรับชื่อกลางที่เอกสารนี้ไม่มี เช่น สกุลเงินเป็น USD เสมอ ตั้งได้ในส่วนชื่อกลางที่ยังไม่มีด้านบน', 'Transforms before a central name are set per field in the Edit window. Constants for central names this document lacks, e.g. currency always USD, go in the missing-names block above.')}</span>
+                      <label className="flex gap-2 items-center"><input type="checkbox" onChange={bump} /> {t('ใช้เป็นแบบหลักของเอกสารประเภทนี้', 'Use as the main template for this document type')}</label>
+                      <span className="text-[12.5px] text-[#6b707b]">{t('อยากปรับค่าก่อนนำไปใช้ (เช่น ตัดช่องว่าง) ให้กด "แก้" ที่แต่ละช่องข้อมูล ส่วนค่าที่เอกสารนี้ไม่มี แต่อยากใส่ให้เหมือนกันทุกใบ (เช่น สกุลเงินเป็น USD เสมอ) ให้ใส่ในส่วน "ชื่อกลางใน Dataset ที่ Template นี้ยังไม่มี" ด้านบน', 'To adjust a value before it is used (e.g. trim spaces), press "Edit" on that field. For a value this document lacks but you want the same on every one (e.g. currency always USD), put it in the "Central names in the Dataset this template lacks" block above.')}</span>
                       {p.workflows.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[12.5px] text-[#6b707b]">{t('ผูกกับเวิร์กโฟลว์', 'Linked workflows')}</span>
+                          <span className="text-[12.5px] text-[#6b707b]">{t('ใช้อยู่ในเวิร์กโฟลว์', 'Used in workflows')}</span>
                           {p.workflows.map(w => <Tag key={w.id}>{w.name}</Tag>)}
                         </div>
                       )}
