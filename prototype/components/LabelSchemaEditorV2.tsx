@@ -1040,7 +1040,16 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {/* missing central names | rule sets */}
                 <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                   <div className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-3 flex flex-col gap-1.5 min-w-0">
-                    <strong>{t(`ข้อมูลที่ระบบยังหาไม่เจอ (${missingSlots.length})`, `Data the system could not find (${missingSlots.length})`)}</strong>
+                    <span className="inline-flex items-center gap-1.5">
+                      <strong>{t(`ข้อมูลที่ระบบยังหาไม่เจอ (${missingSlots.length})`, `Data the system could not find (${missingSlots.length})`)}</strong>
+                      <Tooltip title={<div className="flex flex-col gap-1">
+                        <span>{t('Dataset ต้องการข้อมูลเหล่านี้ แต่ระบบไม่พบในเอกสารตัวอย่าง ตอบแต่ละข้อได้ 2 แบบ', 'The Dataset wants these, but the system did not find them in the sample. Answer each one:')}</span>
+                        <span>• <b>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</b> {t('= เอกสารแบบนี้ไม่มีค่านี้จริง ไม่ต้องทำอะไรต่อ', '= this kind of document really has no such value; nothing more to do')}</span>
+                        <span>• <b>{t('มี ให้หาอีกครั้ง', 'It has one, look again')}</b> {t('= ระบบลองหาใหม่ ถ้าเจอในสคีมาที่มีอยู่ จะจับคู่กับ Dataset ให้ ถ้ายังไม่เจอจะขึ้น "ยังหาไม่เจอ" แล้วกด "สร้างสคีมา" เพื่อสร้างเองได้', '= the system tries again; if it matches an existing schema it is linked to the Dataset, if not it shows "still not found" and you can press "Create schema" to add it yourself')}</span>
+                      </div>}>
+                        <span className="inline-flex text-[#6b707b] hover:text-[#1f5df9] cursor-help" tabIndex={0} aria-label={t('คำอธิบายกล่องนี้', 'About this box')}><Info size={15} /></span>
+                      </Tooltip>
+                    </span>
                     <p className="text-[12.5px] text-[#6b707b] m-0">{t('Dataset ต้องการข้อมูลเหล่านี้ แต่ระบบไม่พบในเอกสารตัวอย่าง ช่วยบอกหน่อยว่าเอกสารแบบนี้มีค่านี้ไหม', 'The Dataset wants these, but the system did not find them in the sample. Tell it whether this kind of document has each one.')}</p>
                     <div className="flex flex-col gap-2 max-h-[260px] overflow-y-auto pr-1">
                       {missingSlots.map(m => {

@@ -189,6 +189,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   states, rule-set counts "ขาด N สคีมา", edit/delete dialogs); it replaced field / ฟิลด์ / รายการข้อมูล / รายการ. Left alone on
   purpose: invoice line items ("ตารางรายการสินค้า"), Excel cells ("ช่อง") and the merge-condition "ดูช่อง". /docs pages were not
   checked for the old words.
+  The "ข้อมูลที่ระบบยังหาไม่เจอ" box also has an info icon (ⓘ tooltip) after its title: explains the two answers per row ("not on
+  this document" = nothing more to do; "look again" = system retries, links to an existing schema if one matches, else shows
+  "still not found" and "สร้างสคีมา" adds one by hand).
   The Rule Set box has an info icon (ⓘ tooltip) after its title explaining what the box is for: compare rules pull values
   from this template, a missing item makes the rule unable to compare so the result shows a mismatch, and "สร้างสคีมา" adds it.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
