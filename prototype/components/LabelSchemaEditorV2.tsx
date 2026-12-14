@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Drawer, Select, Input, Button, Tooltip, Modal, message } from 'antd';
-import { X, Plus, AlertCircle, Upload, Pencil, Trash2 } from 'lucide-react';
+import { X, Plus, AlertCircle, Upload, Pencil, Trash2, Info } from 'lucide-react';
 import type { DocType, Workflow } from '../types';
 import type { SchemaLabel, DocTypeSchemaConfig } from './LabelSchemaSettings';
 import {
@@ -1076,7 +1076,12 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                       return (
                         <>
                           <div className="flex flex-wrap gap-2 items-center justify-between">
-                            <strong>{t('กฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้', 'Compare rules that use this template')}</strong>
+                            <span className="inline-flex items-center gap-1.5">
+                              <strong>{t('กฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้', 'Compare rules that use this template')}</strong>
+                              <Tooltip title={t('กฎเทียบข้อมูลจะดึงค่าจากแบบฟอร์มนี้ไปเทียบกับเอกสารอื่น ถ้าแบบฟอร์มยังไม่มีรายการข้อมูลที่กฎต้องการ ระบบจะเทียบไม่ได้ และผลเทียบจะขึ้นว่า "ไม่ตรง" กล่องนี้ช่วยดูว่าขาดรายการไหน แล้วกด "สร้างสคีมา" เพิ่มให้ครบ', 'Compare rules take values from this template and check them against other documents. If the template lacks an item a rule needs, the rule cannot compare and the result shows as a mismatch. This box shows what is missing; press "Create schema" to add it.')}>
+                                <span className="inline-flex text-[#6b707b] hover:text-[#1f5df9] cursor-help" tabIndex={0} aria-label={t('คำอธิบายกล่องนี้', 'About this box')}><Info size={15} /></span>
+                              </Tooltip>
+                            </span>
                             {usage.length > 0 && (incomplete
                               ? <Tag tone="bad">{t(`ข้อมูลไม่ครบ ${incomplete} กฎ`, `${incomplete} missing data`)}</Tag>
                               : <Tag tone="ok">{t('ครบทุกกฎ', 'All complete')}</Tag>)}
