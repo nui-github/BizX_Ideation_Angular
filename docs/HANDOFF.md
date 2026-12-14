@@ -182,6 +182,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   ยังหาไม่เจอ (N)" and the Rule Set box "กฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้" (missing counts as "ขาด N รายการ"). Terms: central name =
   "ข้อมูลกลาง / จับคู่กับ Dataset", Template = "แบบฟอร์ม". Not done: changing a field's format inline in the table, and a
   single "add all missing" button in the rule-set box.
+  The two buttons that open the "สร้างสคีมาด้วย dataset นี้" dialog (missing-names box, and each rule-set card's missing row)
+  are both labelled "สร้างสคีมา" now (were "เพิ่มเป็นรายการข้อมูล" / "เพิ่ม field"); the manual dashed "+ เพิ่มรายการข้อมูล"
+  under the table keeps its name.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

@@ -1053,7 +1053,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                 ? <span className="flex flex-wrap gap-2 items-center">
                                     <Tag tone="bad">{t('ยังหาไม่เจอ', 'still not found')}</Tag>
                                     <button type="button" className={btnSmall} onClick={() => lookAgain(m)}>{t('มี ให้หาอีกครั้ง', 'It has one, look again')}</button>
-                                    <button type="button" className="font-sans text-[12.5px] border border-[#1f5df9] bg-[#1f5df9] hover:bg-[#064bf9] hover:border-[#064bf9] text-white px-2.5 min-h-[26px] rounded-[6px] cursor-pointer" onClick={() => { setCreateSlot(m); setCreateSec(m.column ? 'Description' : 'Header'); }}>{t('เพิ่มเป็นรายการข้อมูล', 'Add as an item')}</button>
+                                    <button type="button" className="font-sans text-[12.5px] border border-[#1f5df9] bg-[#1f5df9] hover:bg-[#064bf9] hover:border-[#064bf9] text-white px-2.5 min-h-[26px] rounded-[6px] cursor-pointer" onClick={() => { setCreateSlot(m); setCreateSec(m.column ? 'Description' : 'Header'); }}>{t('สร้างสคีมา', 'Create schema')}</button>
                                   </span>
                                 : <span className="flex gap-2">
                                     <button type="button" className={btnSmall} onClick={() => { setMissingAns(s => ({ ...s, [m.key]: 'none' })); bump(); }}>{t('ไม่มีในเอกสารแบบนี้', 'Not on this document')}</button>
@@ -1111,7 +1111,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                       {lack.map(nd => (
                                         <div key={nd.canon} className="flex flex-wrap gap-2 items-center justify-between bg-[#fff6f5] rounded-[4px] px-2 py-1.5">
                                           <span className="min-w-0"><span className="font-mono text-[12.5px]">{nd.canon}</span> <span className="text-[12.5px] text-[#6b707b]">{p.isTh ? nd.th : nd.en} · {t('เทียบกับ', 'vs')} {nd.against.join(', ')}</span></span>
-                                          <button type="button" className={btnSmall} onClick={() => { setCreateSlot({ key: nd.canon, column: nd.canon.startsWith('lineItems.'), type: 'string' }); setCreateSec(nd.canon.startsWith('lineItems.') ? 'Description' : 'Header'); }}>{t('เพิ่ม field', 'Add field')}</button>
+                                          <button type="button" className={btnSmall} onClick={() => { setCreateSlot({ key: nd.canon, column: nd.canon.startsWith('lineItems.'), type: 'string' }); setCreateSec(nd.canon.startsWith('lineItems.') ? 'Description' : 'Header'); }}>{t('สร้างสคีมา', 'Create schema')}</button>
                                         </div>
                                       ))}
                                       {!lack.length && <span className="text-[12.5px] text-[#00994d]">{t('Template นี้มีครบทุก field ที่กฎนี้ใช้เทียบ', 'This template has every field the rule compares.')}</span>}
