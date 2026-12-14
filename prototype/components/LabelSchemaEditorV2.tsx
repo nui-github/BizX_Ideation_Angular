@@ -135,7 +135,7 @@ const Paper: React.FC<{
     <>
       <div className="bg-[#fffef9] border border-[#d9d9d9] rounded-[4px] shadow-[0_2px_10px_rgba(1,8,25,.06)] px-[22px] pt-[22px] pb-[26px] font-mono text-[11.5px] leading-[1.55] text-[#1d2433] flex flex-col gap-3 overflow-x-auto" aria-label={t('เอกสารตัวอย่าง หน้า 1', 'Sample document, page 1')}>
         <div className="text-center text-[15px] font-semibold tracking-[0.12em] uppercase">{docName}</div>
-        {none && <div className="py-8 text-center font-sans text-xs text-[#a0a3ac]">{t('ยังไม่มีฟิลด์ เพิ่มฟิลด์ทางขวาแล้วจะเห็นตำแหน่งบนเอกสารที่นี่', 'No fields yet. Add one on the right and it shows here.')}</div>}
+        {none && <div className="py-8 text-center font-sans text-xs text-[#a0a3ac]">{t('ยังไม่มีสคีมา เพิ่มสคีมาทางขวาแล้วจะเห็นตำแหน่งบนเอกสารที่นี่', 'No schemas yet. Add one on the right and it shows here.')}</div>}
         {header.length > 0 && (
           <div className="grid grid-cols-2 gap-x-[18px] gap-y-2.5">
             {header.map(it => (
@@ -497,7 +497,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
       p.onUpdateDocType(docTypeId, { sampleFileName: fileName, labels });
       setAnswers({}); setMissingAns({});
       setReading(r => ({ ...r, [docTypeId]: false }));
-      message.success(t(`อ่านไฟล์แล้ว พบ ${labels.length} field`, `Read the file: found ${labels.length} fields`));
+      message.success(t(`อ่านไฟล์แล้ว พบ ${labels.length} สคีมา`, `Read the file: found ${labels.length} schemas`));
       bump();
     }, 1800);
   };
@@ -557,7 +557,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     const hit = id ? free.find(i => keyOf(i) === id) : undefined;
     if (hit) {
       update(hit, { canonical: slot.key });
-      message.success(t(`ใส่ ${slot.key} ให้ field "${hit.label.name}" แล้ว`, `Mapped ${slot.key} to the field "${hit.label.name}"`));
+      message.success(t(`ใส่ ${slot.key} ให้สคีมา "${hit.label.name}" แล้ว`, `Mapped ${slot.key} to the schema "${hit.label.name}"`));
     } else setMissingAns(a => ({ ...a, [slot.key]: 'nomatch' }));
     bump();
   };
@@ -694,7 +694,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
     if (config && config.labels.length > 0) {
       Modal.confirm({
         title: t('เปลี่ยนประเภทเอกสาร?', 'Change the document type?'),
-        content: t('field ที่ตั้งไว้ของประเภทเอกสารเดิมจะถูกล้าง ต้องอัปโหลดไฟล์ตัวอย่างและเริ่มสร้างสคีมาใหม่', 'The fields set for the current document type are cleared; you upload a sample and start the schema again.'),
+        content: t('สคีมาที่ตั้งไว้ของประเภทเอกสารเดิมจะถูกล้าง ต้องอัปโหลดไฟล์ตัวอย่างและเริ่มสร้างสคีมาใหม่', 'The schemas set for the current document type are cleared; you upload a sample and start the schema again.'),
         okText: t('เปลี่ยน', 'Change'), cancelText: t('ยกเลิก', 'Cancel'), centered: true, zIndex: 2200, onOk: apply,
       });
     } else apply();
@@ -737,7 +737,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
             <h1 className="text-xl font-semibold leading-snug m-0">{t('ตั้งค่าแบบฟอร์มเอกสาร: บอกระบบว่าต้องดึงข้อมูลอะไร', 'Document template: tell the system what to pull out')}</h1>
             <p className="text-[#6b707b] max-w-[78ch] m-0">{t('แบบฟอร์มหนึ่งใช้กับเอกสารที่หน้าตาเหมือนกัน ทำตามนี้ แล้วกดบันทึก (ค่าและชื่อบริษัทในหน้านี้เป็นตัวอย่างสมมติ)', 'One template fits documents that look the same. Follow these steps, then save (values and company names here are made up).')}</p>
             <ol className="flex flex-wrap gap-2 list-none p-0 m-0">
-              {[t('ตั้งชื่อและเลือกประเภทเอกสาร', 'Name it and pick the document type'), t('อัปโหลดเอกสารตัวอย่าง ระบบเดาว่าต้องดึงข้อมูลอะไร', 'Upload a sample; the system guesses what to pull out'), t('ตรวจรายการที่อ่านได้ แก้เฉพาะที่ผิด', 'Check what it read, fix only what is wrong')].map((label, i) => (
+              {[t('ตั้งชื่อและเลือกประเภทเอกสาร', 'Name it and pick the document type'), t('อัปโหลดเอกสารตัวอย่าง ระบบเดาว่าต้องดึงข้อมูลอะไร', 'Upload a sample; the system guesses what to pull out'), t('ตรวจสคีมาที่อ่านได้ แก้เฉพาะที่ผิด', 'Check what it read, fix only what is wrong')].map((label, i) => (
                 <li key={i} className="flex items-center gap-2 border border-[#f0f0f0] rounded-[6px] bg-white px-3 py-1.5 text-[13px]">
                   <span className="shrink-0 w-5 h-5 rounded-full bg-[#e6edfe] text-[#1f5df9] text-[12px] font-semibold inline-flex items-center justify-center">{i + 1}</span>{label}
                 </li>
@@ -779,7 +779,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
             </div>
 
             {!config ? (
-              <div className="py-14 text-center text-[#a0a3ac] text-[13px]">{t('เลือกประเภทเอกสารด้านบนเพื่อเริ่มกำหนดฟิลด์', 'Pick a document type above to start defining fields.')}</div>
+              <div className="py-14 text-center text-[#a0a3ac] text-[13px]">{t('เลือกประเภทเอกสารด้านบนเพื่อเริ่มกำหนดสคีมา', 'Pick a document type above to start defining schemas.')}</div>
             ) : needsSetup ? (
               <div className="flex flex-col gap-4 border border-[#e5e7eb] rounded-[8px] bg-[#fafafa] px-4 py-4" aria-label={t('เตรียมสร้างสคีมา', 'Set up the schema')}>
                 <div className="flex flex-col gap-1.5">
@@ -799,7 +799,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   <span className="text-[12.5px] text-[#6b707b]">
                     {candidates.length === 1 && t(`ตั้งให้ตามประเภทเอกสาร ${docTypeName(config.docTypeId)} แล้ว (มี Dataset ที่เกี่ยวข้องอันเดียว)`, `Set from the document type ${docTypeName(config.docTypeId)} (it has one related Dataset)`)}
                     {candidates.length > 1 && t(`มี ${candidates.length} Dataset ที่เกี่ยวข้องกับ ${docTypeName(config.docTypeId)} เลือกได้ ตั้งตัวแรกไว้ให้ก่อน`, `${candidates.length} Datasets relate to ${docTypeName(config.docTypeId)}; pick one (the first is preset)`)}
-                    {candidates.length === 0 && t('ไม่มี Dataset ที่ตรงกับประเภทเอกสารนี้ เลือกเองได้ หรือเว้นไว้เพื่อใช้ชื่อ field ตามที่ระบบอ่านได้', 'No Dataset matches this document type. Pick one, or leave it empty to keep the names as read.')}
+                    {candidates.length === 0 && t('ไม่มี Dataset ที่ตรงกับประเภทเอกสารนี้ เลือกเองได้ หรือเว้นไว้เพื่อใช้ชื่อตามที่ระบบอ่านได้', 'No Dataset matches this document type. Pick one, or leave it empty to keep the names as read.')}
                   </span>
                 </div>
 
@@ -818,7 +818,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     ) : (
                       <>
                         <button type="button" className={`${btnSmall} !h-[32px]`} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เลือกไฟล์ตัวอย่าง', 'Choose a sample file')}</button>
-                        <span className="text-[12.5px] text-[#6b707b]">{t('รองรับ jpg, png, pdf, xml, xls, xlsx (ต้องมี) ระบบจะอ่านไฟล์นี้เพื่อเสนอรายการข้อมูลให้', 'jpg, png, pdf, xml, xls or xlsx (required). The system reads it to propose what to pull out.')}</span>
+                        <span className="text-[12.5px] text-[#6b707b]">{t('รองรับ jpg, png, pdf, xml, xls, xlsx (ต้องมี) ระบบจะอ่านไฟล์นี้เพื่อเสนอสคีมาให้', 'jpg, png, pdf, xml, xls or xlsx (required). The system reads it to propose what to pull out.')}</span>
                       </>
                     )}
                   </div>
@@ -845,7 +845,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   <span className="text-[#6b707b] text-[12.5px]">{upload ? t(`${(upload.size / 1024).toFixed(0)} KB · อัปโหลดเมื่อ ${upload.at}`, `${(upload.size / 1024).toFixed(0)} KB · uploaded ${upload.at}`) : t('2 หน้า · อัปโหลดเมื่อ 10:42', '2 pages · uploaded 10:42')}</span>
                   <button type="button" className={btnSmall} onClick={pickSample}><Upload size={12} className="inline mr-1 -mt-0.5" />{t('เปลี่ยนไฟล์ตัวอย่าง', 'Change sample file')}</button>
                   <span className="text-[#6b707b] text-[12.5px]">{upload
-                      ? t('เปลี่ยนไฟล์แล้วระบบจะอ่านใหม่ และสร้างรายการข้อมูลทางขวาให้ใหม่', 'Changing the file makes the system read it again and rebuild the list on the right.')
+                      ? t('เปลี่ยนไฟล์แล้วระบบจะอ่านใหม่ และสร้างสคีมาทางขวาให้ใหม่', 'Changing the file makes the system read it again and rebuild the list on the right.')
                       : t('เอกสารตัวอย่างใช้ตอนตั้งค่าเท่านั้น ระบบเก็บไว้ให้เปิดดูภายหลังได้', 'The sample is only used for setup; it is kept so you can open it later.')}</span>
                 </div>
 
@@ -890,7 +890,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     </div>
                     <p className="text-[12.5px] text-[#6b707b] m-0">
                       {(config.xlsxReadMode || '') === 'cells'
-                        ? t('อ่านตามช่องที่กำหนด: ตาราง field ด้านล่างได้คอลัมน์ "ช่องใน Excel" กดช่องในตัวอย่างเพื่อเลือก (xlsxRef) ปุ่ม "AI ช่วยหาช่อง" เติมเฉพาะช่องที่ว่าง และตารางสินค้าตั้งคอลัมน์ key, เงื่อนไขหยุดอ่าน (xlsxStopWhen) และส่วนของ field (xlsxPart) ได้ใน drawer', 'Read the cells I set: the field table below gets an "Excel cell" column; click a cell in the sample to pick it (xlsxRef). "AI find cells" fills only the empty ones, and for the item table the key column, the stop condition (xlsxStopWhen) and the field part (xlsxPart) are set in the drawer.')
+                        ? t('อ่านตามช่องที่กำหนด: ตารางสคีมาด้านล่างได้คอลัมน์ "ช่องใน Excel" กดช่องในตัวอย่างเพื่อเลือก (xlsxRef) ปุ่ม "AI ช่วยหาช่อง" เติมเฉพาะช่องที่ว่าง และตารางสินค้าตั้งคอลัมน์ key, เงื่อนไขหยุดอ่าน (xlsxStopWhen) และส่วนของสคีมา (xlsxPart) ได้ใน drawer', 'Read the cells I set: the schema table below gets an "Excel cell" column; click a cell in the sample to pick it (xlsxRef). "AI find cells" fills only the empty ones, and for the item table the key column, the stop condition (xlsxStopWhen) and the schema part (xlsxPart) are set in the drawer.')
                         : (config.xlsxReadMode || '') === 'markdown'
                           ? t('AI อ่านตาราง (markdown): ส่งตารางให้ AI อ่านเป็น markdown เหมาะกับไฟล์ที่ตารางซับซ้อน ไม่ต้องกำหนดช่อง', 'AI reads a table (markdown): the sheet is sent to the AI as markdown, good for complex tables; no cells to set.')
                           : (config.xlsxReadMode || '') === 'ocr'
@@ -902,14 +902,14 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 {method === 'xml' && (
                   <div className="border border-[#cddbfe] bg-[#fbfcff] rounded-[6px] px-3.5 py-2.5 flex flex-col gap-1.5">
                     <strong>XML</strong>
-                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ตารางฟิลด์ด้านล่างมีคอลัมน์ "path ใน XML" ให้กรอกเส้นทางของแต่ละค่า เส้นทางนี้ยังไม่ได้ออกแบบละเอียด', 'The field table below has a "Path in XML" column for each value. This path is not designed in detail yet.')}</p>
+                    <p className="text-[12.5px] text-[#6b707b] m-0">{t('ตารางสคีมาด้านล่างมีคอลัมน์ "path ใน XML" ให้กรอกเส้นทางของแต่ละค่า เส้นทางนี้ยังไม่ได้ออกแบบละเอียด', 'The schema table below has a "Path in XML" column for each value. This path is not designed in detail yet.')}</p>
                   </div>
                 )}
 
                 {/* summary */}
                 <div className="bg-[#e6edfe] border border-[#cddbfe] rounded-[6px] px-3.5 py-[9px]">
-                  {t('ระบบอ่านเอกสารตัวอย่างแล้ว พบข้อมูลที่ดึงได้', 'The system read the sample and found')} <strong>{enabledItems.length + offCount}</strong> {t('รายการ', 'items')}
-                  {' '}{t('วิธีตรวจ: กดชื่อรายการเพื่อดูว่าอ่านมาจากตรงไหนของเอกสาร ถ้าค่าไม่ถูกกด "แก้" ถ้าไม่ต้องการรายการไหนให้ปิดสวิตช์', 'How to check: press an item to see where it was read; press "Edit" if the value is wrong; switch it off if you do not need it.')}
+                  {t('ระบบอ่านเอกสารตัวอย่างแล้ว พบข้อมูลที่ดึงได้', 'The system read the sample and found')} <strong>{enabledItems.length + offCount}</strong> {t('สคีมา', 'schemas')}
+                  {' '}{t('วิธีตรวจ: กดชื่อสคีมาเพื่อดูว่าอ่านมาจากตรงไหนของเอกสาร ถ้าค่าไม่ถูกกด "แก้" ถ้าไม่ต้องการสคีมาไหนให้ปิดสวิตช์', 'How to check: press a schema to see where it was read; press "Edit" if the value is wrong; switch it off if you do not need it.')}
                 </div>
                 <div className="flex flex-wrap gap-2 items-center">
                   <span className="text-[#6b707b]">{t('สรุปผล', 'Summary')}</span>
@@ -918,7 +918,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   {unsureCount > 0 && <Tag tone="warn">{t('ไม่แน่ใจ', 'unsure')} {unsureCount}</Tag>}
                   <Tag>{t('ปิดอยู่', 'off')} {offCount}</Tag>
                 </div>
-                {freshCount > 0 && <p className="text-[12.5px] text-[#6b707b] m-0">{t(`รายการที่ "ยังไม่ได้จับคู่กับ Dataset" (${freshCount}) ยังบันทึกได้ แต่กฎเทียบข้อมูลจะยังไม่ใช้ค่านั้น ถ้าต้องใช้ ให้กด "แก้" แล้วเลือกข้อมูลกลางที่ตรงกัน`, `Items "not matched to the Dataset" (${freshCount}) can still be saved, but compare rules will not use them yet. If you need them, press "Edit" and pick the matching shared item.`)}</p>}
+                {freshCount > 0 && <p className="text-[12.5px] text-[#6b707b] m-0">{t(`สคีมาที่ "ยังไม่ได้จับคู่กับ Dataset" (${freshCount}) ยังบันทึกได้ แต่กฎเทียบข้อมูลจะยังไม่ใช้ค่านั้น ถ้าต้องใช้ ให้กด "แก้" แล้วเลือกข้อมูลกลางที่ตรงกัน`, `Schemas "not matched to the Dataset" (${freshCount}) can still be saved, but compare rules will not use them yet. If you need them, press "Edit" and pick the matching shared item.`)}</p>}
 
                 {/* sample | fields */}
                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-5 items-start">
@@ -958,7 +958,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                         {isReading && (
                           <div className="absolute inset-0 bg-white/75 flex flex-col items-center justify-center gap-2 text-[13px] text-[#1f5df9]" role="status">
                             <span className="inline-block w-6 h-6 rounded-full border-2 border-[#1f5df9] border-t-transparent animate-spin" aria-hidden="true" />
-                            {t('ระบบกำลังอ่านเอกสารและถอด field ...', 'Reading the document and picking out fields ...')}
+                            {t('ระบบกำลังอ่านเอกสารและถอดสคีมา ...', 'Reading the document and picking out schemas ...')}
                           </div>
                         )}
                       </div>
@@ -968,7 +968,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                   </div>
 
                   <div className="flex flex-col gap-3 min-w-0">
-                    {isReading && <div className="border border-[#cddbfe] bg-[#e6edfe] rounded-[6px] px-3.5 py-2 text-[13px] text-[#1f5df9]" role="status">{t('กำลังอ่านไฟล์ใหม่ แล้วจะสร้างรายการ field ใหม่ให้แทนรายการเดิม ...', 'Reading the new file; the field list below will be replaced ...')}</div>}
+                    {isReading && <div className="border border-[#cddbfe] bg-[#e6edfe] rounded-[6px] px-3.5 py-2 text-[13px] text-[#1f5df9]" role="status">{t('กำลังอ่านไฟล์ใหม่ แล้วจะสร้างสคีมาชุดใหม่แทนชุดเดิม ...', 'Reading the new file; the schemas below will be replaced ...')}</div>}
                     <div className={`overflow-x-auto transition-opacity ${isReading ? 'opacity-40 pointer-events-none' : ''}`}>
                       <table className="w-full border-collapse min-w-[620px]">
                         <thead>
@@ -987,7 +987,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                 {sec === 'Description' && <span className="font-normal"> · {t('แบบฟอร์มหนึ่งมีตารางสินค้าหลักได้ตารางเดียว', 'a template has one main item table')}</span>}
                               </td></tr>
                               {items.filter(i => i.section === sec).length === 0
-                                ? <tr><td colSpan={colSpan} className="px-2 py-4 text-center text-[12.5px] text-[#a0a3ac] border-b border-[#f0f0f0]">{t('ยังไม่มีฟิลด์ในส่วนนี้', 'No fields in this section yet.')}</td></tr>
+                                ? <tr><td colSpan={colSpan} className="px-2 py-4 text-center text-[12.5px] text-[#a0a3ac] border-b border-[#f0f0f0]">{t('ยังไม่มีสคีมาในส่วนนี้', 'No schemas in this section yet.')}</td></tr>
                                 : renderRows(sec)}
                             </React.Fragment>
                           ))}
@@ -1078,7 +1078,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                           <div className="flex flex-wrap gap-2 items-center justify-between">
                             <span className="inline-flex items-center gap-1.5">
                               <strong>{t('กฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้', 'Compare rules that use this template')}</strong>
-                              <Tooltip title={t('กฎเทียบข้อมูลจะดึงค่าจากแบบฟอร์มนี้ไปเทียบกับเอกสารอื่น ถ้าแบบฟอร์มยังไม่มีรายการข้อมูลที่กฎต้องการ ระบบจะเทียบไม่ได้ และผลเทียบจะขึ้นว่า "ไม่ตรง" กล่องนี้ช่วยดูว่าขาดรายการไหน แล้วกด "สร้างสคีมา" เพิ่มให้ครบ', 'Compare rules take values from this template and check them against other documents. If the template lacks an item a rule needs, the rule cannot compare and the result shows as a mismatch. This box shows what is missing; press "Create schema" to add it.')}>
+                              <Tooltip title={t('กฎเทียบข้อมูลจะดึงค่าจากแบบฟอร์มนี้ไปเทียบกับเอกสารอื่น ถ้าแบบฟอร์มยังไม่มีสคีมาที่กฎต้องการ ระบบจะเทียบไม่ได้ และผลเทียบจะขึ้นว่า "ไม่ตรง" กล่องนี้ช่วยดูว่าขาดสคีมาไหน แล้วกด "สร้างสคีมา" เพิ่มให้ครบ', 'Compare rules take values from this template and check them against other documents. If the template lacks a schema a rule needs, the rule cannot compare and the result shows as a mismatch. This box shows what is missing; press "Create schema" to add it.')}>
                                 <span className="inline-flex text-[#6b707b] hover:text-[#1f5df9] cursor-help" tabIndex={0} aria-label={t('คำอธิบายกล่องนี้', 'About this box')}><Info size={15} /></span>
                               </Tooltip>
                             </span>
@@ -1089,12 +1089,12 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                           {usage.length === 0 ? (
                             <div className="border border-dashed border-[#d9d9d9] rounded-[6px] bg-[#fafafa] px-3.5 py-4 flex flex-col gap-1 items-start">
                               <span className="font-medium">{t('ยังไม่มีกฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้', 'No compare rule uses this template yet')}</span>
-                              <span className="text-[12.5px] text-[#6b707b]">{t('แบบฟอร์มใหม่ยังไม่ถูกเลือกในกฎเทียบข้อมูลใด ๆ จึงยังไม่มีข้อมูลที่ต้องครบ บันทึกแล้วนำไปเลือกในหน้า "กฎเกณฑ์การเปรียบเทียบ" ได้ เมื่อมีกฎใช้แล้ว กลับมาดูกล่องนี้จะบอกว่ากฎต้องใช้ข้อมูลอะไรจากแบบฟอร์มนี้ และยังขาดอะไร', 'A new template is not a document in any compare rule, so no field has to be there. Save it, then pick it in "Compare rules". Open this box again once a rule uses it: it lists the central names each rule reads from this template and which are missing.')}</span>
+                              <span className="text-[12.5px] text-[#6b707b]">{t('แบบฟอร์มใหม่ยังไม่ถูกเลือกในกฎเทียบข้อมูลใด ๆ จึงยังไม่มีข้อมูลที่ต้องครบ บันทึกแล้วนำไปเลือกในหน้า "กฎเกณฑ์การเปรียบเทียบ" ได้ เมื่อมีกฎใช้แล้ว กลับมาดูกล่องนี้จะบอกว่ากฎต้องใช้ข้อมูลอะไรจากแบบฟอร์มนี้ และยังขาดอะไร', 'A new template is not a document in any compare rule, so no schema has to be there. Save it, then pick it in "Compare rules". Open this box again once a rule uses it: it lists the central names each rule reads from this template and which are missing.')}</span>
                             </div>
                           ) : (
                             <>
                               <p className="text-[12.5px] text-[#6b707b] m-0">
-                                {t(`มี ${usage.length} กฎที่ใช้แบบฟอร์มนี้ · เทียบกับ ${docsAll.length} เอกสาร · กฎดึงข้อมูลจากแบบฟอร์มนี้รวม ${usage.reduce((a, r) => a + r.needs.length, 0)} รายการ`, `Used by ${usage.length} Rule Set${usage.length > 1 ? 's' : ''} · compared with ${docsAll.length} document${docsAll.length > 1 ? 's' : ''} · ${usage.reduce((a, r) => a + r.needs.length, 0)} fields read from this template`)}
+                                {t(`มี ${usage.length} กฎที่ใช้แบบฟอร์มนี้ · เทียบกับ ${docsAll.length} เอกสาร · กฎดึงข้อมูลจากแบบฟอร์มนี้รวม ${usage.reduce((a, r) => a + r.needs.length, 0)} สคีมา`, `Used by ${usage.length} Rule Set${usage.length > 1 ? 's' : ''} · compared with ${docsAll.length} document${docsAll.length > 1 ? 's' : ''} · ${usage.reduce((a, r) => a + r.needs.length, 0)} schemas read from this template`)}
                               </p>
                               <div className="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-1">
                                 {rows.map(({ rs, lack }) => {
@@ -1103,7 +1103,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                     <div key={rs.name} className="border border-[#f0f0f0] rounded-[6px] px-3 py-2.5 flex flex-col gap-1.5">
                                       <div className="flex flex-wrap gap-2 items-center justify-between">
                                         <span className="font-medium">{rs.name}</span>
-                                        {lack.length ? <Tag tone="bad">{t(`ขาด ${lack.length} รายการ`, `Missing ${lack.length}`)}</Tag> : <Tag tone="ok">{t('ข้อมูลครบ', 'Complete')}</Tag>}
+                                        {lack.length ? <Tag tone="bad">{t(`ขาด ${lack.length} สคีมา`, `Missing ${lack.length}`)}</Tag> : <Tag tone="ok">{t('ข้อมูลครบ', 'Complete')}</Tag>}
                                       </div>
                                       <div className="flex flex-wrap gap-1.5 items-center text-[12.5px] text-[#6b707b]">
                                         <span>{t('เทียบกับ', 'Compared with')}</span>
@@ -1111,7 +1111,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                       </div>
                                       <div className="flex gap-2 items-center">
                                         <div className="h-1.5 flex-1 rounded-full bg-[#f0f0f0] overflow-hidden"><div className={`h-full ${lack.length ? 'bg-[#f04542]' : 'bg-[#00b45a]'}`} style={{ width: `${(got / rs.needs.length) * 100}%` }} /></div>
-                                        <span className="text-[12.5px] text-[#6b707b] whitespace-nowrap">{t(`มีแล้ว ${got} จาก ${rs.needs.length} รายการ`, `${got} of ${rs.needs.length} present`)}</span>
+                                        <span className="text-[12.5px] text-[#6b707b] whitespace-nowrap">{t(`มีแล้ว ${got} จาก ${rs.needs.length} สคีมา`, `${got} of ${rs.needs.length} present`)}</span>
                                       </div>
                                       {lack.map(nd => (
                                         <div key={nd.canon} className="flex flex-wrap gap-2 items-center justify-between bg-[#fff6f5] rounded-[4px] px-2 py-1.5">
@@ -1119,7 +1119,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                                           <button type="button" className={btnSmall} onClick={() => { setCreateSlot({ key: nd.canon, column: nd.canon.startsWith('lineItems.'), type: 'string' }); setCreateSec(nd.canon.startsWith('lineItems.') ? 'Description' : 'Header'); }}>{t('สร้างสคีมา', 'Create schema')}</button>
                                         </div>
                                       ))}
-                                      {!lack.length && <span className="text-[12.5px] text-[#00994d]">{t('Template นี้มีครบทุก field ที่กฎนี้ใช้เทียบ', 'This template has every field the rule compares.')}</span>}
+                                      {!lack.length && <span className="text-[12.5px] text-[#00994d]">{t('Template นี้มีครบทุกสคีมาที่กฎนี้ใช้เทียบ', 'This template has every schema the rule compares.')}</span>}
                                     </div>
                                   );
                                 })}
@@ -1335,7 +1335,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
         destroyOnHidden
         closeIcon={false}
         zIndex={1100}
-        title={<span className="font-sans font-semibold">{editing?.label.name || t('ฟิลด์', 'Field')}</span>}
+        title={<span className="font-sans font-semibold">{editing?.label.name || t('สคีมา', 'Schema')}</span>}
         extra={<button onClick={() => setEditKey(null)} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg border-none bg-transparent cursor-pointer" aria-label={t('ปิด', 'Close')}><X size={18} /></button>}
         footer={<div className="flex justify-end gap-2"><Button onClick={() => setEditKey(null)}>{t('ยกเลิก', 'Cancel')}</Button><Button type="primary" className="bg-[#1f5df9]" onClick={applyEditor}>{t('ใช้', 'Apply')}</Button></div>}
       >
@@ -1383,8 +1383,8 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     <option value="">{t('ไม่จับคู่ อ่านเก็บไว้เฉย ๆ', 'Not mapped, just read and kept')}</option>
                     {CANONICAL_NAMES.filter(c => (c.startsWith('lineItems.') ? editing.section === 'Description' : editing.section !== 'Description')).map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <span className="text-[12.5px] text-[#6b707b]">{draft.canon === '' ? t('ค่านี้ยังถูกอ่านและแสดงในผล แต่ Rule Set จะร่างกฎจากค่านี้ไม่ได้ ต้องพิมพ์ชื่อ field เองในกฎ', 'The value is still read and shown, but a Rule Set cannot draft a rule from it; the field name must be typed in the rule.') : t('Rule Set ทุกชุดที่อ่านชื่อนี้จะได้ค่าจาก Template นี้', 'Every Rule Set that reads this name gets its value from this template.')}</span>
-                  <span className="text-[12.5px] text-[#6b707b]">{t('ถ้าหลาย field ป้อนชื่อกลางเดียวกัน ระบบใช้ตัวแรกที่มีค่า เรียงลำดับได้ในหน้าชื่อกลาง', 'If several fields feed one central name the first one with a value is used; the order is set on the central names page.')}</span>
+                  <span className="text-[12.5px] text-[#6b707b]">{draft.canon === '' ? t('ค่านี้ยังถูกอ่านและแสดงในผล แต่ Rule Set จะร่างกฎจากค่านี้ไม่ได้ ต้องพิมพ์ชื่อสคีมาเองในกฎ', 'The value is still read and shown, but a Rule Set cannot draft a rule from it; the schema name must be typed in the rule.') : t('Rule Set ทุกชุดที่อ่านชื่อนี้จะได้ค่าจาก Template นี้', 'Every Rule Set that reads this name gets its value from this template.')}</span>
+                  <span className="text-[12.5px] text-[#6b707b]">{t('ถ้าหลายสคีมาป้อนชื่อกลางเดียวกัน ระบบใช้ตัวแรกที่มีค่า เรียงลำดับได้ในหน้าชื่อกลาง', 'If several schemas feed one central name the first one with a value is used; the order is set on the central names page.')}</span>
                   <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] items-center mt-1">
                     <span>{t('แปลงค่าก่อนเข้าชื่อกลาง', 'Transform before the central name')}</span>
                     {TRANSFORMS.map(tf => <label key={tf.th} className="inline-flex gap-1 items-center"><input type="checkbox" defaultChecked={tf.on} onChange={bump} /> {p.isTh ? tf.th : tf.en}</label>)}
@@ -1401,7 +1401,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
               </div>
               {!editing.parent && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-medium">{t('field นี้อยู่ส่วนไหนของเอกสาร', 'Which part of the document is this field in')}</span>
+                  <span className="font-medium">{t('สคีมานี้อยู่ส่วนไหนของเอกสาร', 'Which part of the document is this schema in')}</span>
                   <div className="flex flex-wrap gap-2">
                     {SECTION_ORDER.map(sec => (
                       <button key={sec} type="button" aria-pressed={draft.section === sec} onClick={() => { setDraft(d => ({ ...d, section: sec })); bump(); }}
@@ -1411,12 +1411,12 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                 </div>
               )}
               <details className="border border-[#f0f0f0] rounded-[6px] px-3.5 py-2.5">
-                <summary className="cursor-pointer font-medium">{t('ชื่อ field และค่าขั้นสูง', 'Field name and advanced')}</summary>
+                <summary className="cursor-pointer font-medium">{t('ชื่อสคีมาและค่าขั้นสูง', 'Schema name and advanced')}</summary>
                 <div className="pt-2.5 flex flex-col gap-2">
-                  <label className="flex flex-col gap-1">{t('ชื่อ field ใน Template', 'Field name in the template')}<input className={inputCls} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} /></label>
+                  <label className="flex flex-col gap-1">{t('ชื่อสคีมาใน Template', 'Schema name in the template')}<input className={inputCls} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} /></label>
                   <label className="flex flex-col gap-1">{t('ความหมายสำหรับคน (ไม่ส่งให้ AI)', 'Meaning for people (not sent to the AI)')}<input className={inputCls} value={draft.meaning} onChange={e => setDraft(d => ({ ...d, meaning: e.target.value }))} /></label>
                   {editing && config && (
-                    <button type="button" className={`${btnSmall} self-start !text-[#f04542]`} onClick={() => setDeleteTarget(editing)}>{t('ลบ field นี้', 'Delete this field')}</button>
+                    <button type="button" className={`${btnSmall} self-start !text-[#f04542]`} onClick={() => setDeleteTarget(editing)}>{t('ลบสคีมานี้', 'Delete this schema')}</button>
                   )}
                 </div>
               </details>
@@ -1434,11 +1434,11 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
         destroyOnHidden
         okText={t('สร้างสคีมา', 'Create')}
         cancelText={t('ยกเลิก', 'Cancel')}
-        title={<span className="font-sans font-semibold">{t('สร้างสคีมาด้วย dataset นี้', 'Create a schema field from this dataset')}</span>}
+        title={<span className="font-sans font-semibold">{t('สร้างสคีมาด้วย dataset นี้', 'Create a schema from this dataset')}</span>}
       >
         {createSlot && (
           <div className="font-sans text-sm text-[#010819] flex flex-col gap-2.5">
-            <p className="m-0">{t('field ของ ', 'The field for ')}<b className="font-mono">{createSlot.key}</b>{t(' อยู่ส่วนไหนของเอกสาร', ' belongs to which part of the document?')}</p>
+            <p className="m-0">{t('สคีมาของ ', 'The schema for ')}<b className="font-mono">{createSlot.key}</b>{t(' อยู่ส่วนไหนของเอกสาร', ' belongs to which part of the document?')}</p>
             <div className="flex flex-col gap-2">
               {SECTION_ORDER.map(sec => (
                 <label key={sec} className="flex gap-2 items-center cursor-pointer">
@@ -1461,12 +1461,12 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
         okText={t('ลบ', 'Delete')}
         cancelText={t('ยกเลิก', 'Cancel')}
         okButtonProps={{ danger: true }}
-        title={<span className="font-sans font-semibold">{t('ยืนยันการลบ field', 'Delete this field?')}</span>}
+        title={<span className="font-sans font-semibold">{t('ยืนยันการลบสคีมา', 'Delete this schema?')}</span>}
       >
         {deleteTarget && (
           <div className="font-sans text-sm text-[#010819] flex flex-col gap-2">
             <p className="m-0">
-              {t('ต้องการลบ field ', 'Delete the field ')}
+              {t('ต้องการลบสคีมา ', 'Delete the schema ')}
               <b className="font-mono">{deleteTarget.label.name || t('(ยังไม่ตั้งชื่อ)', '(unnamed)')}</b>
               {t(' ใช่หรือไม่', '?')}
             </p>
