@@ -173,6 +173,15 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   conditions if the backend gives them settings. The "More settings (optional)" box at the bottom (renamed from
   "Advanced settings") also got plain wording and its hint now names the on-screen block "ชื่อกลางใน Dataset ที่
   Template นี้ยังไม่มี".
+- **Label Schema v2 plain-language pass** (2026-12-14, `LabelSchemaEditorV2.tsx`) — the rest of the drawer got the same
+  treatment as the multi-page block, wording only, no behaviour change: title "ตั้งค่าแบบฟอร์มเอกสาร…" + a 3-step strip
+  (name/type → upload sample → check what was read); the "picks so far / v1 140 clicks" counter row and the prototype
+  disclaimers ("does not read the real file") are gone; summary tags read "พร้อมใช้ / ยังไม่ได้จับคู่กับ Dataset / ปิดอยู่"
+  with a hint that unmatched items still save but compare rules will not use them; table headers "ข้อมูลที่ต้องการ / ค่าที่
+  ระบบอ่านได้ / จับคู่กับ Dataset / รูปแบบข้อมูล"; "Add field" → "เพิ่มรายการข้อมูล"; the missing-names box is now "ข้อมูลที่ระบบ
+  ยังหาไม่เจอ (N)" and the Rule Set box "กฎเทียบข้อมูลที่ใช้แบบฟอร์มนี้" (missing counts as "ขาด N รายการ"). Terms: central name =
+  "ข้อมูลกลาง / จับคู่กับ Dataset", Template = "แบบฟอร์ม". Not done: changing a field's format inline in the table, and a
+  single "add all missing" button in the rule-set box.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
