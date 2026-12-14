@@ -998,7 +998,7 @@ export const LabelSchemaEditorV2: React.FC<LabelSchemaEditorV2Props> = (p) => {
                     <div>
                       <button type="button" onClick={() => setAddOpen(o => !o)} aria-expanded={addOpen}
                         className={`inline-flex items-center min-h-[32px] px-[15px] rounded-[6px] text-[#1f5df9] font-medium cursor-pointer border ${addOpen ? 'bg-[#e6edfe] border-solid border-[#1f5df9]' : 'bg-white border-dashed border-[#1f5df9]'}`}>
-                        <Plus size={13} className="mr-1" /> {t('เพิ่มรายการข้อมูล', 'Add an item')}
+                        <Plus size={13} className="mr-1" /> {t('เพิ่มสคีมา', 'Add schema')}
                       </button>
                       {addOpen && (
                         <div className="mt-2 border border-[#f0f0f0] rounded-[6px] p-3 flex flex-col gap-2 bg-white">

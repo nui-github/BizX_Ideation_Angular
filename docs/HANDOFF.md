@@ -184,7 +184,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   single "add all missing" button in the rule-set box.
   The two buttons that open the "สร้างสคีมาด้วย dataset นี้" dialog (missing-names box, and each rule-set card's missing row)
   are both labelled "สร้างสคีมา" now (were "เพิ่มเป็นรายการข้อมูล" / "เพิ่ม field"); the manual dashed "+ เพิ่มรายการข้อมูล"
-  under the table keeps its name.
+  under the table is now "เพิ่มสคีมา" too.
   The Rule Set box has an info icon (ⓘ tooltip) after its title explaining what the box is for: compare rules pull values
   from this template, a missing item makes the rule unable to compare so the result shows a mismatch, and "สร้างสคีมา" adds it.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
