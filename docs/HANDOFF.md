@@ -202,6 +202,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   READY. The button just sets the same per-cell `confirmedMismatches` keys as the single-cell button (one audit log per doc), so
   cancelling one cell afterwards turns the row yellow again with no extra state. Legend got a yellow dot. Known limit (pre-existing):
   the confirm key is `job_doc_field` without the item group, so same-named fields in different ITEMs confirm together.
+  Cells of a document that was read but holds no value here ("ไม่มีฟิลด์นี้ในเอกสาร", "ไม่มีในเอกสารหลัก", no rule, skipped) take the
+  row colour too (`rowTint`); a document that is not uploaded yet ("-") keeps its own look.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

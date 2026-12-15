@@ -12966,6 +12966,11 @@ const mockWorkflows: Workflow[] = [
 
                                  {comparedDocs.map(docName => {
                                     const target = res.targets.find(t => t.fileName === docName);
+                                    // A document that has been read but has no value in this cell (no rule, not in the
+                                    // document, not in main, skipped) still takes the row colour; a missing document does not.
+                                    const rowTint = rowInfo && !(selectedJob && selectedJob.docs[docName] === ComparisonDocStatus.MISSING)
+                                      ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50')
+                                      : null;
                                     // Summary rows are computed sums, not per-document compare rules — the
                                     // random "no rule configured" simulation below is keyed on field name
                                     // alone, so it must not apply here (it would otherwise blank out this
@@ -12973,7 +12978,7 @@ const mockWorkflows: Workflow[] = [
                                     // "Total Quantity").
                                     if ((res as any).part !== 'Summary' && selectedJob && getNoRuleCellsForJob(selectedJob.id, comparedDocs).has(noRuleCellKey(res.fieldName, docName))) {
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 bg-slate-100/60">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 ${rowTint ?? 'bg-slate-100/60'}`}>
                                           <div className="min-h-full py-4" />
                                         </td>
                                       );
@@ -13000,7 +13005,7 @@ const mockWorkflows: Workflow[] = [
                                     }
                                     if ((target as any).missingInMain) {
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-blue-50">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px ${rowTint ?? 'bg-blue-50'}`}>
                                           <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
                                             {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 italic">
@@ -13016,7 +13021,7 @@ const mockWorkflows: Workflow[] = [
                                     if ((target as any).notInDoc) {
                                       const composedInto = (target as any).composedInto as string | undefined;
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-slate-50/60">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px ${rowTint ?? 'bg-slate-50/60'}`}>
                                           <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
                                             {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 italic">
@@ -13048,7 +13053,7 @@ const mockWorkflows: Workflow[] = [
                                     }
                                     if (isCellSkipped(selectedJob?.id, docName, (res as any).part, res.fieldName)) {
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px bg-slate-100/70">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 align-top h-px ${rowTint ?? 'bg-slate-100/70'}`}>
                                           <div className="px-4 py-4 h-full flex flex-col items-center justify-start gap-1.5 group/cell relative">
                                             {renderCellBugButton(docName, res, target)}
                                             <span className="text-[11px] font-bold text-slate-400 line-through decoration-slate-300 break-all text-center">{target.value}</span>
