@@ -7592,6 +7592,56 @@ const mockWorkflows: Workflow[] = [
     setOcrLogs(prevLogs => [newLog, ...prevLogs]);
   };
 
+  // Row-level view of the compare table. A row is "compared" when at least two of its cells are
+  // real compare cells (not missing docs, not "no rule", not "not in doc", not skipped). It is
+  // green when every compared cell matches (a cell the user confirmed counts as matched) and
+  // yellow otherwise. Summary rows are never judged. `mismatchDocs` = cells the row-confirm
+  // button would confirm; `confirmedDocs` = cells currently green only because a user confirmed them.
+  const getRowCompareInfo = (res: any): { state: 'green' | 'yellow'; mismatchDocs: string[]; confirmedDocs: string[] } | null => {
+    if (!selectedJob || res.part === 'Summary') return null;
+    const noRule = getNoRuleCellsForJob(selectedJob.id, comparedDocs);
+    const cells = (res.targets as any[]).filter(tg => {
+      if (!comparedDocs.includes(tg.fileName)) return false;
+      if (selectedJob.docs[tg.fileName] === ComparisonDocStatus.MISSING) return false;
+      if (noRule.has(noRuleCellKey(res.fieldName, tg.fileName))) return false;
+      if (tg.missingInMain || tg.notInDoc) return false;
+      if (isCellSkipped(selectedJob.id, tg.fileName, res.part, res.fieldName)) return false;
+      return true;
+    });
+    if (cells.length < 2) return null;
+    const allMatch = cells.every(tg => tg.status === 'MATCH' || tg.status === 'SYNONYM');
+    return {
+      state: allMatch ? 'green' : 'yellow',
+      mismatchDocs: cells.filter(tg => tg.status === 'MISMATCH').map(tg => tg.fileName as string),
+      confirmedDocs: cells.filter(tg => confirmedMismatches[`${selectedJob.id}_${tg.fileName}_${res.fieldName}`]).map(tg => tg.fileName as string),
+    };
+  };
+
+  // Confirm (or un-confirm) every cell of one row at once. Uses the same per-cell confirm state as
+  // the single-cell button, so cancelling one cell afterwards turns the row yellow again.
+  const setRowConfirmed = (fieldName: string, docNames: string[], confirm: boolean) => {
+    if (!selectedJob || docNames.length === 0) return;
+    assignJobToCurrentUser(selectedJob.id);
+    setConfirmedMismatches(prev => {
+      const next = { ...prev };
+      docNames.forEach(docName => { next[`${selectedJob.id}_${docName}_${fieldName}`] = confirm; });
+      return next;
+    });
+    const logs = docNames.map(docName => ({
+      id: Math.random().toString(36).substr(2, 9),
+      jobId: selectedJob.id,
+      docName,
+      timestamp: new Date().toISOString(),
+      action: confirm ? 'CONFIRM_DATA' : 'UNCONFIRM_DATA',
+      details: language === 'TH'
+        ? (confirm ? `กดยืนยันใช้ค่านี้ทั้งแถวของฟิลด์ "${fieldName}" ใน "${docName}"` : `กดยกเลิกการยืนยันทั้งแถวของฟิลด์ "${fieldName}" ใน "${docName}"`)
+        : (confirm ? `Confirmed the whole row for field "${fieldName}" in "${docName}"` : `Unconfirmed the whole row for field "${fieldName}" in "${docName}"`),
+      version: selectedJob.updatedDocs?.includes(docName) ? 2 : 1,
+      user: CURRENT_USER_NAME
+    }));
+    setOcrLogs(prevLogs => [...logs, ...prevLogs]);
+  };
+
   const getLastJobWorkflowId = (shipmentRef: string) => {
     const shipmentJobs = jobs.filter(j => j.reference === shipmentRef);
     if (shipmentJobs.length === 0) return undefined;
@@ -12300,6 +12350,10 @@ const mockWorkflows: Workflow[] = [
                         <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{language === 'TH' ? 'ค่าสรุปยอดรวม' : 'Summary'}</span>
                      </div>
                      <div className="flex items-center gap-1.5">
+                        <div className="w-2 h-2 rounded-full bg-amber-400"></div>
+                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{language === 'TH' ? 'แถวที่ยังไม่ตรงทั้งหมด' : 'Row not fully matched'}</span>
+                     </div>
+                     <div className="flex items-center gap-1.5">
                         <div className="w-2 h-2 rounded-full bg-slate-400"></div>
                         <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{language === 'TH' ? 'แสดงคู่กัน (ไม่ตัดสิน)' : 'Shown side by side (not judged)'}</span>
                      </div>
@@ -12869,7 +12923,9 @@ const mockWorkflows: Workflow[] = [
                                                    </td>
                                                 </tr>
                                              )}
-                                             {!collapsedGroups[group] && groupFields.map((res, i) => (
+                                             {!collapsedGroups[group] && groupFields.map((res, i) => {
+                                              const rowInfo = getRowCompareInfo(res);
+                                              return (
                                               <tr key={res.fieldName} className={`hover:bg-slate-50/80 transition-colors group/row ${i === groupFields.length - 1 ? (part === 'Unmatched' ? 'border-b border-amber-200/80' : 'border-b-2 border-slate-200/80') : ''}`}>
                                                  <td className={`sticky left-0 z-20 ${part === 'Unmatched' ? 'bg-amber-50' : 'bg-slate-50'} border-r border-r-slate-100 border-t border-t-slate-200 p-4 font-black text-slate-700 group-hover/row:text-[#1f5df9] shadow-[2px_0_10px_rgba(0,0,0,0.02)] transition-colors relative`}>
                                                   {group !== 'no-group' && <div className={`absolute left-0 top-0 bottom-0 w-[3px] ${part === 'Unmatched' ? 'bg-amber-200' : 'bg-slate-100'}`}></div>}
@@ -12879,6 +12935,31 @@ const mockWorkflows: Workflow[] = [
                                                        <span className="text-[9px] font-bold text-slate-600 mt-1 tracking-wider bg-slate-100 w-fit px-1.5 py-0.5 rounded font-mono">
                                                          {generateItemBarcode(res.group)}
                                                        </span>
+                                                     )}
+                                                     {rowInfo && selectedJob?.status !== JobStatus.READY && (
+                                                       rowInfo.state === 'yellow' && rowInfo.mismatchDocs.length > 0 ? (
+                                                         <button
+                                                           type="button"
+                                                           onClick={() => setRowConfirmed(res.fieldName, rowInfo.mismatchDocs, true)}
+                                                           className="mt-2 px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-[9px] tracking-wide shadow-sm transition-all flex items-center gap-1 cursor-pointer w-fit text-left"
+                                                         >
+                                                           <Check size={9} strokeWidth={4} className="shrink-0" />
+                                                           <span>{language === 'TH' ? 'ยืนยันใช้ค่านี้ทั้งแถว' : 'Confirm whole row'}</span>
+                                                         </button>
+                                                       ) : rowInfo.state === 'green' && rowInfo.confirmedDocs.length > 0 ? (
+                                                         <button
+                                                           type="button"
+                                                           onClick={() => setRowConfirmed(res.fieldName, rowInfo.confirmedDocs, false)}
+                                                           className="mt-2 px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-extrabold text-[9px] tracking-wide transition-all flex items-center gap-1 cursor-pointer w-fit text-left"
+                                                         >
+                                                           <span>{language === 'TH' ? 'ยกเลิกการยืนยันทั้งแถว' : 'Undo row confirm'}</span>
+                                                         </button>
+                                                       ) : rowInfo.state === 'green' ? (
+                                                         <span className="mt-2 text-[9px] font-extrabold tracking-wide text-emerald-600 flex items-center gap-1 w-fit">
+                                                           <Check size={9} strokeWidth={4} className="shrink-0" />
+                                                           {language === 'TH' ? 'ตรงกันทั้งแถว' : 'Row matched'}
+                                                         </span>
+                                                       ) : null
                                                      )}
                                                   </div>
                                                </td>
@@ -12993,6 +13074,8 @@ const mockWorkflows: Workflow[] = [
                                     return (
                                       <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 transition-all align-top h-px ${
                                          isSummary ? 'bg-purple-50' :
+                                         rowInfo?.state === 'green' ? 'bg-emerald-50' :
+                                         rowInfo?.state === 'yellow' ? 'bg-amber-50' :
                                          (target as any).isPrimary ? 'bg-blue-50' :
                                          isUserConfirmed ? 'bg-emerald-50/10' :
                                          (target.status === 'MATCH' || target.status === 'SYNONYM') ? 'bg-emerald-50' :
@@ -13243,7 +13326,8 @@ const mockWorkflows: Workflow[] = [
                                     );
                                  })}
                               </tr>
-                                             ))}
+                                              );
+                                             })}
                                            </tbody>
                                          );
                                       });

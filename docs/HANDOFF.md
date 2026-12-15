@@ -194,6 +194,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "still not found" and "สร้างสคีมา" adds one by hand).
   The Rule Set box has an info icon (ⓘ tooltip) after its title explaining what the box is for: compare rules pull values
   from this template, a missing item makes the rule unable to compare so the result shows a mismatch, and "สร้างสคีมา" adds it.
+- **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
+  every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
+  one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
+  yellow otherwise. The sticky first cell shows "ยืนยันใช้ค่านี้ทั้งแถว" on yellow rows that have mismatches, "ยกเลิกการยืนยัน
+  ทั้งแถว" on green rows that hold confirmed cells, or a plain "ตรงกันทั้งแถว" on naturally matched rows; hidden when the job is
+  READY. The button just sets the same per-cell `confirmedMismatches` keys as the single-cell button (one audit log per doc), so
+  cancelling one cell afterwards turns the row yellow again with no extra state. Legend got a yellow dot. Known limit (pre-existing):
+  the confirm key is `job_doc_field` without the item group, so same-named fields in different ITEMs confirm together.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
