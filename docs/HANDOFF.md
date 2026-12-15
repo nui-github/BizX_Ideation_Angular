@@ -220,6 +220,13 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   hides the auto card; deleting it brings auto back; the switch off hides the auto card and the leftover rows return. The toolbar
   badge counts the auto card too. The "Merge field value" demo used to start with an unmerged table so the user could build the
   rule; it now starts merged (counts in the demo data are 15 → 3, not UAT's 33 → 2).
+  **Merge form wording (plain Thai):** the add-up form is "สร้างการรวมค่าใหม่ / แก้ไขการรวมค่า" with three numbered questions
+  (which document splits an item over rows / what tells the rows are the same item / which numbers to add up), each with a one-line
+  reason; steps 2-3 stay locked until a document is picked; once all three are answered a green "ผลที่จะได้" box shows
+  the row count before → after and one real example sum (`applyMergeFieldRule` run on the demo base, demo job only). Save stays
+  disabled with a hint until all three are answered.
+  **Compare table colours (same day):** a row with only its Main value counts as matched (green); empty cells of uploaded docs
+  and cells of docs not uploaded yet ("-") also take the row colour (`rowTint`).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

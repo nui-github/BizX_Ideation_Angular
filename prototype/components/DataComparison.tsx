@@ -7635,12 +7635,11 @@ const mockWorkflows: Workflow[] = [
     setOcrLogs(prevLogs => [newLog, ...prevLogs]);
   };
 
-  // Row-level view of the compare table. A row is "compared" when at least two of its cells are
-  // real compare cells (not missing docs, not "no rule", not "not in doc", not skipped). It is
+  // Row-level view of the compare table. A row is judged when it has at least one real compare cell (not missing docs, not "no rule", not "not in doc", not skipped). It is
   // green when every compared cell matches (a cell the user confirmed counts as matched) and
   // yellow otherwise. Summary rows are never judged. `mismatchDocs` = cells the row-confirm
   // button would confirm; `confirmedDocs` = cells currently green only because a user confirmed them.
-  const getRowCompareInfo = (res: any): { state: 'green' | 'yellow'; mismatchDocs: string[]; confirmedDocs: string[] } | null => {
+  const getRowCompareInfo = (res: any): { state: 'green' | 'yellow'; compared: number; mismatchDocs: string[]; confirmedDocs: string[] } | null => {
     if (!selectedJob || res.part === 'Summary') return null;
     const noRule = getNoRuleCellsForJob(selectedJob.id, comparedDocs);
     const cells = (res.targets as any[]).filter(tg => {
@@ -7651,10 +7650,12 @@ const mockWorkflows: Workflow[] = [
       if (isCellSkipped(selectedJob.id, tg.fileName, res.part, res.fieldName)) return false;
       return true;
     });
-    if (cells.length < 2) return null;
+    // A row that only has its Main value (nothing else to compare with) counts as matched, so it is green too.
+    if (cells.length < 1) return null;
     const allMatch = cells.every(tg => tg.status === 'MATCH' || tg.status === 'SYNONYM');
     return {
       state: allMatch ? 'green' : 'yellow',
+      compared: cells.length,
       mismatchDocs: cells.filter(tg => tg.status === 'MISMATCH').map(tg => tg.fileName as string),
       confirmedDocs: cells.filter(tg => confirmedMismatches[`${selectedJob.id}_${tg.fileName}_${res.fieldName}`]).map(tg => tg.fileName as string),
     };
@@ -10880,57 +10881,104 @@ const mockWorkflows: Workflow[] = [
               )}
 
               {mergeDraft ? (
+              (() => {
+                const isEdit = mergeRules.some(r => r.id === mergeDraft.id);
+                const TH = language === 'TH';
+                const step = (n: number, done: boolean, title: string, hint: string, control: React.ReactNode, disabled = false) => (
+                  <div className={`flex gap-3 ${disabled ? 'opacity-50' : ''}`}>
+                    <span className={`mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black ${done ? 'bg-emerald-500 text-white' : 'bg-blue-50 text-[#1f5df9] border border-blue-100'}`}>
+                      {done ? <Check size={12} strokeWidth={4} /> : n}
+                    </span>
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                      <span className="text-[13px] font-black text-slate-800 leading-snug">{title}</span>
+                      <span className="text-xs font-medium text-slate-500 leading-snug">{hint}</span>
+                      {control}
+                    </div>
+                  </div>
+                );
+                // Live preview: what the rule would do to the data right now.
+                const previewRows = mergeBase && canSaveMerge ? applyMergeFieldRule(mergeBase, mergeDraft, new Set()) : null;
+                const previewCounts = mergeBase && canSaveMerge ? mergeRowCounts(mergeBase, mergeDraft) : null;
+                const previewCell = previewRows?.flatMap((r: any) => r.targets.filter((t: any) => t.fileName === mergeDraft.subDoc && t.mergedInfo)).find(Boolean) as any;
+                const previewInfo = previewCell?.mergedInfo as { fieldName: string; keyField: string; key: string; parts: string[]; total: string } | undefined;
+                return (
                 <div className="border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
-                  <div className="text-sm font-black text-slate-700 flex items-center gap-2">
-                    {mergeRules.some(r => r.id === mergeDraft.id)
-                      ? (language === 'TH' ? 'แก้ไขกฎ' : 'Edit rule')
-                      : (language === 'TH' ? 'สร้างกฎใหม่' : 'New rule')}
-                    {ruleTypeChip(language === 'TH' ? 'บวกตัวเลข' : 'Add up numbers')}
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm font-black text-slate-800">
+                      {isEdit ? (TH ? 'แก้ไขการรวมค่า' : 'Edit merge') : (TH ? 'สร้างการรวมค่าใหม่' : 'New merge')}
+                    </span>
+                    <span className="text-xs font-medium text-slate-500 leading-snug">
+                      {TH ? 'ตอบ 3 ข้อ แล้วแถวที่เป็นสินค้าตัวเดียวกันจะถูกรวมเป็นแถวเดียว และบวกตัวเลขให้' : 'Answer 3 questions and rows of the same item are merged into one row, with the numbers added up.'}
+                    </span>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <span className={labelClass}>{language === 'TH' ? '1. เอกสารที่ต้องการรวมค่า' : '1. Document to merge'}</span>
+                  {step(1, !!mergeDraft.subDoc,
+                    TH ? 'เอกสารไหนแตกสินค้าออกเป็นหลายแถว?' : 'Which document splits an item over several rows?',
+                    TH ? 'เช่น Packing List ที่แยกบรรทัดตามไซส์' : 'e.g. a Packing List with one line per size',
                     <Select
                       style={{ width: '100%' }}
-                      placeholder={language === 'TH' ? 'เลือกเอกสาร...' : 'Select a document...'}
+                      placeholder={TH ? 'เลือกเอกสาร...' : 'Select a document...'}
                       value={mergeDraft.subDoc || undefined}
                       onChange={(val) => setMergeDraft(prev => prev && ({ ...prev, subDoc: val, fields: [] }))}
                       options={mergeDocOptions.map(name => ({ value: name, label: name }))}
                     />
-                  </div>
+                  )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <span className={labelClass}>{language === 'TH' ? '2. ใช้ฟิลด์ไหนบอกว่าเป็นสินค้าตัวเดียวกัน' : '2. Field that tells rows are the same item'}</span>
+                  {step(2, !!mergeDraft.keyField,
+                    TH ? 'ดูจากอะไรว่าหลายแถวนี้เป็นสินค้าตัวเดียวกัน?' : 'What tells you these rows are the same item?',
+                    TH ? 'แถวที่ค่านี้เหมือนกันจะถูกรวมเป็นแถวเดียว มักเป็นรหัสสินค้า เช่น Item No.' : 'Rows with the same value here are merged into one row. Usually an item code such as Item No.',
                     <Select
                       style={{ width: '100%' }}
-                      placeholder={language === 'TH' ? 'เช่น Item No. / Model No. (SKU)' : 'e.g. Item No. / Model No. (SKU)'}
+                      placeholder={TH ? 'เช่น Item No. / Model No. (SKU)' : 'e.g. Item No. / Model No. (SKU)'}
                       value={mergeDraft.keyField || undefined}
                       onChange={(val) => setMergeDraft(prev => prev && ({ ...prev, keyField: val }))}
                       options={keyFieldOptions.map(name => ({ value: name, label: name }))}
-                    />
-                    <span className="text-[10px] font-medium text-slate-400">
-                      {language === 'TH' ? 'แถวที่มีค่าในฟิลด์นี้เหมือนกัน จะถูกนับเป็นสินค้าตัวเดียวกัน' : 'Rows with the same value in this field are treated as one item'}
-                    </span>
-                  </div>
+                      disabled={!mergeDraft.subDoc}
+                    />,
+                    !mergeDraft.subDoc
+                  )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <span className={labelClass}>{language === 'TH' ? '3. ฟิลด์ตัวเลขที่ต้องการบวกรวมกัน' : '3. Number fields to add up'}</span>
+                  {step(3, mergeDraft.fields.length > 0,
+                    TH ? 'ตัวเลขไหนให้บวกรวมกัน?' : 'Which numbers should be added up?',
+                    TH ? 'เช่น จำนวน หรือน้ำหนัก เลือกได้หลายช่อง ส่วนช่องอื่นจะใช้ค่าจากแถวแรกของสินค้านั้น' : 'e.g. quantity or weight; pick as many as you need. Other fields take the value of the first row of that item.',
                     <Select
                       mode="multiple"
                       allowClear
                       style={{ width: '100%' }}
-                      placeholder={language === 'TH' ? 'เลือกได้มากกว่า 1 ฟิลด์...' : 'Select one or more fields...'}
+                      placeholder={TH ? 'เลือกได้มากกว่า 1 ช่อง...' : 'Select one or more fields...'}
                       value={mergeDraft.fields}
                       onChange={(vals) => setMergeDraft(prev => prev && ({ ...prev, fields: vals as string[] }))}
                       options={numericFieldOptions.map(name => ({ value: name, label: name }))}
-                    />
-                  </div>
+                      disabled={!mergeDraft.subDoc}
+                    />,
+                    !mergeDraft.subDoc
+                  )}
 
-                  <div className="flex gap-2 justify-end pt-1">
-                    <Button onClick={() => setMergeDraft(null)}>{language === 'TH' ? 'ยกเลิก' : 'Cancel'}</Button>
-                    <Button type="primary" disabled={!canSaveMerge} onClick={saveMergeDraft}>{language === 'TH' ? 'บันทึก' : 'Save'}</Button>
+                  {canSaveMerge && (previewCounts || previewInfo) && (
+                    <div className="rounded-lg bg-emerald-50/60 border border-emerald-100 p-3 flex flex-col gap-1 text-xs text-slate-600">
+                      <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">{TH ? 'ผลที่จะได้' : 'What you will get'}</span>
+                      {previewCounts && (
+                        <span>{TH ? 'จำนวนแถวของ ' : 'Rows of '}<b>{mergeDraft.subDoc}</b>{': '}<b className="text-slate-900">{previewCounts.before} → {previewCounts.after} {TH ? 'แถว' : 'rows'}</b></span>
+                      )}
+                      {previewInfo && (
+                        <span className="leading-snug">
+                          {TH ? 'ตัวอย่าง ' : 'Example '}<span className="font-mono font-bold">{previewInfo.key}</span>{' · '}{previewInfo.fieldName}{': '}
+                          <span className="font-mono font-bold">{previewInfo.parts.join(' + ')} = {previewInfo.total}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 justify-end pt-1">
+                    {!canSaveMerge && (
+                      <span className="mr-auto text-[11px] font-medium text-slate-400">{TH ? 'ตอบให้ครบ 3 ข้อจึงจะบันทึกได้' : 'Answer all 3 to save'}</span>
+                    )}
+                    <Button onClick={() => setMergeDraft(null)}>{TH ? 'ยกเลิก' : 'Cancel'}</Button>
+                    <Button type="primary" disabled={!canSaveMerge} onClick={saveMergeDraft}>{TH ? 'บันทึก' : 'Save'}</Button>
                   </div>
                 </div>
+                );
+              })()
               ) : composeDraft ? (
                 <div className="border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
                   <div className="text-sm font-black text-slate-700 flex items-center gap-2">
@@ -13066,7 +13114,7 @@ const mockWorkflows: Workflow[] = [
                                                          >
                                                            <span>{language === 'TH' ? 'ยกเลิกการยืนยันทั้งแถว' : 'Undo row confirm'}</span>
                                                          </button>
-                                                       ) : rowInfo.state === 'green' ? (
+                                                       ) : rowInfo.state === 'green' && rowInfo.compared >= 2 ? (
                                                          <span className="mt-2 text-[9px] font-extrabold tracking-wide text-emerald-600 flex items-center gap-1 w-fit">
                                                            <Check size={9} strokeWidth={4} className="shrink-0" />
                                                            {language === 'TH' ? 'ตรงกันทั้งแถว' : 'Row matched'}
@@ -13078,11 +13126,9 @@ const mockWorkflows: Workflow[] = [
 
                                  {comparedDocs.map(docName => {
                                     const target = res.targets.find(t => t.fileName === docName);
-                                    // A document that has been read but has no value in this cell (no rule, not in the
-                                    // document, not in main, skipped) still takes the row colour; a missing document does not.
-                                    const rowTint = rowInfo && !(selectedJob && selectedJob.docs[docName] === ComparisonDocStatus.MISSING)
-                                      ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50')
-                                      : null;
+                                    // A cell with no value (document not uploaded yet, no rule, not in the document, not in
+                                    // main, skipped) still takes the row colour.
+                                    const rowTint = rowInfo ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50') : null;
                                     // Summary rows are computed sums, not per-document compare rules — the
                                     // random "no rule configured" simulation below is keyed on field name
                                     // alone, so it must not apply here (it would otherwise blank out this
@@ -13098,7 +13144,7 @@ const mockWorkflows: Workflow[] = [
                                     const isMissing = selectedJob && selectedJob.docs[docName] === ComparisonDocStatus.MISSING;
                                     if (isMissing) {
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 bg-slate-50/5">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 ${rowTint ?? 'bg-slate-50/5'}`}>
                                           <div className="px-4 py-4 text-xs font-bold text-slate-400 text-center flex items-center justify-center min-h-full font-mono">
                                             -
                                           </div>
