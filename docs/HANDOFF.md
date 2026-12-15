@@ -204,6 +204,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   the confirm key is `job_doc_field` without the item group, so same-named fields in different ITEMs confirm together.
   Cells of a document that was read but holds no value here ("ไม่มีฟิลด์นี้ในเอกสาร", "ไม่มีในเอกสารหลัก", no rule, skipped) take the
   row colour too (`rowTint`); a document that is not uploaded yet ("-") keeps its own look.
+- **Merge drawer aligned with UAT** (2026-12-15, `DataComparison.tsx`, `showRulesDrawer`) — title "รวมค่าของรายการสินค้า" (was
+  "กฎจับคู่ฟิลด์"); top card with the "รวมแถวอัตโนมัติ" switch (`autoMergeRows`, screen-only, does not merge anything yet); the blue
+  info text and the "สร้างรายการรวมค่าใหม่" button as in the UAT screenshot the user gave (the UAT page itself was not reachable:
+  the merge button is not in that job's toolbar); list "การรวมค่าของ flow นี้ (N)" with cards = doc name + "ปรับเอง" chip +
+  "จับกลุ่มด้วย" + "รวมค่า". Not built: the UAT "อัตโนมัติ" cards ("33 → 2 แถว") — the prototype has no auto-merge data.
+  "Join text" (compose) rules are switched off in the UI for now (`COMPOSE_RULES_ENABLED = false` at the top of the file): no
+  picker, no suggestion banners, no rule cards, the new-item button goes straight to the add-up form; code and demo data stay,
+  so the compose demo job still shows its joined values in the table. Flip the flag to bring it back.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

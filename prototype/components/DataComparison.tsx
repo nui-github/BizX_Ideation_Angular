@@ -383,6 +383,10 @@ const NO_RULE_CANDIDATE_FIELDS = {
   Description: ['Product Description', 'Item No. / Model No. (SKU)', "Q'ty by line", 'UOM', 'Price / Unit', 'Invoice Amount', 'HS Code'],
   Footer: ['Total Quantity', 'Total Volume (CBM)', 'Total Net Weight (KGS)', 'Total Gross Weight (KGS)', 'Vessel / Flight', 'Voyage No.', 'Country of Origin', 'Freight Charges'],
 };
+// "Join text" (compose) rules are switched off in the UI for now (not in use yet): no picker option, no
+// suggestion banners, no rule cards. Flip to true to bring them back; the code and demo data are untouched.
+const COMPOSE_RULES_ENABLED = false;
+
 const noRuleCellKey = (fieldName: string, docName: string) => `${fieldName}::${docName}`;
 
 // The Bill of Lading column also takes air waybills, so it's labelled "BL / AWB" wherever the
@@ -2381,6 +2385,9 @@ const mockWorkflows: Workflow[] = [
   const [skipDraft, setSkipDraft] = useState<SkipCompareRule | null>(null);
   // "Merge field values" rules, per job — a list like the skip rules, one rule per document.
   const [showRulesDrawer, setShowRulesDrawer] = useState(false);
+  // Screen-only: the "auto merge rows" switch and the open/closed state of the new-rule type picker in the merge drawer.
+  const [autoMergeRows, setAutoMergeRows] = useState(true);
+  const [rulePickerOpen, setRulePickerOpen] = useState(false);
   const [mergeRulesByJob, setMergeRulesByJob] = useState<Record<string, MergeFieldRule[]>>({});
   const [mergeDraft, setMergeDraft] = useState<MergeFieldRule | null>(null);
   const [composeRulesByJob, setComposeRulesByJob] = useState<Record<string, ComposeFieldRule[]>>({});
@@ -10616,7 +10623,7 @@ const mockWorkflows: Workflow[] = [
         const jobId = selectedJob.id;
         const mergeRules = mergeRulesByJob[jobId] || [];
         const composeRules = composeRulesByJob[jobId] || [];
-        const totalRules = mergeRules.length + composeRules.length;
+        const totalRules = mergeRules.length + (COMPOSE_RULES_ENABLED ? composeRules.length : 0);
         const uploadedDocs = Object.entries(selectedJob.docs)
           .filter(([, status]) => status !== ComparisonDocStatus.MISSING)
           .map(([name]) => name);
@@ -10737,9 +10744,9 @@ const mockWorkflows: Workflow[] = [
           setComposeRulesByJob(prev => ({ ...prev, [jobId]: [...(prev[jobId] || []), rule] }));
         };
 
-        const closeDrawer = () => { setShowRulesDrawer(false); setMergeDraft(null); setComposeDraft(null); };
-        const startMergeDraft = () => { setComposeDraft(null); setMergeDraft({ id: `merge-${Date.now()}`, subDoc: '', keyField: '', fields: [] }); };
-        const startComposeDraft = () => { setMergeDraft(null); setComposeDraft({ id: `compose-${Date.now()}`, targetDoc: '', targetField: '', parts: [], separator: ' ', mode: 'loose' }); };
+        const closeDrawer = () => { setShowRulesDrawer(false); setMergeDraft(null); setComposeDraft(null); setRulePickerOpen(false); };
+        const startMergeDraft = () => { setRulePickerOpen(false); setComposeDraft(null); setMergeDraft({ id: `merge-${Date.now()}`, subDoc: '', keyField: '', fields: [] }); };
+        const startComposeDraft = () => { setRulePickerOpen(false); setMergeDraft(null); setComposeDraft({ id: `compose-${Date.now()}`, targetDoc: '', targetField: '', parts: [], separator: ' ', mode: 'loose' }); };
         const ruleTypeChip = (text: string) => (
           <span className="px-1.5 py-0.5 rounded-full bg-blue-50 text-[#1f5df9] border border-blue-100 text-[9px] font-black">{text}</span>
         );
@@ -10763,21 +10770,37 @@ const mockWorkflows: Workflow[] = [
             title={
               <div className="flex items-center gap-2">
                 <Merge size={16} className="text-[#1f5df9]" />
-                <span className="font-black text-[#010136]">{language === 'TH' ? 'กฎจับคู่ฟิลด์' : 'Field matching rules'}</span>
+                <span className="font-black text-[#010136]">{language === 'TH' ? 'รวมค่าของรายการสินค้า' : 'Merge item values'}</span>
               </div>
             }
           >
             <div className="flex flex-col gap-4 font-sans">
+              <div className="border border-slate-200 rounded-xl p-3.5 flex items-start gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoMergeRows}
+                  onClick={() => setAutoMergeRows(v => !v)}
+                  className={`mt-0.5 shrink-0 w-10 h-[22px] rounded-full border-none cursor-pointer transition-colors relative ${autoMergeRows ? 'bg-[#1f5df9]' : 'bg-slate-300'}`}
+                >
+                  <span className={`absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white shadow transition-all ${autoMergeRows ? 'left-[20px]' : 'left-[2px]'}`} />
+                </button>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-sm font-black text-slate-800">{language === 'TH' ? 'รวมแถวอัตโนมัติ' : 'Auto merge rows'}</span>
+                  <span className="text-xs font-medium text-slate-500 leading-snug">
+                    {language === 'TH'
+                      ? 'ระบบรวมแถวที่เป็นสินค้าเดียวกันให้เอง เมื่อเอกสารนั้นยังไม่มีการตั้งค่ารวมแถวด้านล่าง'
+                      : 'The system merges rows of the same item by itself when the document has no merge setting below'}
+                  </span>
+                </span>
+              </div>
+
               <div className="text-xs font-bold text-blue-600 bg-blue-50 p-3 rounded-lg flex items-start gap-2">
                 <Info size={14} className="shrink-0 mt-0.5" />
-                <span className="flex flex-col gap-1">
-                  <span>
-                    {language === 'TH'
-                      ? 'ใช้เมื่อแต่ละเอกสารเขียนข้อมูลคนละรูปแบบ จนเทียบกันตรงๆ ไม่ได้ มี 2 แบบ:'
-                      : "Use this when documents write the same data differently, so they can't be compared directly. Two kinds:"}
-                  </span>
-                  <span>• {language === 'TH' ? 'บวกตัวเลข — เอกสารหนึ่งแตกสินค้าเป็นหลายแถว (เช่น Packing List แยกตามไซส์) ส่วนอีกเอกสารรวมไว้แถวเดียว' : 'Add up numbers — one document splits an item into several rows (e.g. a Packing List by size) while the other keeps one row'}</span>
-                  <span>• {language === 'TH' ? 'ต่อข้อความ — เอกสารหนึ่งเขียนหลายฟิลด์รวมในช่องเดียว (เช่น รายละเอียด + สี + ไซส์)' : 'Join text — one document writes several fields into one (e.g. description + color + size)'}</span>
+                <span className="leading-relaxed">
+                  {language === 'TH'
+                    ? 'ใช้เมื่อเอกสารหนึ่งแตกรายการสินค้าออกเป็นหลายแถว แต่อีกเอกสารรวมไว้แถวเดียว (เช่น Packing List แยกตามไซส์ แต่ Invoice รวมเป็นรายการเดียว) ระบบจะบวกตัวเลขของแถวที่เป็นสินค้าเดียวกันให้ แล้วนำไปเทียบกับเอกสารหลักอีกครั้ง'
+                    : 'Use this when one document splits an item over several rows but another keeps it on one row (e.g. a Packing List split by size but an Invoice with one line). The system adds up the numbers of rows for the same item, then compares with the main document again.'}
                 </span>
               </div>
 
@@ -10792,7 +10815,7 @@ const mockWorkflows: Workflow[] = [
                 </div>
               )}
 
-              {composeSuggestion && !composeDraft && !mergeDraft && (
+              {COMPOSE_RULES_ENABLED && composeSuggestion && !composeDraft && !mergeDraft && (
                 <div className="border border-amber-200 bg-amber-50/60 rounded-xl p-4 flex flex-col gap-3">
                   <div className="flex items-start gap-2 text-xs font-bold text-amber-800">
                     <AlertTriangle size={14} className="shrink-0 mt-0.5" />
@@ -10959,9 +10982,19 @@ const mockWorkflows: Workflow[] = [
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
-                  <span className={labelClass}>{language === 'TH' ? 'สร้างกฎใหม่' : 'New rule'}</span>
-                  <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-3">
+                  <button
+                    type="button"
+                    onClick={() => (COMPOSE_RULES_ENABLED ? setRulePickerOpen(v => !v) : startMergeDraft())}
+                    className="self-start px-4 py-2 rounded-[6px] bg-[#1f5df9] hover:bg-[#064bf9] text-white font-black text-xs border-none cursor-pointer shadow-sm flex items-center gap-1.5 transition-colors"
+                  >
+                    <Plus size={14} strokeWidth={3} />
+                    {language === 'TH' ? 'สร้างรายการรวมค่าใหม่' : 'Create a new merge item'}
+                  </button>
+                  {COMPOSE_RULES_ENABLED && rulePickerOpen && (
+                    <div className="flex flex-col gap-2">
+                      <span className={labelClass}>{language === 'TH' ? 'เลือกแบบที่ต้องการ' : 'Pick a kind'}</span>
+                      <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={startMergeDraft}
                       disabled={mergeDocOptions.length === 0}
@@ -10979,30 +11012,39 @@ const mockWorkflows: Workflow[] = [
                       <span className="text-[10px] font-medium text-slate-400 leading-snug">{language === 'TH' ? 'ต่อหลายฟิลด์เป็นช่องเดียวเพื่อเทียบ' : 'Join several fields to compare'}</span>
                     </button>
                   </div>
+                    </div>
+                  )}
                 </div>
               )}
 
               <div className="flex flex-col gap-3">
                 <span className={labelClass}>
-                  {language === 'TH' ? `กฎที่ตั้งไว้ (${totalRules})` : `Saved rules (${totalRules})`}
+                  {language === 'TH' ? `การรวมค่าของ flow นี้ (${totalRules})` : `Merges in this flow (${totalRules})`}
                 </span>
+                {autoMergeRows && (
+                  <span className="text-xs font-medium text-slate-500 leading-relaxed -mt-1">
+                    {language === 'TH'
+                      ? 'การรวมอัตโนมัติ: แถวที่ค่าในฟิลด์จับกลุ่มเหมือนกันจะรวมเป็นแถวเดียว ฟิลด์ที่รวมค่าจะถูกบวกกัน ส่วนฟิลด์อื่นใช้ค่าจากแถวแรกของกลุ่ม'
+                      : 'Auto merge: rows with the same value in the group field become one row. Merged fields are added up; other fields take the first row of the group.'}
+                  </span>
+                )}
                 {totalRules === 0 && (
                   <div className="text-xs font-bold text-slate-400 border border-dashed border-slate-200 rounded-xl p-6 text-center">
-                    {language === 'TH' ? 'ยังไม่มีกฎ' : 'No rules yet'}
+                    {language === 'TH' ? 'ยังไม่มีรายการรวมค่า' : 'No merge items yet'}
                   </div>
                 )}
                 {mergeRules.map(rule => {
                   ruleNumber += 1;
                   return (
-                    <div key={rule.id} className={`border rounded-xl p-3 flex flex-col gap-2 ${mergeDraft?.id === rule.id ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200'}`}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-slate-700 flex items-center gap-2">
-                          {language === 'TH' ? `กฎที่ ${ruleNumber}` : `Rule ${ruleNumber}`}
-                          {ruleTypeChip(language === 'TH' ? 'บวกตัวเลข' : 'Add up numbers')}
+                    <div key={rule.id} className={`border rounded-xl p-4 flex flex-col gap-2 ${mergeDraft?.id === rule.id ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200'}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-black text-slate-800 flex items-center gap-2 min-w-0">
+                          <span className="truncate">{rule.subDoc}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-black shrink-0">{language === 'TH' ? 'ปรับเอง' : 'Manual'}</span>
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Tooltip content={language === 'TH' ? 'แก้ไข' : 'Edit'}>
-                            <button onClick={() => { setComposeDraft(null); setMergeDraft({ ...rule, fields: [...rule.fields] }); }} className="p-1.5 hover:bg-blue-50 rounded-[4px] text-slate-400 hover:text-blue-500 transition-colors cursor-pointer">
+                            <button onClick={() => { setComposeDraft(null); setRulePickerOpen(false); setMergeDraft({ ...rule, fields: [...rule.fields] }); }} className="p-1.5 hover:bg-blue-50 rounded-[4px] text-slate-400 hover:text-blue-500 transition-colors cursor-pointer">
                               <Edit3 size={14} />
                             </button>
                           </Tooltip>
@@ -11013,22 +11055,18 @@ const mockWorkflows: Workflow[] = [
                           </Tooltip>
                         </div>
                       </div>
-                      <div className="text-[11px] font-bold text-slate-500">
-                        <span className="text-slate-400">{language === 'TH' ? 'เอกสาร: ' : 'Document: '}</span>
-                        {rule.subDoc}
+                      <div className="text-xs font-bold text-slate-500">
+                        {language === 'TH' ? 'จับกลุ่มด้วย: ' : 'Grouped by: '}
+                        <span className="font-mono font-black text-slate-800">{rule.keyField}</span>
                       </div>
-                      <div className="text-[11px] font-bold text-slate-500">
-                        <span className="text-slate-400">{language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}</span>
-                        {rule.fields.join(', ')}
-                      </div>
-                      <div className="text-[11px] font-bold text-slate-500">
-                        <span className="text-slate-400">{language === 'TH' ? 'จับกลุ่มด้วย: ' : 'Grouped by: '}</span>
-                        {rule.keyField}
+                      <div className="text-xs font-bold text-slate-500">
+                        {language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}
+                        <span className="font-mono font-black text-slate-800">{rule.fields.join(', ')}</span>
                       </div>
                     </div>
                   );
                 })}
-                {composeRules.map(rule => {
+                {COMPOSE_RULES_ENABLED && composeRules.map(rule => {
                   ruleNumber += 1;
                   return (
                     <div key={rule.id} className={`border rounded-xl p-3 flex flex-col gap-2 ${composeDraft?.id === rule.id ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200'}`}>
@@ -12079,7 +12117,7 @@ const mockWorkflows: Workflow[] = [
                     const hasUnmatched = allComparisonResults.some(r => (r as any).part === 'Unmatched');
                     if (ruleCount === 0 && !hasUnmatched && !composeSuggestion) return null;
                     return (
-                      <Tooltip position={isJobPanelFullscreen ? 'bottom' : 'top'} content={language === 'TH' ? 'กฎจับคู่ฟิลด์ (บวกตัวเลข / ต่อข้อความ)' : 'Field matching rules (add up / join text)'}>
+                      <Tooltip position={isJobPanelFullscreen ? 'bottom' : 'top'} content={language === 'TH' ? 'รวมค่าของรายการสินค้า' : 'Merge item values'}>
                         <button
                           onClick={() => { setMergeDraft(null); setComposeDraft(null); setShowRulesDrawer(true); }}
                           className={`relative p-2.5 rounded-[4px] transition-all border flex items-center justify-center cursor-pointer shadow-sm ${
@@ -12360,7 +12398,7 @@ const mockWorkflows: Workflow[] = [
                   </div>
                   {/* Suggested "compose field values" rule — the system noticed a document that
                       writes one field as several of the main document's fields joined together */}
-                  {composeSuggestion && (
+                  {COMPOSE_RULES_ENABLED && composeSuggestion && (
                     <div className="px-4 py-2.5 border-b border-blue-100 bg-blue-50 flex items-center gap-3 shrink-0">
                       <Layers size={15} className="text-[#1f5df9] shrink-0" />
                       <div className="flex-1 min-w-0 text-xs font-bold text-slate-700 leading-snug">
