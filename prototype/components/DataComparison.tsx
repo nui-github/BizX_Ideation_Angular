@@ -4969,6 +4969,40 @@ const mockWorkflows: Workflow[] = [
       });
   };
 
+  // Auto merge: when a document keeps one item over several rows (the leftover "couldn't be matched"
+  // rows) the system builds a merge rule on its own — group by the item no. and add up every number
+  // field — unless the user has already set a rule for that document by hand.
+  const detectAutoMergeRule = (base: any[]): MergeFieldRule | null => {
+    const itemRows = base.filter(r => r.part === 'Description');
+    const leftover = base.filter(r => r.part === 'Unmatched');
+    if (itemRows.length === 0 || leftover.length === 0) return null;
+    const mainDoc = itemRows[0].targets.find((t: any) => t.isPrimary)?.fileName;
+    const subDoc = leftover[0].targets.find((t: any) => t.fileName !== mainDoc && t.value && t.value !== '-')?.fileName;
+    if (!mainDoc || !subDoc) return null;
+    const namesOf = (isNumber: boolean) => Array.from(new Set(leftover.filter(r => (r.fieldType === 'number') === isNumber).map(r => r.fieldName as string)));
+    const textNames = namesOf(false);
+    const numberNames = namesOf(true);
+    const keyField = textNames.find(n => /item no|sku|model/i.test(n)) ?? textNames.find(n => !/desc/i.test(n));
+    if (!keyField || numberNames.length === 0) return null;
+    return { id: `auto-${subDoc}`, subDoc, keyField, fields: numberNames };
+  };
+  // "33 -> 2 rows": how many rows the sub document has before the rule and after it folds the leftovers in.
+  const mergeRowCounts = (base: any[], rule: MergeFieldRule): { before: number; after: number } => {
+    const itemRows = base.filter(r => r.part === 'Description');
+    const leftRows = base.filter(r => r.part === 'Unmatched');
+    const mainDoc = itemRows[0]?.targets.find((t: any) => t.isPrimary)?.fileName;
+    const valueOf = (rows: any[], group: string, field: string, doc: string) => rows.find(r => r.group === group && r.fieldName === field)?.targets.find((t: any) => t.fileName === doc)?.value;
+    const has = (v: any) => v !== undefined && v !== null && v !== '' && v !== '-';
+    const itemGroups = Array.from(new Set(itemRows.map(r => r.group as string)));
+    const leftGroups = Array.from(new Set(leftRows.map(r => r.group as string)));
+    const subItems = itemGroups.filter(g => has(valueOf(itemRows, g, rule.keyField, rule.subDoc)));
+    const itemKeys = new Set(itemGroups.map(g => valueOf(itemRows, g, rule.keyField, mainDoc)).filter(has));
+    const subLeft = leftGroups.filter(g => has(valueOf(leftRows, g, rule.keyField, rule.subDoc)));
+    const folded = subLeft.filter(g => itemKeys.has(valueOf(leftRows, g, rule.keyField, rule.subDoc)));
+    const before = subItems.length + subLeft.length;
+    return { before, after: before - folded.length };
+  };
+
   // Hand-built flow-3 data for the "Merge field value" demo shipment. Every document is its own
   // column. The customs XML ("ใบขนสินค้า") has no separate Color / Size fields — it writes them
   // into its Product Description ("<desc> / <color> / <size>"), while the invoice and packing
@@ -5351,7 +5385,9 @@ const mockWorkflows: Workflow[] = [
     }
     if (job.id === 'job-mfv-b') {
       const base = getMergeFieldValueDemoResults(job, datasetKey);
-      const mergeRules = mergeRulesByJob[job.id] || [];
+      const manualRules = mergeRulesByJob[job.id] || [];
+      const autoRule = autoMergeRows ? detectAutoMergeRule(base) : null;
+      const mergeRules = autoRule && !manualRules.some(r => r.subDoc === autoRule.subDoc) ? [...manualRules, autoRule] : manualRules;
       const consumed = new Set<string>();
       return applyUserCellEdits(job, mergeRules
         .reduce((acc, rule) => applyMergeFieldRule(acc, rule, consumed), base)
@@ -7454,7 +7490,7 @@ const mockWorkflows: Workflow[] = [
         status: unvalidatedDocs.has(t.fileName) ? 'WAITING' as any : t.status
       }))
     }));
-  }, [selectedJob, overriddenValues, comparedDocs, unvalidatedDocs, confirmedMismatches, standaloneDocPreview, selectedDatasetKey, mergeRulesByJob, composeRulesByJob]);
+  }, [selectedJob, overriddenValues, comparedDocs, unvalidatedDocs, confirmedMismatches, standaloneDocPreview, selectedDatasetKey, mergeRulesByJob, composeRulesByJob, autoMergeRows]);
 
   const allComparisonResults = React.useMemo(() => {
     if (!selectedJob) return [];
@@ -7480,7 +7516,7 @@ const mockWorkflows: Workflow[] = [
         status: unvalidatedDocs.has(t.fileName) ? 'WAITING' as any : t.status
       }))
     }));
-  }, [selectedJob, overriddenValues, unvalidatedDocs, confirmedMismatches, standaloneDocPreview, selectedDatasetKey, mergeRulesByJob, composeRulesByJob]);
+  }, [selectedJob, overriddenValues, unvalidatedDocs, confirmedMismatches, standaloneDocPreview, selectedDatasetKey, mergeRulesByJob, composeRulesByJob, autoMergeRows]);
 
   // A "compose field values" rule the system thinks applies to this flow (e.g. the XML's
   // description already contains the invoice's description + color + size), offered until the
@@ -10623,7 +10659,13 @@ const mockWorkflows: Workflow[] = [
         const jobId = selectedJob.id;
         const mergeRules = mergeRulesByJob[jobId] || [];
         const composeRules = composeRulesByJob[jobId] || [];
-        const totalRules = mergeRules.length + (COMPOSE_RULES_ENABLED ? composeRules.length : 0);
+        // Auto merge card: the rule the system builds by itself while the switch is on (hidden once
+        // the user sets a rule for the same document).
+        const mergeBase = showRulesDrawer && jobId === 'job-mfv-b' ? getMergeFieldValueDemoResults(selectedJob, selectedDatasetKey ?? undefined) : null;
+        const autoRuleRaw = mergeBase && autoMergeRows ? detectAutoMergeRule(mergeBase) : null;
+        const autoRule = autoRuleRaw && !mergeRules.some(r => r.subDoc === autoRuleRaw.subDoc) ? autoRuleRaw : null;
+        const counts = (rule: MergeFieldRule) => (mergeBase ? mergeRowCounts(mergeBase, rule) : null);
+        const totalRules = mergeRules.length + (autoRule ? 1 : 0) + (COMPOSE_RULES_ENABLED ? composeRules.length : 0);
         const uploadedDocs = Object.entries(selectedJob.docs)
           .filter(([, status]) => status !== ComparisonDocStatus.MISSING)
           .map(([name]) => name);
@@ -10809,8 +10851,8 @@ const mockWorkflows: Workflow[] = [
                   <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                   <span>
                     {language === 'TH'
-                      ? `ตอนนี้ยังมี ${leftoverCount} รายการที่จับคู่กับเอกสารหลักไม่ได้ — ลองสร้างกฎ "บวกตัวเลข"`
-                      : `${leftoverCount} items still can't be matched with the main document — try an "Add up numbers" rule`}
+                      ? `ตอนนี้ยังมี ${leftoverCount} รายการที่จับคู่กับเอกสารหลักไม่ได้ — ลองเปิด "รวมแถวอัตโนมัติ" หรือสร้างรายการรวมค่า`
+                      : `${leftoverCount} items still can't be matched with the main document — try switching on "Auto merge rows" or create a merge item`}
                   </span>
                 </div>
               )}
@@ -11033,39 +11075,69 @@ const mockWorkflows: Workflow[] = [
                     {language === 'TH' ? 'ยังไม่มีรายการรวมค่า' : 'No merge items yet'}
                   </div>
                 )}
-                {mergeRules.map(rule => {
-                  ruleNumber += 1;
+                {(() => {
+                  const ruleBody = (rule: MergeFieldRule) => {
+                    const c = counts(rule);
+                    return (
+                      <div className="flex flex-col gap-1.5 text-[13px] text-slate-500">
+                        {c && (
+                          <div>{language === 'TH' ? 'จำนวนแถว: ' : 'Rows: '}<span className="font-black text-slate-800">{c.before} → {c.after} {language === 'TH' ? 'แถว' : 'rows'}</span></div>
+                        )}
+                        <div>{language === 'TH' ? 'จับกลุ่มด้วย: ' : 'Grouped by: '}<span className="font-mono font-black text-slate-800">{rule.keyField}</span></div>
+                        <div>{language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}<span className="font-mono font-black text-slate-800 break-words">{rule.fields.join(', ')}</span></div>
+                      </div>
+                    );
+                  };
+                  const tagCls = 'px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0';
                   return (
-                    <div key={rule.id} className={`border rounded-xl p-4 flex flex-col gap-2 ${mergeDraft?.id === rule.id ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200'}`}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-black text-slate-800 flex items-center gap-2 min-w-0">
-                          <span className="truncate">{rule.subDoc}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-black shrink-0">{language === 'TH' ? 'ปรับเอง' : 'Manual'}</span>
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Tooltip content={language === 'TH' ? 'แก้ไข' : 'Edit'}>
-                            <button onClick={() => { setComposeDraft(null); setRulePickerOpen(false); setMergeDraft({ ...rule, fields: [...rule.fields] }); }} className="p-1.5 hover:bg-blue-50 rounded-[4px] text-slate-400 hover:text-blue-500 transition-colors cursor-pointer">
-                              <Edit3 size={14} />
+                    <>
+                      {autoRule && (
+                        <div className="border border-slate-200 rounded-2xl p-4 flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-black text-slate-900 flex items-center gap-2 min-w-0">
+                              <span className="truncate">{autoRule.subDoc}</span>
+                              <span className={`${tagCls} bg-blue-50 text-[#1f5df9]`}>{language === 'TH' ? 'อัตโนมัติ' : 'Auto'}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => { setComposeDraft(null); setRulePickerOpen(false); setMergeDraft({ id: `merge-${Date.now()}`, subDoc: autoRule.subDoc, keyField: autoRule.keyField, fields: [...autoRule.fields] }); }}
+                              className="px-3 py-1 rounded-[6px] border border-slate-300 bg-white hover:border-[#1f5df9] hover:text-[#1f5df9] text-xs font-black text-slate-700 cursor-pointer transition-colors shrink-0"
+                            >
+                              {language === 'TH' ? 'ปรับเอง' : 'Adjust'}
                             </button>
-                          </Tooltip>
-                          <Tooltip content={language === 'TH' ? 'ลบ (ยกเลิกการรวม)' : 'Delete (undo merge)'}>
-                            <button onClick={() => deleteMergeRule(rule.id)} className="p-1.5 hover:bg-rose-50 rounded-[4px] text-slate-400 hover:text-rose-500 transition-colors cursor-pointer">
-                              <Trash2 size={14} />
-                            </button>
-                          </Tooltip>
+                          </div>
+                          {ruleBody(autoRule)}
                         </div>
-                      </div>
-                      <div className="text-xs font-bold text-slate-500">
-                        {language === 'TH' ? 'จับกลุ่มด้วย: ' : 'Grouped by: '}
-                        <span className="font-mono font-black text-slate-800">{rule.keyField}</span>
-                      </div>
-                      <div className="text-xs font-bold text-slate-500">
-                        {language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}
-                        <span className="font-mono font-black text-slate-800">{rule.fields.join(', ')}</span>
-                      </div>
-                    </div>
+                      )}
+                      {mergeRules.map(rule => {
+                        ruleNumber += 1;
+                        return (
+                          <div key={rule.id} className={`border rounded-2xl p-4 flex flex-col gap-2.5 ${mergeDraft?.id === rule.id ? 'border-blue-300 bg-blue-50/30' : 'border-slate-200'}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-black text-slate-900 flex items-center gap-2 min-w-0">
+                                <span className="truncate">{rule.subDoc}</span>
+                                <span className={`${tagCls} bg-slate-100 text-slate-600`}>{language === 'TH' ? 'ตั้งเอง' : 'Manual'}</span>
+                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <Tooltip content={language === 'TH' ? 'แก้ไข' : 'Edit'}>
+                                  <button onClick={() => { setComposeDraft(null); setRulePickerOpen(false); setMergeDraft({ ...rule, fields: [...rule.fields] }); }} className="p-1.5 hover:bg-blue-50 rounded-[4px] text-slate-400 hover:text-blue-500 transition-colors cursor-pointer">
+                                    <Edit3 size={15} />
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content={autoMergeRows ? (language === 'TH' ? 'ลบ (กลับไปใช้การรวมอัตโนมัติ)' : 'Delete (back to auto merge)') : (language === 'TH' ? 'ลบ (ยกเลิกการรวม)' : 'Delete (undo merge)')}>
+                                  <button onClick={() => deleteMergeRule(rule.id)} className="p-1.5 hover:bg-rose-50 rounded-[4px] text-slate-400 hover:text-rose-500 transition-colors cursor-pointer">
+                                    <Trash2 size={15} />
+                                  </button>
+                                </Tooltip>
+                              </div>
+                            </div>
+                            {ruleBody(rule)}
+                          </div>
+                        );
+                      })}
+                    </>
                   );
-                })}
+                })()}
                 {COMPOSE_RULES_ENABLED && composeRules.map(rule => {
                   ruleNumber += 1;
                   return (
@@ -12113,7 +12185,9 @@ const mockWorkflows: Workflow[] = [
                       Offered when the flow has rows that couldn't be paired with the main document,
                       when the system can suggest a join-text rule, or when a rule already exists. */}
                   {(() => {
-                    const ruleCount = (mergeRulesByJob[selectedJob.id] || []).length + (composeRulesByJob[selectedJob.id] || []).length;
+                    const manualMergeRules = mergeRulesByJob[selectedJob.id] || [];
+                    const autoMergeRule = autoMergeRows && selectedJob.id === 'job-mfv-b' ? detectAutoMergeRule(getMergeFieldValueDemoResults(selectedJob, selectedDatasetKey ?? undefined)) : null;
+                    const ruleCount = manualMergeRules.length + (autoMergeRule && !manualMergeRules.some(r => r.subDoc === autoMergeRule.subDoc) ? 1 : 0) + (COMPOSE_RULES_ENABLED ? (composeRulesByJob[selectedJob.id] || []).length : 0);
                     const hasUnmatched = allComparisonResults.some(r => (r as any).part === 'Unmatched');
                     if (ruleCount === 0 && !hasUnmatched && !composeSuggestion) return null;
                     return (

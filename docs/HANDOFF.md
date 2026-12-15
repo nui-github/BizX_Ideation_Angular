@@ -212,6 +212,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "Join text" (compose) rules are switched off in the UI for now (`COMPOSE_RULES_ENABLED = false` at the top of the file): no
   picker, no suggestion banners, no rule cards, the new-item button goes straight to the add-up form; code and demo data stay,
   so the compose demo job still shows its joined values in the table. Flip the flag to bring it back.
+  **Auto merge is real now (demo job `job-mfv-b` only):** `autoMergeRows` defaults to on; `detectAutoMergeRule` builds a rule
+  from the leftover ("Unmatched") rows (sub doc = the doc holding them, key = the first item-no / SKU text field, fields = every
+  number field) and `getMockComparisonResults` applies it unless the user already set a manual rule for that doc, so the leftover
+  rows are folded in by default. The drawer lists it as a card with the "อัตโนมัติ" tag, "จำนวนแถว: before → after แถว"
+  (`mergeRowCounts`) and a "ปรับเอง" button that opens the form prefilled; saving makes a "ตั้งเอง" card (edit / delete icons) and
+  hides the auto card; deleting it brings auto back; the switch off hides the auto card and the leftover rows return. The toolbar
+  badge counts the auto card too. The "Merge field value" demo used to start with an unmerged table so the user could build the
+  rule; it now starts merged (counts in the demo data are 15 → 3, not UAT's 33 → 2).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
