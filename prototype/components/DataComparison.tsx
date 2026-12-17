@@ -10955,14 +10955,20 @@ const mockWorkflows: Workflow[] = [
                   )}
 
                   {canSaveMerge && (previewCounts || previewInfo) && (
-                    <div className="rounded-lg bg-emerald-50/60 border border-emerald-100 p-3 flex flex-col gap-1 text-xs text-slate-600">
-                      <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">{TH ? 'ผลที่จะได้' : 'What you will get'}</span>
+                    <div className="rounded-lg bg-slate-50 border border-dashed border-amber-300 p-3 flex flex-col gap-1.5 text-xs text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black text-amber-700 bg-amber-100 border border-amber-200 rounded px-1.5 py-0.5 uppercase tracking-wide">{TH ? 'ตัวอย่าง' : 'Example'}</span>
+                        <span className="text-[11px] font-black text-slate-700">{TH ? 'ตัวอย่างผลที่จะได้' : 'Example of the result'}</span>
+                      </div>
+                      <span className="text-[11px] font-medium text-amber-800 leading-snug">
+                        {TH ? 'เป็นเพียงภาพตัวอย่างให้เห็นภาพ ไม่ใช่ข้อมูลจริง และยังไม่มีอะไรเปลี่ยนจนกว่าจะกดบันทึก' : 'Only an illustration, not real data. Nothing changes until you press Save.'}
+                      </span>
                       {previewCounts && (
                         <span>{TH ? 'จำนวนแถวของ ' : 'Rows of '}<b>{mergeDraft.subDoc}</b>{': '}<b className="text-slate-900">{previewCounts.before} → {previewCounts.after} {TH ? 'แถว' : 'rows'}</b></span>
                       )}
                       {previewInfo && (
                         <span className="leading-snug">
-                          {TH ? 'ตัวอย่าง ' : 'Example '}<span className="font-mono font-bold">{previewInfo.key}</span>{' · '}{previewInfo.fieldName}{': '}
+                          {TH ? 'เช่น ' : 'e.g. '}<span className="font-mono font-bold">{previewInfo.key}</span>{' · '}{previewInfo.fieldName}{': '}
                           <span className="font-mono font-bold">{previewInfo.parts.join(' + ')} = {previewInfo.total}</span>
                         </span>
                       )}
