@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { DesignProcessPage } from './components/DesignProcessPage';
 import { DocsPage } from './components/DocsPage';
+import { CommentLayer } from './comments/CommentLayer';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -19,5 +20,6 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     {isDesignProcessPage ? <DesignProcessPage /> : isDocsPage ? <DocsPage /> : <App />}
+    <CommentLayer />
   </React.StrictMode>
 );

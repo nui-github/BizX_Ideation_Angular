@@ -1,0 +1,524 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, Eye, EyeOff, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  CommentRole, CommentRow, ROLES, commentBackend,
+  createComment, deleteComment, getCommentImage, listComments, setCommentResolved,
+} from './commentStore';
+import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, resolveSelector } from './domAnchor';
+import { captureAround } from './capture';
+
+// Comment mode for the shared demo link: anyone can switch it on, pin a comment on any element
+// (with a picture of that element and its surroundings), resolve or delete pins, or hide them all.
+// Comments live in a shared store (see commentStore.ts) so every visitor of the link sees the same pins.
+
+const Z = 2147483000;
+const POPOVER_W = 340;
+const POLL_MS = 10000;
+const MODE_KEY = 'bizx-comment-mode';
+const AUTHOR_KEY = 'bizx-comment-author';
+
+const currentPage = () => (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
+
+interface Draft {
+  el: Element;
+  selector: string;
+  elText: string;
+  relX: number;
+  relY: number;
+  /** undefined while the picture is being taken, '' when it failed */
+  image: string | undefined;
+}
+
+const formatTime = (iso: string) => {
+  try { return new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return iso; }
+};
+
+const inputCls = 'w-full text-[13px] border border-slate-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#1f5df9] focus:ring-2 focus:ring-blue-100 bg-white text-slate-800';
+
+export const CommentLayer: React.FC = () => {
+  const [modeOn, setModeOn] = useState<boolean>(() => sessionStorage.getItem(MODE_KEY) === '1');
+  const [picking, setPicking] = useState(false);
+  const [hidePins, setHidePins] = useState(false);
+  const [showResolved, setShowResolved] = useState(false);
+  const [page, setPage] = useState(currentPage);
+  const [comments, setComments] = useState<CommentRow[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [images, setImages] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [missing, setMissing] = useState(0);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const saved = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem(AUTHOR_KEY) || '{}'); } catch { return {}; }
+  }, []);
+  const [name, setName] = useState<string>(saved.name ?? '');
+  const [role, setRole] = useState<CommentRole | ''>(saved.role ?? '');
+  const [text, setText] = useState('');
+
+  const pendingCreated = useRef(new Map<string, CommentRow>());
+  const pendingDeleted = useRef(new Set<string>());
+  const pinEls = useRef(new Map<string, HTMLElement>());
+  const elCache = useRef(new Map<string, Element>());
+  const lastTry = useRef(new Map<string, number>());
+  const popRef = useRef<HTMLDivElement>(null);
+  const draftPinRef = useRef<HTMLDivElement>(null);
+  const hoverBox = useRef<HTMLDivElement>(null);
+  const lastPopPos = useRef({ x: 0, y: 0 });
+
+  // ---- mode on / off ----
+  const toggleMode = (on: boolean) => {
+    setModeOn(on);
+    sessionStorage.setItem(MODE_KEY, on ? '1' : '0');
+    if (!on) { setPicking(false); setDraft(null); setOpenId(null); setError(''); }
+  };
+
+  // ---- current page (the app routes with pushState / hash) ----
+  useEffect(() => {
+    const t = window.setInterval(() => setPage(p => (currentPage() === p ? p : currentPage())), 400);
+    return () => window.clearInterval(t);
+  }, []);
+  useEffect(() => { setOpenId(null); setDraft(null); setPicking(false); elCache.current.clear(); }, [page]);
+
+  // ---- load + poll comments ----
+  const refresh = useCallback(async () => {
+    try {
+      const rows = await listComments(page);
+      const merged = rows.filter(r => !pendingDeleted.current.has(r.id));
+      pendingCreated.current.forEach((r, id) => { if (r.page === page && !merged.some(m => m.id === id)) merged.push(r); });
+      setComments(merged);
+      setError(e => (e.startsWith('โหลด') ? '' : e));
+    } catch (err) {
+      console.warn('[comments] load failed', err);
+      setError('โหลดคอมเมนต์ไม่สำเร็จ');
+    }
+  }, [page]);
+
+  useEffect(() => {
+    if (!modeOn) return;
+    refresh();
+    const t = window.setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
+    return () => window.clearInterval(t);
+  }, [modeOn, refresh]);
+
+  // ---- picture of the opened pin (loaded on demand: the list query leaves images out) ----
+  useEffect(() => {
+    if (!openId || images[openId] !== undefined) return;
+    let alive = true;
+    getCommentImage(openId).then(img => { if (alive) setImages(m => ({ ...m, [openId]: img })); })
+      .catch(() => { if (alive) setImages(m => ({ ...m, [openId]: '' })); });
+    return () => { alive = false; };
+  }, [openId, images]);
+
+  // ---- pick mode: highlight the element under the cursor, a click selects it ----
+  useEffect(() => {
+    if (!picking) return;
+    document.documentElement.classList.add('cm-picking');
+    let hover: Element | null = null;
+    const hideBox = () => { if (hoverBox.current) hoverBox.current.style.display = 'none'; };
+    const onMove = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || isCommentUi(t)) { hover = null; hideBox(); return; }
+      hover = t;
+      const r = t.getBoundingClientRect();
+      const b = hoverBox.current;
+      if (b) {
+        b.style.display = 'block';
+        b.style.left = `${r.left}px`; b.style.top = `${r.top}px`;
+        b.style.width = `${r.width}px`; b.style.height = `${r.height}px`;
+      }
+    };
+    const swallow = (e: Event) => {
+      if (isCommentUi(e.target as Element)) return;
+      e.preventDefault(); e.stopPropagation(); (e as any).stopImmediatePropagation?.();
+    };
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || isCommentUi(t)) return;
+      swallow(e);
+      const r = t.getBoundingClientRect();
+      const relX = r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0.5;
+      const relY = r.height ? Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) : 0.5;
+      const d: Draft = { el: t, selector: buildSelector(t), elText: elementText(t), relX, relY, image: undefined };
+      setDraft(d); setOpenId(null); setPicking(false); setText('');
+      captureAround(t).then(img => setDraft(cur => (cur && cur.el === t ? { ...cur, image: img } : cur)));
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicking(false); };
+    const down = ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart'];
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('click', onClick, true);
+    down.forEach(n => document.addEventListener(n, swallow, true));
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.documentElement.classList.remove('cm-picking');
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('click', onClick, true);
+      down.forEach(n => document.removeEventListener(n, swallow, true));
+      document.removeEventListener('keydown', onKey, true);
+      hideBox();
+    };
+  }, [picking]);
+
+  useEffect(() => {
+    if (!modeOn) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !picking) { setOpenId(null); setDraft(null); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [modeOn, picking]);
+
+  // ---- keep pins and popovers glued to their elements (scroll, resize, drawers opening...) ----
+  const visibleComments = useMemo(
+    () => (hidePins ? [] : comments.filter(c => showResolved || !c.resolved || c.id === openId)),
+    [comments, hidePins, showResolved, openId],
+  );
+  const numberOf = useMemo(() => new Map(comments.map((c, i) => [c.id, i + 1])), [comments]);
+
+  const frame = useRef<{ list: CommentRow[]; openId: string | null; draft: Draft | null }>({ list: [], openId: null, draft: null });
+  frame.current = { list: visibleComments, openId, draft };
+
+  useEffect(() => {
+    if (!modeOn) return;
+    let raf = 0;
+    let lastMissing = -1;
+    const placePopover = (pop: HTMLElement | null, x: number, y: number) => {
+      if (!pop) return;
+      const h = pop.offsetHeight || 200;
+      const left = x + 22 + POPOVER_W > window.innerWidth - 8 ? Math.max(8, x - 22 - POPOVER_W) : x + 22;
+      const top = Math.min(Math.max(8, y - 40), Math.max(8, window.innerHeight - h - 8));
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+    };
+    const tick = () => {
+      const { list, openId: oid, draft: dr } = frame.current;
+      const now = performance.now();
+      let miss = 0;
+      for (const c of list) {
+        const pin = pinEls.current.get(c.id);
+        let el = elCache.current.get(c.id);
+        if (!el || !el.isConnected) {
+          el = undefined;
+          if (now - (lastTry.current.get(c.id) ?? 0) > 400) {
+            lastTry.current.set(c.id, now);
+            const found = resolveSelector(c.selector);
+            if (found) { elCache.current.set(c.id, found); el = found; }
+          }
+        }
+        let vis = false; let px = 0; let py = 0;
+        if (el) {
+          const p = anchorPoint(el, c.relX, c.relY);
+          vis = p.visible; px = p.x; py = p.y;
+        } else if (!c.resolved) miss++;
+        if (pin) {
+          pin.style.display = vis ? 'flex' : 'none';
+          if (vis) pin.style.transform = `translate(${px}px, ${py}px)`;
+        }
+        if (c.id === oid) {
+          if (vis) { lastPopPos.current = { x: px, y: py }; }
+          if (popRef.current) {
+            popRef.current.style.display = vis ? 'block' : 'none';
+            if (vis) placePopover(popRef.current, px, py);
+          }
+        }
+      }
+      if (dr) {
+        if (dr.el.isConnected) {
+          const p = anchorPoint(dr.el, dr.relX, dr.relY);
+          if (draftPinRef.current) {
+            draftPinRef.current.style.display = p.visible ? 'flex' : 'none';
+            if (p.visible) draftPinRef.current.style.transform = `translate(${p.x}px, ${p.y}px)`;
+          }
+          if (p.visible) lastPopPos.current = { x: p.x, y: p.y };
+        }
+        placePopover(popRef.current, lastPopPos.current.x, lastPopPos.current.y);
+      }
+      if (miss !== lastMissing) { lastMissing = miss; setMissing(miss); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [modeOn]);
+
+  // ---- actions ----
+  const closeDraft = () => { setDraft(null); setText(''); };
+
+  const canPost = !!draft && draft.image !== undefined && name.trim() && role && text.trim();
+  const post = async () => {
+    if (!draft || !canPost || !role) return;
+    const id = crypto.randomUUID();
+    const row: CommentRow = {
+      id, page, selector: draft.selector, elText: draft.elText, relX: draft.relX, relY: draft.relY,
+      author: name.trim(), role, body: text.trim(), resolved: false, createdAt: new Date().toISOString(),
+    };
+    localStorage.setItem(AUTHOR_KEY, JSON.stringify({ name: name.trim(), role }));
+    elCache.current.set(id, draft.el);
+    pendingCreated.current.set(id, row);
+    setComments(c => [...c, row]);
+    setImages(m => ({ ...m, [id]: draft.image ?? '' }));
+    const image = draft.image ?? '';
+    closeDraft();
+    setOpenId(id);
+    try {
+      await createComment({ ...row, image });
+    } catch (err) {
+      console.warn('[comments] save failed', err);
+      setComments(c => c.filter(x => x.id !== id));
+      setOpenId(o => (o === id ? null : o));
+      setError('บันทึกคอมเมนต์ไม่สำเร็จ ลองใหม่อีกครั้ง');
+    } finally {
+      pendingCreated.current.delete(id);
+    }
+  };
+
+  const toggleResolved = async (c: CommentRow) => {
+    const next = !c.resolved;
+    setComments(list => list.map(x => (x.id === c.id ? { ...x, resolved: next } : x)));
+    try { await setCommentResolved(c.id, next); } catch {
+      setComments(list => list.map(x => (x.id === c.id ? { ...x, resolved: c.resolved } : x)));
+      setError('อัปเดตสถานะไม่สำเร็จ');
+    }
+  };
+
+  const remove = async (c: CommentRow) => {
+    if (confirmDeleteId !== c.id) { setConfirmDeleteId(c.id); return; }
+    setConfirmDeleteId(null);
+    pendingDeleted.current.add(c.id);
+    setComments(list => list.filter(x => x.id !== c.id));
+    setOpenId(null);
+    try { await deleteComment(c.id); } catch {
+      setComments(list => [...list, c].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+      setError('ลบคอมเมนต์ไม่สำเร็จ');
+    } finally { pendingDeleted.current.delete(c.id); }
+  };
+
+  const open = comments.filter(c => !c.resolved).length;
+  const done = comments.length - open;
+  const opened = openId ? comments.find(c => c.id === openId) ?? null : null;
+
+  // ---- render ----
+  const toolbarBtn = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-bold border transition-colors whitespace-nowrap';
+
+  const layer = (
+    <div data-cm-ui="" style={{ position: 'fixed', inset: 0, zIndex: Z, pointerEvents: 'none', fontFamily: 'inherit' }}>
+      <style>{`
+        html.cm-picking, html.cm-picking * { cursor: crosshair !important; }
+        html.cm-picking [data-cm-ui], html.cm-picking [data-cm-ui] * { cursor: auto !important; }
+        html.cm-picking [data-cm-ui] button, html.cm-picking [data-cm-ui] button * { cursor: pointer !important; }
+      `}</style>
+
+      {modeOn && picking && (
+        <div
+          ref={hoverBox}
+          data-cm-ui=""
+          style={{ position: 'fixed', display: 'none', pointerEvents: 'none', border: '2px solid #1f5df9', background: 'rgba(31,93,249,0.10)', borderRadius: 2, zIndex: Z }}
+        />
+      )}
+
+      {modeOn && picking && (
+        <div data-cm-ui="" className="fixed left-1/2 -translate-x-1/2 top-4 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg pointer-events-none flex items-center gap-2">
+          <MousePointerClick size={14} /> คลิกที่ส่วนของหน้าที่ต้องการคอมเมนต์ · กด Esc เพื่อยกเลิก
+        </div>
+      )}
+
+      {/* pins */}
+      {modeOn && visibleComments.map(c => (
+        <div
+          key={c.id}
+          ref={el => { if (el) pinEls.current.set(c.id, el); else pinEls.current.delete(c.id); }}
+          data-cm-ui=""
+          style={{ position: 'fixed', left: 0, top: 0, display: 'none', pointerEvents: 'auto', marginTop: -30, marginLeft: -2 }}
+        >
+          <button
+            type="button"
+            onClick={() => { setOpenId(o => (o === c.id ? null : c.id)); setDraft(null); setConfirmDeleteId(null); }}
+            title={`${c.author} (${c.role})`}
+            className={`w-[30px] h-[30px] flex items-center justify-center text-[12px] font-black text-white shadow-md border-2 border-white ${c.resolved ? 'bg-slate-400' : 'bg-[#1f5df9]'} ${openId === c.id ? 'ring-2 ring-offset-1 ring-[#1f5df9]' : ''}`}
+            style={{ borderRadius: '50% 50% 50% 0' }}
+          >
+            {c.resolved ? <Check size={14} strokeWidth={3} /> : numberOf.get(c.id)}
+          </button>
+        </div>
+      ))}
+
+      {/* draft pin */}
+      {modeOn && draft && (
+        <div
+          ref={draftPinRef}
+          data-cm-ui=""
+          style={{ position: 'fixed', left: 0, top: 0, display: 'none', pointerEvents: 'none', marginTop: -30, marginLeft: -2 }}
+        >
+          <div className="w-[30px] h-[30px] flex items-center justify-center bg-amber-500 text-white shadow-md border-2 border-white" style={{ borderRadius: '50% 50% 50% 0' }}>
+            <Plus size={16} strokeWidth={3} />
+          </div>
+        </div>
+      )}
+
+      {/* popover: new comment */}
+      {modeOn && draft && (
+        <div
+          ref={popRef}
+          data-cm-ui=""
+          className="bg-white rounded-xl border border-slate-200 shadow-2xl p-4 flex flex-col gap-3 text-slate-800"
+          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-black">คอมเมนต์ใหม่</span>
+            <button type="button" onClick={closeDraft} className="text-slate-400 hover:text-slate-700" aria-label="ปิด"><X size={16} /></button>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 overflow-hidden min-h-[64px] flex items-center justify-center">
+            {draft.image === undefined ? (
+              <span className="text-xs font-medium text-slate-400 py-6">กำลังแคปภาพของส่วนนี้...</span>
+            ) : draft.image ? (
+              <img src={draft.image} alt="ภาพที่แคปของส่วนที่คอมเมนต์" className="block w-full max-h-[190px] object-contain" />
+            ) : (
+              <span className="text-xs font-medium text-slate-400 py-6 px-3 text-center">แคปภาพไม่สำเร็จ คอมเมนต์นี้จะบันทึกโดยไม่มีรูป</span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <input className={inputCls} placeholder="ชื่อของคุณ" value={name} onChange={e => setName(e.target.value)} maxLength={60} />
+            <select className={`${inputCls} w-[130px] shrink-0`} value={role} onChange={e => setRole(e.target.value as CommentRole)}>
+              <option value="" disabled>Role</option>
+              {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <textarea
+            className={`${inputCls} resize-none`}
+            rows={4}
+            placeholder="เขียนคอมเมนต์..."
+            value={text}
+            maxLength={2000}
+            autoFocus
+            onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) post(); }}
+          />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={closeDraft} className={`${toolbarBtn} bg-white border-slate-300 text-slate-600 hover:bg-slate-50`}>ยกเลิก</button>
+            <button
+              type="button"
+              disabled={!canPost}
+              onClick={post}
+              className={`${toolbarBtn} ${canPost ? 'bg-[#1f5df9] border-[#1f5df9] text-white hover:bg-[#064bf9]' : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'}`}
+            >
+              ส่งคอมเมนต์
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* popover: existing comment */}
+      {modeOn && !draft && opened && !hidePins && (
+        <div
+          ref={popRef}
+          data-cm-ui=""
+          className="bg-white rounded-xl border border-slate-200 shadow-2xl p-4 flex flex-col gap-3 text-slate-800"
+          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black text-white ${opened.resolved ? 'bg-slate-400' : 'bg-[#1f5df9]'}`}>
+                {(opened.author.trim()[0] || '?').toUpperCase()}
+              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[13px] font-black truncate">
+                  {opened.author}
+                  <span className="ml-1.5 align-middle text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-blue-50 text-[#1f5df9] border border-blue-100">{opened.role}</span>
+                </span>
+                <span className="text-[11px] font-medium text-slate-400">{formatTime(opened.createdAt)}{opened.resolved ? ' · Resolve แล้ว' : ''}</span>
+              </div>
+            </div>
+            <button type="button" onClick={() => setOpenId(null)} className="text-slate-400 hover:text-slate-700 shrink-0" aria-label="ปิด"><X size={16} /></button>
+          </div>
+          {images[opened.id] === undefined ? (
+            <div className="text-xs font-medium text-slate-400 bg-slate-50 border border-slate-200 rounded-lg py-6 text-center">กำลังโหลดรูป...</div>
+          ) : images[opened.id] ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+              <img src={images[opened.id]} alt="ภาพของส่วนที่คอมเมนต์" className="block w-full max-h-[200px] object-contain" />
+            </div>
+          ) : null}
+          <p className="text-[13px] leading-relaxed whitespace-pre-wrap break-words">{opened.body}</p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => remove(opened)}
+              className={`${toolbarBtn} ${confirmDeleteId === opened.id ? 'bg-red-500 border-red-500 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+            >
+              <Trash2 size={13} /> {confirmDeleteId === opened.id ? 'กดอีกครั้งเพื่อลบ' : 'ลบ'}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleResolved(opened)}
+              className={`${toolbarBtn} ${opened.resolved ? 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50' : 'bg-emerald-500 border-emerald-500 text-white hover:bg-emerald-600'}`}
+            >
+              {opened.resolved ? <><RotateCcw size={13} /> เปิดอีกครั้ง</> : <><Check size={13} strokeWidth={3} /> Resolve</>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* toolbar */}
+      <div data-cm-ui="" className="fixed right-4 bottom-4 flex flex-col items-end gap-2" style={{ pointerEvents: 'auto' }}>
+        {modeOn && (error || commentBackend === 'local' || missing > 0) && (
+          <div className="max-w-[340px] flex flex-col gap-1">
+            {error && <div className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">{error}</div>}
+            {commentBackend === 'local' && (
+              <div className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                ยังไม่ได้ตั้งค่าที่เก็บกลาง คอมเมนต์จะอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น
+              </div>
+            )}
+            {missing > 0 && !hidePins && (
+              <div className="text-[11px] font-medium text-slate-500 bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                มี {missing} หมุดที่หา element ไม่เจอในหน้านี้ตอนนี้ (อาจอยู่ใน drawer หรือแท็บอื่น)
+              </div>
+            )}
+          </div>
+        )}
+        <div className="bg-white border border-slate-200 shadow-xl rounded-xl p-2 flex items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={modeOn}
+            onClick={() => toggleMode(!modeOn)}
+            className="inline-flex items-center gap-2 h-8 pl-2.5 pr-2 rounded-md text-xs font-black text-slate-700 hover:bg-slate-50"
+          >
+            <MessageSquare size={15} className={modeOn ? 'text-[#1f5df9]' : 'text-slate-400'} />
+            Comment mode
+            <span className={`relative inline-block w-9 h-5 rounded-full transition-colors ${modeOn ? 'bg-[#1f5df9]' : 'bg-slate-300'}`}>
+              <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${modeOn ? 'left-[18px]' : 'left-0.5'}`} />
+            </span>
+          </button>
+          {modeOn && (
+            <>
+              <span className="w-px h-6 bg-slate-200" />
+              <button
+                type="button"
+                onClick={() => { setPicking(p => !p); setDraft(null); setOpenId(null); }}
+                className={`${toolbarBtn} ${picking ? 'bg-slate-900 border-slate-900 text-white' : 'bg-[#1f5df9] border-[#1f5df9] text-white hover:bg-[#064bf9]'}`}
+              >
+                <Plus size={14} strokeWidth={3} /> {picking ? 'กำลังเลือก...' : 'เพิ่มคอมเมนต์'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setHidePins(h => !h); setOpenId(null); }}
+                className={`${toolbarBtn} ${hidePins ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                title={hidePins ? 'แสดงหมุดทั้งหมด' : 'ซ่อนหมุดทั้งหมด'}
+              >
+                {hidePins ? <EyeOff size={14} /> : <Eye size={14} />} {hidePins ? 'หมุดถูกซ่อน' : 'ซ่อนหมุด'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowResolved(s => !s)}
+                className={`${toolbarBtn} ${showResolved ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                title="แสดงหมุดที่ Resolve แล้ว"
+              >
+                <Check size={14} strokeWidth={3} /> Resolve แล้ว ({done})
+              </button>
+              <span className="text-[11px] font-bold text-slate-400 pr-1 whitespace-nowrap">เปิดอยู่ {open}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(layer, document.body);
+};

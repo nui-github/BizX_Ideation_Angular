@@ -194,6 +194,23 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "still not found" and "สร้างสคีมา" adds one by hand).
   The Rule Set box has an info icon (ⓘ tooltip) after its title explaining what the box is for: compare rules pull values
   from this template, a missing item makes the rule unable to compare so the result shows a mismatch, and "สร้างสคีมา" adds it.
+- **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
+  a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
+  frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
+  (`capture.ts`, html-to-image, cropped from the smallest ancestor covering the area), a name field, a role dropdown (PO, Designer, BA,
+  QA, BD, Customer) and a text area. Pins can be resolved / reopened, deleted (second click confirms), hidden all at once ("ซ่อนหมุด")
+  and the resolved ones shown through "Resolve แล้ว (N)". Off: the page is back to normal. Name and role are remembered in
+  localStorage; the mode itself in sessionStorage. No login: anyone with the link can add, resolve and delete (decided with the user),
+  no replies yet. Pins are attached to an element by a CSS selector (`domAnchor.ts`: id, else nth-child path; antd portals under
+  `<body>` use their `ant-*` class, wrapper divs use `:has(>div.ant-drawer)`) plus a relative x/y inside the element, and follow it every
+  animation frame; a pin hides when its element is gone (drawer closed), covered by a drawer mask or clipped by a scroller. Known limit:
+  rows that reorder or a changed DOM move or lose a pin (the toolbar counts the ones it cannot find).
+  **Shared store:** Supabase (table `comments`, schema and open RLS policies in `docs/comments-supabase.sql`), called with plain `fetch`
+  (`commentStore.ts`, no SDK). Env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`prototype/.env.local` locally, Vercel
+  Environment Variables for the deployed demo; Vite bakes them at build, so redeploy after changing them; `.env.example` shows the
+  names). The list query leaves the image column out; a pin's picture is fetched when it is opened. Without the variables the store
+  falls back to localStorage and the toolbar warns that comments stay in that browser. Checked end to end on localhost against a real
+  project: add, reload, picture, delete.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
