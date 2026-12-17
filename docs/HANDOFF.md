@@ -213,7 +213,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   comment is kept unless its text is still empty). The toolbar is draggable by a grip handle when the mode is on; position is stored as
   distance from the right and bottom edges in localStorage (`bizx-comment-toolbar`), clamped to the screen and re-clamped on resize.
   With the mode off it shrinks to a round floating icon + switch with a tooltip explaining what it is; the icon is a drag handle and a
-  click without moving opens the mode. Both forms share one position.
+  click without moving opens the mode. Both forms share one position. The tooltip says the mode is for reporting issues or
+  suggestions to the Designer (click a part of the page to pin a comment, and see what the team left).
   **Shared store:** Supabase (table `comments`, schema and open RLS policies in `docs/comments-supabase.sql`), called with plain `fetch`
   (`commentStore.ts`, no SDK). Env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`prototype/.env.local` locally, Vercel
   Environment Variables for the deployed demo; Vite bakes them at build, so redeploy after changing them; `.env.example` shows the

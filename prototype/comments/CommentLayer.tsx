@@ -622,10 +622,11 @@ export const CommentLayer: React.FC = () => {
             {tip && (
               <div
                 role="tooltip"
-                className={`absolute right-0 w-[236px] bg-slate-900 text-white rounded-lg px-3 py-2 shadow-xl pointer-events-none ${tip === 'above' ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+                className={`absolute right-0 w-[260px] bg-slate-900 text-white rounded-lg px-3 py-2 shadow-xl pointer-events-none ${tip === 'above' ? 'bottom-full mb-2' : 'top-full mt-2'}`}
               >
-                <div className="text-xs font-black mb-0.5">Comment mode</div>
-                <div className="text-[11px] font-medium leading-snug text-slate-200">เปิดเพื่อปักคอมเมนต์บนหน้านี้ และดูคอมเมนต์ที่ทีมฝากไว้ · ลากไอคอนเพื่อย้ายตำแหน่ง</div>
+                <div className="text-xs font-black mb-1">Comment mode</div>
+                <div className="text-[11px] font-medium leading-snug text-slate-200">แจ้งปัญหา (issue) หรือข้อเสนอแนะให้ Designer รับทราบ เปิดแล้วคลิกส่วนของหน้าที่ต้องการเพื่อปักคอมเมนต์ และดูคอมเมนต์ที่ทีมฝากไว้</div>
+                <div className="text-[10px] font-medium text-slate-400 mt-1.5">ลากไอคอนเพื่อย้ายตำแหน่ง</div>
               </div>
             )}
           </div>
