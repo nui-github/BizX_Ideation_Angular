@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Eye, EyeOff, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, Eye, EyeOff, GripVertical, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import {
   CommentRole, CommentRow, ROLES, commentBackend,
   createComment, deleteComment, getCommentImage, listComments, setCommentResolved,
@@ -18,6 +18,7 @@ const BOTTOM_RESERVE = 84; // room for the toolbar
 const POLL_MS = 10000;
 const MODE_KEY = 'bizx-comment-mode';
 const AUTHOR_KEY = 'bizx-comment-author';
+const BAR_KEY = 'bizx-comment-toolbar';
 
 const currentPage = () => (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
 
@@ -119,6 +120,52 @@ export const CommentLayer: React.FC = () => {
   const hasDraft = !!draft;
   useEffect(() => { popOffset.current = { dx: 0, dy: 0 }; }, [openId, hasDraft]);
 
+  // ---- floating toolbar: draggable, remembered, kept on screen ----
+  const [barPos, setBarPos] = useState<{ right: number; bottom: number }>(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(BAR_KEY) || '');
+      if (typeof p.right === 'number' && typeof p.bottom === 'number') return p;
+    } catch { /* default */ }
+    return { right: 16, bottom: 16 };
+  });
+  const [tip, setTip] = useState<'above' | 'below' | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const clampBar = useCallback((p: { right: number; bottom: number }) => {
+    const w = barRef.current?.offsetWidth ?? 60;
+    const h = barRef.current?.offsetHeight ?? 50;
+    return {
+      right: Math.min(Math.max(8, p.right), Math.max(8, window.innerWidth - w - 8)),
+      bottom: Math.min(Math.max(8, p.bottom), Math.max(8, window.innerHeight - h - 8)),
+    };
+  }, []);
+  useEffect(() => {
+    const fit = () => setBarPos(p => { const c = clampBar(p); return c.right === p.right && c.bottom === p.bottom ? p : c; });
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [modeOn, error, missing, clampBar]);
+  useEffect(() => { localStorage.setItem(BAR_KEY, JSON.stringify(barPos)); }, [barPos]);
+
+  /** drag the toolbar by a handle; a press that barely moves counts as a click (opens the mode when `clickToOpen`) */
+  const startBarDrag = (e: React.PointerEvent, clickToOpen = false) => {
+    e.preventDefault();
+    setTip(null);
+    const start = { x: e.clientX, y: e.clientY, right: barPos.right, bottom: barPos.bottom };
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - start.x; const dy = ev.clientY - start.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      setBarPos(clampBar({ right: start.right - dx, bottom: start.bottom - dy }));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (!moved && clickToOpen) toggleMode(true);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
   // drag the popover by its header
   const startDrag = (e: React.PointerEvent) => {
     if ((e.target as Element).closest('button')) return;
@@ -215,6 +262,20 @@ export const CommentLayer: React.FC = () => {
       hideBox();
     };
   }, [picking]);
+
+  // a press anywhere outside the comment layer closes the open comment box; a half-written new comment is kept
+  // (an accidental click should not throw the text away) unless it is still empty
+  useEffect(() => {
+    if (!modeOn || (!openId && !hasDraft)) return;
+    const onDown = (e: PointerEvent) => {
+      if (isCommentUi(e.target as Element)) return;
+      setOpenId(null);
+      setConfirmDeleteId(null);
+      if (!text.trim()) setDraft(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [modeOn, openId, hasDraft, text]);
 
   useEffect(() => {
     if (!modeOn) return;
@@ -516,7 +577,7 @@ export const CommentLayer: React.FC = () => {
       )}
 
       {/* toolbar */}
-      <div data-cm-ui="" className="fixed right-4 bottom-4 flex flex-col items-end gap-2" style={{ pointerEvents: 'auto' }}>
+      <div ref={barRef} data-cm-ui="" className="fixed flex flex-col items-end gap-2" style={{ pointerEvents: 'auto', right: barPos.right, bottom: barPos.bottom }}>
         {modeOn && (error || commentBackend === 'local' || missing > 0) && (
           <div className="max-w-[340px] flex flex-col gap-1">
             {error && <div className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">{error}</div>}
@@ -532,18 +593,64 @@ export const CommentLayer: React.FC = () => {
             )}
           </div>
         )}
+        {!modeOn ? (
+          <div
+            className="relative"
+            onPointerEnter={() => { const t = barRef.current?.getBoundingClientRect().top ?? 999; setTip(t < 120 ? 'below' : 'above'); }}
+            onPointerLeave={() => setTip(null)}
+          >
+            <div className="bg-white border border-slate-200 shadow-xl rounded-full p-1.5 flex items-center gap-2.5 pr-2.5">
+              <span
+                onPointerDown={e => startBarDrag(e, true)}
+                className="w-9 h-9 rounded-full bg-blue-50 text-[#1f5df9] flex items-center justify-center touch-none select-none"
+                style={{ cursor: 'grab' }}
+                aria-label="Comment mode (ลากเพื่อย้าย คลิกเพื่อเปิด)"
+              >
+                <MessageSquare size={18} />
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={false}
+                aria-label="เปิด Comment mode"
+                onClick={() => toggleMode(true)}
+                className="relative inline-block w-9 h-5 rounded-full bg-slate-300 transition-colors"
+              >
+                <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" />
+              </button>
+            </div>
+            {tip && (
+              <div
+                role="tooltip"
+                className={`absolute right-0 w-[236px] bg-slate-900 text-white rounded-lg px-3 py-2 shadow-xl pointer-events-none ${tip === 'above' ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+              >
+                <div className="text-xs font-black mb-0.5">Comment mode</div>
+                <div className="text-[11px] font-medium leading-snug text-slate-200">เปิดเพื่อปักคอมเมนต์บนหน้านี้ และดูคอมเมนต์ที่ทีมฝากไว้ · ลากไอคอนเพื่อย้ายตำแหน่ง</div>
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="bg-white border border-slate-200 shadow-xl rounded-xl p-2 flex items-center gap-2">
+          <span
+            onPointerDown={e => startBarDrag(e)}
+            className="h-8 w-5 -ml-1 flex items-center justify-center text-slate-300 hover:text-slate-500 touch-none select-none"
+            style={{ cursor: 'grab' }}
+            title="ลากเพื่อย้ายแถบนี้"
+            aria-label="ลากเพื่อย้ายแถบนี้"
+          >
+            <GripVertical size={16} />
+          </span>
           <button
             type="button"
             role="switch"
             aria-checked={modeOn}
-            onClick={() => toggleMode(!modeOn)}
-            className="inline-flex items-center gap-2 h-8 pl-2.5 pr-2 rounded-md text-xs font-black text-slate-700 hover:bg-slate-50"
+            onClick={() => toggleMode(false)}
+            className="inline-flex items-center gap-2 h-8 pl-1.5 pr-2 rounded-md text-xs font-black text-slate-700 hover:bg-slate-50"
           >
-            <MessageSquare size={15} className={modeOn ? 'text-[#1f5df9]' : 'text-slate-400'} />
+            <MessageSquare size={15} className="text-[#1f5df9]" />
             Comment mode
-            <span className={`relative inline-block w-9 h-5 rounded-full transition-colors ${modeOn ? 'bg-[#1f5df9]' : 'bg-slate-300'}`}>
-              <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${modeOn ? 'left-[18px]' : 'left-0.5'}`} />
+            <span className="relative inline-block w-9 h-5 rounded-full transition-colors bg-[#1f5df9]">
+              <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all left-[18px]" />
             </span>
           </button>
           {modeOn && (
@@ -576,6 +683,7 @@ export const CommentLayer: React.FC = () => {
             </>
           )}
         </div>
+        )}
       </div>
     </div>
   );

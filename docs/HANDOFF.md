@@ -209,6 +209,11 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   white number; resolved = grey with a tick; new-comment draft = orange with +). The popover can be dragged by its header (`startDrag`,
   offset kept relative to the pin so it follows scrolling, reset when another popover opens, clamped to the screen); its default spot
   leaves `BOTTOM_RESERVE` px free so the toolbar never covers the Resolve / delete buttons.
+  **Toolbar and popover behaviour (same day):** a press outside the comment layer closes the open comment box (a half-written new
+  comment is kept unless its text is still empty). The toolbar is draggable by a grip handle when the mode is on; position is stored as
+  distance from the right and bottom edges in localStorage (`bizx-comment-toolbar`), clamped to the screen and re-clamped on resize.
+  With the mode off it shrinks to a round floating icon + switch with a tooltip explaining what it is; the icon is a drag handle and a
+  click without moving opens the mode. Both forms share one position.
   **Shared store:** Supabase (table `comments`, schema and open RLS policies in `docs/comments-supabase.sql`), called with plain `fetch`
   (`commentStore.ts`, no SDK). Env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`prototype/.env.local` locally, Vercel
   Environment Variables for the deployed demo; Vite bakes them at build, so redeploy after changing them; `.env.example` shows the
