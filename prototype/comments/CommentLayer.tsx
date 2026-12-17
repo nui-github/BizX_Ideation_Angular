@@ -14,6 +14,7 @@ import { captureAround } from './capture';
 
 const Z = 2147483000;
 const POPOVER_W = 340;
+const BOTTOM_RESERVE = 84; // room for the toolbar
 const POLL_MS = 10000;
 const MODE_KEY = 'bizx-comment-mode';
 const AUTHOR_KEY = 'bizx-comment-author';
@@ -35,6 +36,37 @@ const formatTime = (iso: string) => {
 };
 
 const inputCls = 'w-full text-[13px] border border-slate-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#1f5df9] focus:ring-2 focus:ring-blue-100 bg-white text-slate-800';
+
+// Orange comment-pin: a round bubble whose tail (bottom-left corner) is the point that touches the element.
+const PIN = 32;
+const PinIcon: React.FC<{ label?: React.ReactNode; resolved?: boolean; active?: boolean; draft?: boolean }> = ({ label, resolved, active, draft }) => {
+  const id = resolved ? 'cmg' : 'cmo';
+  return (
+    <span
+      className="relative block"
+      style={{
+        width: PIN, height: PIN,
+        transform: active ? 'scale(1.12)' : undefined, transformOrigin: '2px 30px',
+        filter: resolved ? 'drop-shadow(0 3px 4px rgba(71,85,105,.35))' : `drop-shadow(0 ${active ? 5 : 3}px ${active ? 8 : 5}px rgba(249,115,22,${active ? .55 : .42}))`,
+        transition: 'transform .12s',
+      }}
+    >
+      <svg width={PIN} height={PIN} viewBox="0 0 32 32" aria-hidden="true" style={{ display: 'block' }}>
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            {resolved
+              ? (<><stop offset="0" stopColor="#a8b3c4" /><stop offset="1" stopColor="#7d8aa0" /></>)
+              : (<><stop offset="0" stopColor="#ffb25e" /><stop offset="1" stopColor="#f97316" /></>)}
+          </linearGradient>
+        </defs>
+        <path d="M2 30 L2 15 A14 14 0 1 1 16 29 Z" fill={`url(#${id})`} stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+      <span className="absolute flex items-center justify-center text-white font-black" style={{ left: 2, top: 1, width: 28, height: 28, fontSize: 13, lineHeight: 1 }}>
+        {draft ? <Plus size={15} strokeWidth={3.5} /> : resolved ? <Check size={15} strokeWidth={3.5} /> : label}
+      </span>
+    </span>
+  );
+};
 
 export const CommentLayer: React.FC = () => {
   const [modeOn, setModeOn] = useState<boolean>(() => sessionStorage.getItem(MODE_KEY) === '1');
@@ -66,6 +98,9 @@ export const CommentLayer: React.FC = () => {
   const draftPinRef = useRef<HTMLDivElement>(null);
   const hoverBox = useRef<HTMLDivElement>(null);
   const lastPopPos = useRef({ x: 0, y: 0 });
+  // how far the user dragged the popover away from its default spot (kept relative to the pin, so it follows scrolling)
+  const popOffset = useRef({ dx: 0, dy: 0 });
+  const dragging = useRef<{ sx: number; sy: number; dx: number; dy: number } | null>(null);
 
   // ---- mode on / off ----
   const toggleMode = (on: boolean) => {
@@ -80,6 +115,27 @@ export const CommentLayer: React.FC = () => {
     return () => window.clearInterval(t);
   }, []);
   useEffect(() => { setOpenId(null); setDraft(null); setPicking(false); elCache.current.clear(); }, [page]);
+
+  const hasDraft = !!draft;
+  useEffect(() => { popOffset.current = { dx: 0, dy: 0 }; }, [openId, hasDraft]);
+
+  // drag the popover by its header
+  const startDrag = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest('button')) return;
+    e.preventDefault();
+    dragging.current = { sx: e.clientX, sy: e.clientY, dx: popOffset.current.dx, dy: popOffset.current.dy };
+    const move = (ev: PointerEvent) => {
+      const d = dragging.current;
+      if (d) popOffset.current = { dx: d.dx + ev.clientX - d.sx, dy: d.dy + ev.clientY - d.sy };
+    };
+    const up = () => {
+      dragging.current = null;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
 
   // ---- load + poll comments ----
   const refresh = useCallback(async () => {
@@ -184,8 +240,13 @@ export const CommentLayer: React.FC = () => {
     const placePopover = (pop: HTMLElement | null, x: number, y: number) => {
       if (!pop) return;
       const h = pop.offsetHeight || 200;
-      const left = x + 22 + POPOVER_W > window.innerWidth - 8 ? Math.max(8, x - 22 - POPOVER_W) : x + 22;
-      const top = Math.min(Math.max(8, y - 40), Math.max(8, window.innerHeight - h - 8));
+      const { dx, dy } = popOffset.current;
+      const baseLeft = x + 22 + POPOVER_W > window.innerWidth - 8 ? x - 22 - POPOVER_W : x + 22;
+      const baseTop = y - 40;
+      // default spot keeps clear of the toolbar; a dragged spot only has to stay on screen
+      const bottomLimit = window.innerHeight - h - (dx === 0 && dy === 0 ? BOTTOM_RESERVE : 8);
+      const left = Math.min(Math.max(8, baseLeft + dx), Math.max(8, window.innerWidth - POPOVER_W - 8));
+      const top = Math.min(Math.max(8, baseTop + dy), Math.max(8, bottomLimit));
       pop.style.left = `${left}px`;
       pop.style.top = `${top}px`;
     };
@@ -332,10 +393,11 @@ export const CommentLayer: React.FC = () => {
             type="button"
             onClick={() => { setOpenId(o => (o === c.id ? null : c.id)); setDraft(null); setConfirmDeleteId(null); }}
             title={`${c.author} (${c.role})`}
-            className={`w-[30px] h-[30px] flex items-center justify-center text-[12px] font-black text-white shadow-md border-2 border-white ${c.resolved ? 'bg-slate-400' : 'bg-[#1f5df9]'} ${openId === c.id ? 'ring-2 ring-offset-1 ring-[#1f5df9]' : ''}`}
-            style={{ borderRadius: '50% 50% 50% 0' }}
+            aria-label={`คอมเมนต์ ${numberOf.get(c.id)} โดย ${c.author}`}
+            className="block p-0 border-0 bg-transparent"
+            style={{ width: PIN, height: PIN, borderRadius: 0, cursor: 'pointer' }}
           >
-            {c.resolved ? <Check size={14} strokeWidth={3} /> : numberOf.get(c.id)}
+            <PinIcon label={numberOf.get(c.id)} resolved={c.resolved} active={openId === c.id} />
           </button>
         </div>
       ))}
@@ -347,9 +409,7 @@ export const CommentLayer: React.FC = () => {
           data-cm-ui=""
           style={{ position: 'fixed', left: 0, top: 0, display: 'none', pointerEvents: 'none', marginTop: -30, marginLeft: -2 }}
         >
-          <div className="w-[30px] h-[30px] flex items-center justify-center bg-amber-500 text-white shadow-md border-2 border-white" style={{ borderRadius: '50% 50% 50% 0' }}>
-            <Plus size={16} strokeWidth={3} />
-          </div>
+          <PinIcon draft active />
         </div>
       )}
 
@@ -359,9 +419,9 @@ export const CommentLayer: React.FC = () => {
           ref={popRef}
           data-cm-ui=""
           className="bg-white rounded-xl border border-slate-200 shadow-2xl p-4 flex flex-col gap-3 text-slate-800"
-          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
+          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 96px)', overflowY: 'auto' }}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between select-none touch-none" style={{ cursor: 'grab' }} onPointerDown={startDrag} title="ลากเพื่อย้ายกล่อง">
             <span className="text-sm font-black">คอมเมนต์ใหม่</span>
             <button type="button" onClick={closeDraft} className="text-slate-400 hover:text-slate-700" aria-label="ปิด"><X size={16} /></button>
           </div>
@@ -411,9 +471,9 @@ export const CommentLayer: React.FC = () => {
           ref={popRef}
           data-cm-ui=""
           className="bg-white rounded-xl border border-slate-200 shadow-2xl p-4 flex flex-col gap-3 text-slate-800"
-          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
+          style={{ position: 'fixed', width: POPOVER_W, pointerEvents: 'auto', maxHeight: 'calc(100vh - 96px)', overflowY: 'auto' }}
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start justify-between gap-2 select-none touch-none" style={{ cursor: 'grab' }} onPointerDown={startDrag} title="ลากเพื่อย้ายกล่อง">
             <div className="flex items-center gap-2 min-w-0">
               <span className={`w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black text-white ${opened.resolved ? 'bg-slate-400' : 'bg-[#1f5df9]'}`}>
                 {(opened.author.trim()[0] || '?').toUpperCase()}

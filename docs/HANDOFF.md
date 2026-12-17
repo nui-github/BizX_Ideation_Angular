@@ -205,6 +205,10 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   `<body>` use their `ant-*` class, wrapper divs use `:has(>div.ant-drawer)`) plus a relative x/y inside the element, and follow it every
   animation frame; a pin hides when its element is gone (drawer closed), covered by a drawer mask or clipped by a scroller. Known limit:
   rows that reorder or a changed DOM move or lose a pin (the toolbar counts the ones it cannot find).
+  **Look and feel (same day):** pins are an orange comment bubble (`PinIcon`: round, tail at the bottom-left corner touching the element,
+  white number; resolved = grey with a tick; new-comment draft = orange with +). The popover can be dragged by its header (`startDrag`,
+  offset kept relative to the pin so it follows scrolling, reset when another popover opens, clamped to the screen); its default spot
+  leaves `BOTTOM_RESERVE` px free so the toolbar never covers the Resolve / delete buttons.
   **Shared store:** Supabase (table `comments`, schema and open RLS policies in `docs/comments-supabase.sql`), called with plain `fetch`
   (`commentStore.ts`, no SDK). Env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`prototype/.env.local` locally, Vercel
   Environment Variables for the deployed demo; Vite bakes them at build, so redeploy after changing them; `.env.example` shows the
