@@ -212,6 +212,11 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
 - **Row colour ignores unread documents** (2026-12-18, `getRowCompareInfo` in `DataComparison.tsx`) — a doc that is uploaded but not read
   yet (RECEIVED), still extracting or errored has no values, so its cell no longer counts as a non-matching compare cell. Before, one
   such column (e.g. HS Code in IDM-0003) turned every otherwise-matched row yellow. Missing (not uploaded) docs were already skipped.
+- **UNMATCHED header badge counts only really-compared cells** (2026-12-18, `mismatchedFileNames` and `getEffectiveDocStatus` in
+  `DataComparison.tsx`) — a MISMATCH on a "no rule" cell (shown blank), a skipped field, or a cell that is not in the document / main
+  document no longer turns the column's badge (or the job-level doc status) to UNMATCHED. Before, the demo's forced mismatch on the
+  first two header fields could land on a blank no-rule cell and leave a red column with no visible wrong value. Still random in the
+  demo: the 70/30 MATCHED/MISMATCHED roll when a single document is read (`handleOCRFiles`).
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined

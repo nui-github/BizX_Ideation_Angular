@@ -5939,9 +5939,13 @@ const mockWorkflows: Workflow[] = [
     if (originalStatus === ComparisonDocStatus.MATCHED || originalStatus === ComparisonDocStatus.MISMATCHED) {
       // Check if there are any actual MISMATCH targets for this docName in this job
       const baseResults = getMockComparisonResults(job, job.id === selectedJob?.id ? selectedDatasetKey ?? undefined : undefined);
+      const noRule = selectedJob && job.id === selectedJob.id ? getNoRuleCellsForJob(job.id, comparedDocs) : new Set<string>();
       const hasMismatch = baseResults.some(res => 
         res.targets.some(t => {
           if (t.fileName !== docName) return false;
+          // Cells that are not really compared (no rule, not in the document / main) don't count.
+          if ((res as any).part !== 'Summary' && noRule.has(noRuleCellKey(res.fieldName, docName))) return false;
+          if ((t as any).notInDoc || (t as any).missingInMain) return false;
           let status = t.status;
           const confirmedKey = `${job.id}_${docName}_${res.fieldName}`;
           if (status === 'MISMATCH' && confirmedMismatches[confirmedKey]) {
@@ -7618,17 +7622,23 @@ const mockWorkflows: Workflow[] = [
     return groups;
   }, [allComparisonResults]);
 
+  // Which documents the header badge calls UNMATCHED. Only cells that are really compared count:
+  // a "no rule" cell (shown blank), a field skipped from comparison, or one that is not in the
+  // document / main document carries no judgement, so it must not turn the whole column red.
   const mismatchedFileNames = React.useMemo(() => {
     const set = new Set<string>();
+    const noRule = selectedJob ? getNoRuleCellsForJob(selectedJob.id, comparedDocs) : new Set<string>();
     allComparisonResults.forEach(res => {
       res.targets.forEach(t => {
-        if (t.status === 'MISMATCH') {
-          set.add(t.fileName);
-        }
+        if (t.status !== 'MISMATCH') return;
+        if ((res as any).part !== 'Summary' && noRule.has(noRuleCellKey(res.fieldName, t.fileName))) return;
+        if ((t as any).notInDoc || (t as any).missingInMain) return;
+        if (selectedJob && isCellSkipped(selectedJob.id, t.fileName, (res as any).part, res.fieldName)) return;
+        set.add(t.fileName);
       });
     });
     return set;
-  }, [allComparisonResults]);
+  }, [allComparisonResults, selectedJob, comparedDocs]);
 
   // Confirm every currently-mismatched field in a single document at once, regardless
   // of how many fields are mismatched, instead of requiring one click per field.
