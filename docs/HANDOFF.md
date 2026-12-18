@@ -282,6 +282,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   names). The list query leaves the image column out; a pin's picture is fetched when it is opened. Without the variables the store
   falls back to localStorage and the toolbar warns that comments stay in that browser. Checked end to end on localhost against a real
   project: add, reload, picture, delete.
+  **New-comment notice (2026-12-18):** every `POLL_MS` (10 s, also with the mode off, skipped while the tab is hidden) the layer fetches
+  all comments (`listAllComments`, no pictures, max 500). A comment by someone else that the visitor has not looked at counts as
+  unread: red count on the round icon (mode off) or a red "ใหม่ N" chip on the toolbar (mode on), plus a toast above the toolbar with
+  author, role, text and buttons "ดู" / "ปิด" (auto-hides after 9 s, shown once per comment). "ดู" turns the mode on and opens that pin
+  (other page: sets the hash, or a full navigation when the pathname differs, which can reset demo state). Looked at = pin opened, or
+  the mode switched on. Seen ids live in localStorage `bizx-comment-seen` (per browser, not per user); the first ever load just records
+  what exists. Own comments are skipped by matching the author name saved in the comment box. Checked on localhost with a faked
+  `fetch` (nothing written to Supabase).
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),

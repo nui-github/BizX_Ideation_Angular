@@ -91,6 +91,15 @@ export async function listComments(page: string): Promise<CommentRow[]> {
   return rows.map(fromDb);
 }
 
+/** every comment on every page (no pictures) — used for the "new comment" notification */
+export async function listAllComments(): Promise<CommentRow[]> {
+  if (commentBackend === 'local') {
+    return lsRead().map(({ image: _i, ...r }) => r);
+  }
+  const rows = await sb<any[]>(`${TABLE}?select=${LIST_COLUMNS}&order=created_at.asc&limit=500`);
+  return rows.map(fromDb);
+}
+
 export async function getCommentImage(id: string): Promise<string> {
   if (commentBackend === 'local') return lsRead().find(r => r.id === id)?.image ?? '';
   const rows = await sb<{ image: string | null }[]>(`${TABLE}?select=image&id=eq.${encodeURIComponent(id)}`);

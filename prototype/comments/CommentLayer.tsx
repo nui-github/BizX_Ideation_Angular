@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Eye, EyeOff, GripVertical, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Bell, Check, Eye, EyeOff, GripVertical, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import {
   CommentRole, CommentRow, ROLES, commentBackend,
-  createComment, deleteComment, getCommentImage, listComments, setCommentResolved,
+  createComment, deleteComment, getCommentImage, listAllComments, listComments, setCommentResolved,
 } from './commentStore';
 import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, resolveSelector } from './domAnchor';
 import { captureAround } from './capture';
@@ -19,6 +19,8 @@ const POLL_MS = 10000;
 const MODE_KEY = 'bizx-comment-mode';
 const AUTHOR_KEY = 'bizx-comment-author';
 const BAR_KEY = 'bizx-comment-toolbar';
+const SEEN_KEY = 'bizx-comment-seen'; // ids of comments the visitor has already looked at (for the "new comment" notice)
+const TOAST_MS = 9000;
 
 const currentPage = () => (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
 
@@ -90,6 +92,65 @@ export const CommentLayer: React.FC = () => {
   const [role, setRole] = useState<CommentRole | ''>(saved.role ?? '');
   const [text, setText] = useState('');
 
+  // ---- notice for new comments from other people ----
+  // Every POLL_MS (also while comment mode is off) the full comment list is fetched; a comment by someone else that
+  // the visitor has not looked at yet counts as "new": a red count on the toolbar plus a toast with a "ดู" button.
+  // A comment counts as looked at once its pin is opened, or when comment mode is switched on. The very first load
+  // only records what already exists, so nobody gets a flood of old comments.
+  const seenIds = useRef<Set<string>>(new Set());
+  const baselined = useRef(false);
+  const notified = useRef<Set<string>>(new Set());
+  const nameRef = useRef(name);
+  nameRef.current = name;
+  const [unread, setUnread] = useState<CommentRow[]>([]);
+  const [toast, setToast] = useState<CommentRow[] | null>(null);
+  const persistSeen = () => {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(seenIds.current).slice(-1000))); } catch { /* ignore */ }
+  };
+  const markSeen = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    ids.forEach(id => seenIds.current.add(id));
+    persistSeen();
+    setUnread(u => u.filter(c => !ids.includes(c.id)));
+    setToast(t => { const rest = t ? t.filter(c => !ids.includes(c.id)) : null; return rest && rest.length ? rest : null; });
+  }, []);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SEEN_KEY);
+      if (raw) { seenIds.current = new Set(JSON.parse(raw)); baselined.current = true; }
+    } catch { /* first visit */ }
+    let alive = true;
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const rows = await listAllComments();
+        if (!alive) return;
+        if (!baselined.current) {
+          rows.forEach(r => seenIds.current.add(r.id));
+          baselined.current = true;
+          persistSeen();
+          return;
+        }
+        const me = nameRef.current.trim();
+        const fresh = rows.filter(r => !seenIds.current.has(r.id) && !(me && r.author.trim() === me));
+        setUnread(fresh);
+        const toNotify = fresh.filter(r => !notified.current.has(r.id));
+        if (toNotify.length) {
+          toNotify.forEach(r => notified.current.add(r.id));
+          setToast(t => [...(t ?? []), ...toNotify]);
+        }
+      } catch { /* the page-level refresh shows load errors */ }
+    };
+    check();
+    const t = window.setInterval(check, POLL_MS);
+    return () => { alive = false; window.clearInterval(t); };
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
   const pendingCreated = useRef(new Map<string, CommentRow>());
   const pendingDeleted = useRef(new Set<string>());
   const pinEls = useRef(new Map<string, HTMLElement>());
@@ -106,6 +167,7 @@ export const CommentLayer: React.FC = () => {
   // ---- mode on / off ----
   const toggleMode = (on: boolean) => {
     setModeOn(on);
+    if (on) markSeen(unread.map(c => c.id));
     sessionStorage.setItem(MODE_KEY, on ? '1' : '0');
     if (!on) { setPicking(false); setDraft(null); setOpenId(null); setError(''); }
   };
@@ -413,9 +475,23 @@ export const CommentLayer: React.FC = () => {
     } finally { pendingDeleted.current.delete(c.id); }
   };
 
+  /** toast "ดู": switch comment mode on and go to the comment (same page: open its pin; other page: navigate there) */
+  const viewNew = (c: CommentRow) => {
+    markSeen([c.id]);
+    setToast(null);
+    toggleMode(true);
+    if (c.page === currentPage()) { setOpenId(c.id); return; }
+    if (c.page.split('#')[0] === window.location.pathname.replace(/\/+$/, '') || (c.page.split('#')[0] || '/') === (window.location.pathname.replace(/\/+$/, '') || '/')) {
+      window.location.hash = c.page.includes('#') ? c.page.slice(c.page.indexOf('#')) : '';
+    } else {
+      window.location.assign(c.page);
+    }
+  };
+
   const open = comments.filter(c => !c.resolved).length;
   const done = comments.length - open;
   const opened = openId ? comments.find(c => c.id === openId) ?? null : null;
+  useEffect(() => { if (openId) markSeen([openId]); }, [openId, markSeen]);
 
   // ---- render ----
   const toolbarBtn = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-bold border transition-colors whitespace-nowrap';
@@ -578,6 +654,43 @@ export const CommentLayer: React.FC = () => {
 
       {/* toolbar */}
       <div ref={barRef} data-cm-ui="" className="fixed flex flex-col items-end gap-2" style={{ pointerEvents: 'auto', right: barPos.right, bottom: barPos.bottom }}>
+        {toast && toast.length > 0 && (
+          <div
+            role="status"
+            className="w-[300px] bg-white border border-slate-200 shadow-xl rounded-xl p-3 flex items-start gap-3"
+          >
+            <span className="w-8 h-8 shrink-0 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center">
+              <Bell size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black text-slate-800">
+                {toast.length === 1 ? 'มีคอมเมนต์ใหม่' : `มีคอมเมนต์ใหม่ ${toast.length} รายการ`}
+              </div>
+              <div className="text-[11px] font-medium text-slate-500 truncate">
+                {toast[toast.length - 1].author} ({toast[toast.length - 1].role}): {toast[toast.length - 1].body}
+              </div>
+              <div className="flex gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() => viewNew(toast[toast.length - 1])}
+                  className="h-7 px-3 rounded-md text-[11px] font-bold bg-[#1f5df9] text-white hover:bg-[#064bf9]"
+                >
+                  ดู
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setToast(null)}
+                  className="h-7 px-3 rounded-md text-[11px] font-bold border border-slate-300 text-slate-600 hover:bg-slate-50"
+                >
+                  ปิด
+                </button>
+              </div>
+            </div>
+            <button type="button" aria-label="ปิดการแจ้งเตือน" onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-600">
+              <X size={14} />
+            </button>
+          </div>
+        )}
         {modeOn && (error || commentBackend === 'local' || missing > 0) && (
           <div className="max-w-[340px] flex flex-col gap-1">
             {error && <div className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">{error}</div>}
@@ -602,11 +715,19 @@ export const CommentLayer: React.FC = () => {
             <div className="bg-white border border-slate-200 shadow-xl rounded-full p-1.5 flex items-center gap-2.5 pr-2.5">
               <span
                 onPointerDown={e => startBarDrag(e, true)}
-                className="w-9 h-9 rounded-full bg-blue-50 text-[#1f5df9] flex items-center justify-center touch-none select-none"
+                className="relative w-9 h-9 rounded-full bg-blue-50 text-[#1f5df9] flex items-center justify-center touch-none select-none"
                 style={{ cursor: 'grab' }}
                 aria-label="Comment mode (ลากเพื่อย้าย คลิกเพื่อเปิด)"
               >
                 <MessageSquare size={18} />
+                {unread.length > 0 && (
+                  <span
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white pointer-events-none"
+                    aria-label={`คอมเมนต์ใหม่ ${unread.length}`}
+                  >
+                    {unread.length > 9 ? '9+' : unread.length}
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -680,6 +801,9 @@ export const CommentLayer: React.FC = () => {
               >
                 <Check size={14} strokeWidth={3} /> Resolve แล้ว ({done})
               </button>
+              {unread.length > 0 && (
+                <span className="text-[11px] font-black text-white bg-red-500 rounded-full px-2 py-0.5 whitespace-nowrap">ใหม่ {unread.length}</span>
+              )}
               <span className="text-[11px] font-bold text-slate-400 pr-1 whitespace-nowrap">เปิดอยู่ {open}</span>
             </>
           )}
