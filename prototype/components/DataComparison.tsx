@@ -7702,7 +7702,7 @@ const mockWorkflows: Workflow[] = [
     setOcrLogs(prevLogs => [newLog, ...prevLogs]);
   };
 
-  // Row-level view of the compare table. A row is judged when it has at least one real compare cell (not missing docs, not "no rule", not "not in doc", not skipped). It is
+  // Row-level view of the compare table. A row is judged when it has at least one real compare cell (not missing or unread docs, not "no rule", not "not in doc", not skipped). It is
   // green when every compared cell matches (a cell the user confirmed counts as matched) and
   // yellow otherwise. Summary rows are never judged. `mismatchDocs` = cells the row-confirm
   // button would confirm; `confirmedDocs` = cells currently green only because a user confirmed them.
@@ -7712,6 +7712,10 @@ const mockWorkflows: Workflow[] = [
     const cells = (res.targets as any[]).filter(tg => {
       if (!comparedDocs.includes(tg.fileName)) return false;
       if (selectedJob.docs[tg.fileName] === ComparisonDocStatus.MISSING) return false;
+      // A document that is uploaded but not read yet (or failed to read) has no values to compare either.
+      if (selectedJob.docs[tg.fileName] === ComparisonDocStatus.RECEIVED
+        || selectedJob.docs[tg.fileName] === ComparisonDocStatus.EXTRACTING
+        || selectedJob.docs[tg.fileName] === ComparisonDocStatus.ERROR) return false;
       if (noRule.has(noRuleCellKey(res.fieldName, tg.fileName))) return false;
       if (tg.missingInMain || tg.notInDoc) return false;
       if (isCellSkipped(selectedJob.id, tg.fileName, res.part, res.fieldName)) return false;

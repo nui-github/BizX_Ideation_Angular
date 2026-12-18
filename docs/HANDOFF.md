@@ -209,6 +209,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
 - **"Read all files" toolbar button removed** (2026-12-18, `DataComparison.tsx` job-detail toolbar) — the green pulsing scan icon
   (bulk OCR of every received file, tooltip "อ่านไฟล์ทั้งหมด") is gone; files are now read one document at a time from each column header.
   The `btnBulkOCR` translation key is left unused.
+- **Row colour ignores unread documents** (2026-12-18, `getRowCompareInfo` in `DataComparison.tsx`) — a doc that is uploaded but not read
+  yet (RECEIVED), still extracting or errored has no values, so its cell no longer counts as a non-matching compare cell. Before, one
+  such column (e.g. HS Code in IDM-0003) turned every otherwise-matched row yellow. Missing (not uploaded) docs were already skipped.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
