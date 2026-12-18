@@ -240,7 +240,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   it, so it can't be paired with its invoice, and several PL files without one get summed together (wrong totals). Packing lists only
   (`isPackingListDoc`). (1) After a PL is read (`handleOCRFiles` OCR-done timer) and no invoice no. was given for it, a modal
   (`plInvoiceWarning`) says "PL นี้ยังไม่มีเลข Invoice" in plain Thai (an extra line when the column holds several PL files) with
-  "ไว้ทีหลัง" / "ไปใส่เลข Invoice". (2) The button opens the OCR preview in a new tab with `?focus=invoiceNo`
+  "ไว้ทีหลัง" / "ไปใส่เลข Invoice". The modal copies the app's warning-dialog style from `App.tsx` (the "cannot delete an active workflow"
+  dialog): dark blurred overlay, `rounded-2xl` centered card, 48px amber `AlertCircle`, `text-xl font-black text-[#010136]` title, two equal
+  `h-[40px]` uppercase buttons (outline + `#1F5DF9`). (2) The button opens the OCR preview in a new tab with `?focus=invoiceNo`
   (`openDocPreviewInNewTab(jobId, doc, 'invoiceNo')`), which scrolls to, focuses and rings the new **Invoice No** field on top of the PL's OCR
   panel (value lives in `tempOCRData[PL_INVOICE_NO_FIELD]`, saved with "บันทึกข้อมูลแก้ไข"). It is an antd AutoComplete: free text plus the
   invoices of the flow (`job.datasets`, else the Invoice column's file names); hints: no invoice uploaded in the flow -> "โฟลว์นี้ยังไม่มีการอัปโหลด Invoice

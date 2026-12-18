@@ -8057,54 +8057,62 @@ const mockWorkflows: Workflow[] = [
 
       {/* After a packing list was read with no invoice no.: ask the user to set it, with a button straight to that field */}
       {plInvoiceWarning && createPortal(
-        <div className="fixed inset-0 z-[2100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 font-sans overflow-hidden">
-            <div className="p-6 pb-4">
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-xl bg-amber-50 text-amber-500 border border-amber-100 shrink-0">
-                  <AlertTriangle size={20} />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-black text-slate-800 leading-snug">
-                    {language === 'TH' ? 'PL นี้ยังไม่มีเลข Invoice' : 'This PL has no invoice number'}
-                  </h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="fixed inset-0 z-[2100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+        >
+          {/* Same look as the app's other warning dialogs (e.g. "cannot delete an active workflow"):
+              big amber icon, centered title + text, two equal buttons (outline + primary blue). */}
+          <motion.div
+            initial={{ scale: 0.95, y: 20 }}
+            animate={{ scale: 1, y: 0 }}
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-white/20 text-center"
+          >
+            <div className="p-6">
+              <div className="flex items-center justify-center mx-auto mb-4 text-amber-500">
+                <AlertCircle size={48} />
+              </div>
+              <div className="space-y-2 mb-6">
+                <h3 className="text-xl font-black text-[#010136] tracking-tight leading-tight">
+                  {language === 'TH' ? 'PL นี้ยังไม่มีเลข Invoice' : 'This PL has no invoice number'}
+                </h3>
+                <p className="text-xs font-semibold text-slate-500 leading-relaxed w-full">
+                  {language === 'TH'
+                    ? 'ในไฟล์ PL ไม่มีเลข Invoice ระบบเลยไม่รู้ว่า PL นี้เป็นของ Invoice ฉบับไหน อาจจับคู่ไม่ได้ กรุณาใส่เลข Invoice ให้หน่อย'
+                    : 'The PL file does not show an invoice number, so we cannot tell which invoice it belongs to and it may not pair. Please add the invoice number.'}
+                </p>
+                {getDemoColumnFiles(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0]).length > 1 && (
+                  <p className="text-xs font-bold text-amber-700 leading-relaxed bg-amber-50/60 py-2.5 px-4 rounded-lg border border-amber-100 w-full">
                     {language === 'TH'
-                      ? 'ในไฟล์ PL ไม่มีเลข Invoice ระบบเลยไม่รู้ว่า PL นี้เป็นของ Invoice ฉบับไหน อาจจับคู่ไม่ได้ กรุณาใส่เลข Invoice ให้หน่อย'
-                      : 'The PL file does not show an invoice number, so we cannot tell which invoice it belongs to and it may not pair. Please add the invoice number.'}
+                      ? 'มี PL หลายไฟล์ ถ้าไม่ใส่เลข Invoice ระบบจะนำค่าของ PL ทุกไฟล์มารวมกัน ยอดอาจผิด'
+                      : 'There are several PL files. Without an invoice number, all their values are added together and the totals may be wrong.'}
                   </p>
-                  {getDemoColumnFiles(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0]).length > 1 && (
-                    <p className="mt-2 text-[13px] leading-relaxed text-amber-700 font-semibold">
-                      {language === 'TH'
-                        ? 'มี PL หลายไฟล์ ถ้าไม่ใส่เลข Invoice ระบบจะนำค่าของ PL ทุกไฟล์มารวมกัน ยอดอาจผิด'
-                        : 'There are several PL files. Without an invoice number, all their values are added together and the totals may be wrong.'}
-                    </p>
-                  )}
-                </div>
+                )}
+              </div>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPlInvoiceWarning(null)}
+                  className="flex-1 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 rounded-[4px] font-bold text-xs uppercase tracking-widest transition-all cursor-pointer h-[40px]"
+                >
+                  {language === 'TH' ? 'ไว้ทีหลัง' : 'Later'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openDocPreviewInNewTab(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0], 'invoiceNo');
+                    setPlInvoiceWarning(null);
+                  }}
+                  className="flex-1 py-2.5 bg-[#1F5DF9] hover:bg-[#104BE3] text-white rounded-[4px] font-bold text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer h-[40px]"
+                >
+                  <ArrowUpRight size={14} />
+                  {language === 'TH' ? 'ไปใส่เลข Invoice' : 'Add invoice number'}
+                </button>
               </div>
             </div>
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPlInvoiceWarning(null)}
-                className="h-9 px-4 rounded-[4px] border border-slate-300 bg-white text-[12px] font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                {language === 'TH' ? 'ไว้ทีหลัง' : 'Later'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openDocPreviewInNewTab(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0], 'invoiceNo');
-                  setPlInvoiceWarning(null);
-                }}
-                className="h-9 px-4 rounded-[4px] bg-[#1f5df9] text-white text-[12px] font-bold hover:bg-[#104BE3] transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                {language === 'TH' ? 'ไปใส่เลข Invoice' : 'Add invoice number'}
-                <ArrowUpRight size={14} />
-              </button>
-            </div>
-          </div>
-        </div>,
+          </motion.div>
+        </motion.div>,
         document.body
       )}
 
