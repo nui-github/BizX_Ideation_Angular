@@ -436,6 +436,18 @@ const BL_DOC_KINDS_STORAGE_KEY = 'bizx_bl_doc_kinds';
 // dataset key, then by field name — only fields that actually differ from the default/first
 // dataset need an entry here; everything else falls back to the normal mock value.
 const DATASET_FIELD_OVERRIDES: Record<string, Record<string, Record<string, string>>> = {
+  'job-summary-c': {
+    'INV-26-0202': {
+      'Consignee Name': 'SIAM GARMENT TRADING CO., LTD.',
+      'Consignee TAX ID': '0105561000088',
+      'Incoterm': 'CIF',
+      'Port of Loading': 'NINGBO, CHINA',
+      'Port of Discharge': 'LAEM CHABANG, THAILAND',
+    },
+    'INV-26-0203': {
+      'Port of Loading': 'SHENZHEN, CHINA',
+    },
+  },
   'job-multidataset-a': {
     'NS-ODDTYPE-251023': {
       'Consignee Name': 'ODDTYPE TRADING CO., LTD.',
@@ -446,6 +458,22 @@ const DATASET_FIELD_OVERRIDES: Record<string, Record<string, Record<string, stri
       'Voyage No.': 'V.041E',
     },
   },
+};
+
+// "Summary section" demo (flow 3 of the customs shipment): the 50 mock line items are split across
+// three invoices, so the dataset selector lets the user look at each invoice on its own (header, its
+// own items, its own footer totals) while the Summary section always totals all three together.
+// from/to are 1-based item numbers; the volume / weight figures add up to the single-invoice demo's
+// 25.50 CBM / 1,100 net / 1,250 gross.
+// freight / insurance / exWork / royalty / other: each invoice's own charges, which the Summary
+// section adds up (3,500 / 850 / 600 / 0 / 0 in total).
+interface SummaryDemoInvoice { key: string; from: number; to: number; volume: string; netWeight: string; grossWeight: string; freight: number; insurance: number; exWork: number; royalty: number; other: number }
+const SUMMARY_DEMO_INVOICES: Record<string, SummaryDemoInvoice[]> = {
+  'job-summary-c': [
+    { key: 'INV-26-0201', from: 1, to: 20, volume: '10.20', netWeight: '480.00', grossWeight: '500.00', freight: 1500, insurance: 350, exWork: 250, royalty: 0, other: 0 },
+    { key: 'INV-26-0202', from: 21, to: 36, volume: '9.30', netWeight: '400.00', grossWeight: '450.00', freight: 1200, insurance: 300, exWork: 200, royalty: 0, other: 0 },
+    { key: 'INV-26-0203', from: 37, to: 50, volume: '6.00', netWeight: '220.00', grossWeight: '300.00', freight: 800, insurance: 200, exWork: 150, royalty: 0, other: 0 },
+  ],
 };
 
 // The three invoices bundled in the "Merge field value" shipment's flow-2 files — each has its
@@ -3818,14 +3846,23 @@ const mockWorkflows: Workflow[] = [
       status: JobStatus.REVIEW,
       totalFieldsCount: 63,
       accuracyScore: 100.0,
+      // Flow 3's own document types: the draft customs declaration and the FTA form / insurance
+      // sheet / freight invoice are still to be uploaded; the HS Code file is uploaded but not read yet.
       docs: {
-        'ใบขนสินค้า': ComparisonDocStatus.MATCHED,
+        'DRAFT ใบขนสินค้า': ComparisonDocStatus.MISSING,
+        'Invoice': ComparisonDocStatus.MATCHED,
+        'Packing List': ComparisonDocStatus.MATCHED,
         'Bill of Lading': ComparisonDocStatus.MATCHED,
-        'รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)': ComparisonDocStatus.MATCHED
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code': ComparisonDocStatus.RECEIVED,
+        'FORM FTA (ORIGINAL)': ComparisonDocStatus.MISSING,
+        'INSURANCE SHEET': ComparisonDocStatus.MISSING
       },
-      progress: 100,
-      totalDocs: 3,
-      foundDocs: 3,
+      // The shipment carries three invoices; the Summary section totals all of them.
+      datasets: SUMMARY_DEMO_INVOICES['job-summary-c'].map(inv => ({ key: inv.key, label: inv.key })),
+      progress: 50,
+      totalDocs: 8,
+      foundDocs: 4,
       matchedCount: 3,
       mismatchedCount: 0
     },
@@ -5418,11 +5455,27 @@ const mockWorkflows: Workflow[] = [
        );
     }
     
+    // Jobs that carry several invoices (SUMMARY_DEMO_INVOICES): the table shows only the selected
+    // invoice's items and footer totals, while the Summary section below still adds up every item.
+    const invoiceSplit = SUMMARY_DEMO_INVOICES[job.id];
+    const activeInvoice = invoiceSplit
+      ? (invoiceSplit.find(inv => inv.key === datasetKey) ?? invoiceSplit[0])
+      : undefined;
+    const itemNo = (f: any) => parseInt(String(f.group).replace('Item ', ''), 10);
+    const shownDescriptionFields = activeInvoice
+      ? descriptionFields
+          .filter(f => itemNo(f) >= activeInvoice.from && itemNo(f) <= activeInvoice.to)
+          .map(f => ({ ...f, group: `Item ${itemNo(f) - activeInvoice.from + 1}` }))
+      : descriptionFields;
+    const shownQuantity = shownDescriptionFields
+      .filter(f => f.name === "Q'ty by line")
+      .reduce((sum, f) => sum + parseFloat(f.source), 0);
+
     const footerFields = [
-      { name: 'Total Quantity', source: '450', type: 'number', part: 'Footer' },
-      { name: 'Total Volume (CBM)', source: '25.50', type: 'number', part: 'Footer' },
-      { name: 'Total Net Weight (KGS)', source: '1,100.00', type: 'number', part: 'Footer' },
-      { name: 'Total Gross Weight (KGS)', source: '1,250.00', type: 'number', part: 'Footer' },
+      { name: 'Total Quantity', source: activeInvoice ? shownQuantity.toLocaleString('en-US') : '450', type: 'number', part: 'Footer' },
+      { name: 'Total Volume (CBM)', source: activeInvoice?.volume ?? '25.50', type: 'number', part: 'Footer' },
+      { name: 'Total Net Weight (KGS)', source: activeInvoice?.netWeight ?? '1,100.00', type: 'number', part: 'Footer' },
+      { name: 'Total Gross Weight (KGS)', source: activeInvoice?.grossWeight ?? '1,250.00', type: 'number', part: 'Footer' },
       { name: 'Vessel / Flight', source: 'MSC ALICIA', type: 'string', part: 'Footer' },
       { name: 'Voyage No.', source: 'V.034S', type: 'string', part: 'Footer' },
       { name: 'Country of Origin', source: 'CHINA', type: 'string', part: 'Footer' },
@@ -5436,6 +5489,7 @@ const mockWorkflows: Workflow[] = [
     // flow carries that same extraction forward under its English label.
     const summaryFields: any[] = [];
     const hasCustomsDeclaration = Object.prototype.hasOwnProperty.call(job.docs, 'ใบขนสินค้า')
+      || Object.prototype.hasOwnProperty.call(job.docs, 'DRAFT ใบขนสินค้า')
       || Object.prototype.hasOwnProperty.call(job.docs, 'Import Dec.');
     if (hasCustomsDeclaration) {
       const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -5445,25 +5499,37 @@ const mockWorkflows: Workflow[] = [
       const totalAmount = descriptionFields
         .filter(f => f.name === 'Invoice Amount')
         .reduce((sum, f) => sum + parseFloat(f.source), 0);
-      const totalGrossWeight = footerFields.find(f => f.name === 'Total Gross Weight (KGS)')?.source ?? '0';
-      const totalFreight = 3500;
-      const totalInsurance = 850;
-      const totalExWorkCharge = 600;
-      const totalRoyalty = 0;
-      const totalOther = 0;
+      const num = (v: string) => parseFloat(v.replace(/,/g, ''));
+      const totalGrossWeight = invoiceSplit
+        ? fmt(invoiceSplit.reduce((sum, inv) => sum + num(inv.grossWeight), 0))
+        : footerFields.find(f => f.name === 'Total Gross Weight (KGS)')?.source ?? '0';
+      const totalFreight = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.freight, 0) : 3500;
+      const totalInsurance = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.insurance, 0) : 850;
+      const totalExWorkCharge = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.exWork, 0) : 600;
+      const totalRoyalty = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.royalty, 0) : 0;
+      const totalOther = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.other, 0) : 0;
+
+      // With several invoices, each Summary value carries a breakdown (one line per invoice) that
+      // the cell's info tooltip shows: what each invoice contributed and how they add up.
+      const itemsOf = (inv: SummaryDemoInvoice, name: string) => descriptionFields
+        .filter(f => f.name === name && itemNo(f) >= inv.from && itemNo(f) <= inv.to)
+        .reduce((sum, f) => sum + parseFloat(f.source), 0);
+      const breakdownOf = (perInvoice: (inv: SummaryDemoInvoice) => number, format: (n: number) => string) =>
+        invoiceSplit ? invoiceSplit.map(inv => ({ label: inv.key, value: format(perInvoice(inv)) })) : undefined;
+      const fmtInt = (n: number) => n.toLocaleString('en-US');
       summaryFields.push(
-        { name: 'Total Quantity', source: totalQuantity.toLocaleString('en-US'), type: 'number', part: 'Summary' },
-        { name: 'Total Amount', source: fmt(totalAmount), type: 'number', part: 'Summary' },
-        { name: 'Total Freight', source: fmt(totalFreight), type: 'number', part: 'Summary' },
-        { name: 'Total GrossWeight', source: totalGrossWeight, type: 'number', part: 'Summary' },
-        { name: 'Total Insurance', source: fmt(totalInsurance), type: 'number', part: 'Summary' },
-        { name: 'Total Ex-work chg', source: fmt(totalExWorkCharge), type: 'number', part: 'Summary' },
-        { name: 'Royalty chg / Licensee fee / Commission fee', source: fmt(totalRoyalty), type: 'number', part: 'Summary' },
-        { name: 'Other', source: fmt(totalOther), type: 'number', part: 'Summary' }
+        { name: 'Total Quantity', source: totalQuantity.toLocaleString('en-US'), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => itemsOf(inv, "Q'ty by line"), fmtInt) },
+        { name: 'Total Amount', source: fmt(totalAmount), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => itemsOf(inv, 'Invoice Amount'), fmt) },
+        { name: 'Total Freight', source: fmt(totalFreight), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.freight, fmt) },
+        { name: 'Total GrossWeight', source: totalGrossWeight, type: 'number', part: 'Summary', breakdown: breakdownOf(inv => num(inv.grossWeight), fmt) },
+        { name: 'Total Insurance', source: fmt(totalInsurance), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.insurance, fmt) },
+        { name: 'Total Ex-work chg', source: fmt(totalExWorkCharge), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.exWork, fmt) },
+        { name: 'Royalty chg / Licensee fee / Commission fee', source: fmt(totalRoyalty), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.royalty, fmt) },
+        { name: 'Other', source: fmt(totalOther), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.other, fmt) }
       );
     }
 
-    const baseFields = [...headerFields, ...descriptionFields, ...footerFields, ...summaryFields];
+    const baseFields = [...headerFields, ...shownDescriptionFields, ...footerFields, ...summaryFields];
 
     // When a job's uploaded file(s) bundle more than one dataset (see job.datasets and the
     // dataset-selector UI), every field's "ground truth" value is swapped for the selected
@@ -5863,6 +5929,7 @@ const mockWorkflows: Workflow[] = [
         sourceValue: f.source,
         part: f.part,
         group: f.group,
+        summaryBreakdown: (f as any).breakdown as { label: string; value: string }[] | undefined,
         targets
       };
     });
@@ -12976,6 +13043,13 @@ const mockWorkflows: Workflow[] = [
                                                   <span className="text-[10px] font-black text-slate-600">
                                                     {totalLabel} {part === 'Description' ? t.itemsList : t.itemsDataset}
                                                   </span>
+                                                  {part === 'Summary' && (
+                                                    <span className="ml-1 px-2 py-0.5 rounded-[4px] bg-violet-50 border border-violet-100 text-violet-700 text-[10px] font-bold normal-case tracking-normal">
+                                                      {language === 'TH'
+                                                        ? `สรุปยอดรวมของทุก Invoice${selectedJob?.datasets && selectedJob.datasets.length > 1 ? ` (${selectedJob.datasets.length} ใบ)` : ''}`
+                                                        : `Totals across all invoices${selectedJob?.datasets && selectedJob.datasets.length > 1 ? ` (${selectedJob.datasets.length})` : ''}`}
+                                                    </span>
+                                                  )}
                                                 </div>
                                                 )}
                                               </div>
@@ -13134,7 +13208,10 @@ const mockWorkflows: Workflow[] = [
                                     const target = res.targets.find(t => t.fileName === docName);
                                     // A cell with no value (document not uploaded yet, no rule, not in the document, not in
                                     // main, skipped) still takes the row colour.
-                                    const rowTint = rowInfo ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50') : null;
+                                    // Summary rows keep their own purple, never the green / yellow row colour.
+                                    const rowTint = (res as any).part === 'Summary'
+                                      ? 'bg-purple-50'
+                                      : rowInfo ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50') : null;
                                     // Summary rows are computed sums, not per-document compare rules — the
                                     // random "no rule configured" simulation below is keyed on field name
                                     // alone, so it must not apply here (it would otherwise blank out this
@@ -13321,6 +13398,33 @@ const mockWorkflows: Workflow[] = [
                                                {target.status === 'SYNONYM' && (
                                                   <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
                                                 )}
+                                                {isSummary && (res as any).summaryBreakdown && String(target.value ?? '').trim() !== '' && String(target.value) !== '-' && (() => {
+                                                  const parts = (res as any).summaryBreakdown as { label: string; value: string }[];
+                                                  return (
+                                                    <Tooltip content={
+                                                      <div className="p-0.5 text-left text-[11px] font-sans max-w-[300px]">
+                                                        <span className="font-bold text-purple-300 block">
+                                                          {language === 'TH' ? 'ยอดนี้ได้จากการรวมค่า' : 'This total was added up'}
+                                                        </span>
+                                                        <span className="text-slate-200 font-medium block mt-1">
+                                                          {language === 'TH'
+                                                            ? `รวม "${res.fieldName}" ของเอกสาร ${docLabel(docName)} จาก ${parts.length} Invoice`
+                                                            : `Added up "${res.fieldName}" of ${docLabel(docName)} from ${parts.length} invoices`}
+                                                        </span>
+                                                        {parts.map((p, i) => (
+                                                          <span key={p.label} className="text-slate-200 font-medium block mt-0.5">
+                                                            [{docLabel(docName)} {language === 'TH' ? `ตัวที่${i + 1}` : `#${i + 1}`}] {p.label}: {p.value}
+                                                          </span>
+                                                        ))}
+                                                        <span className="text-white font-mono font-bold block mt-1.5">
+                                                          {parts.map(p => p.value).join(' + ')} = {String(target.value)}
+                                                        </span>
+                                                      </div>
+                                                    }>
+                                                      <Info size={13} className="text-purple-600 shrink-0 cursor-help" />
+                                                    </Tooltip>
+                                                  );
+                                                })()}
                                                 {(target as any).mergedInfo && (() => {
                                                   const info = (target as any).mergedInfo;
                                                   return (

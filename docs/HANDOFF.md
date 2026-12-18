@@ -194,6 +194,18 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "still not found" and "สร้างสคีมา" adds one by hand).
   The Rule Set box has an info icon (ⓘ tooltip) after its title explaining what the box is for: compare rules pull values
   from this template, a missing item makes the rule unable to compare so the result shows a mismatch, and "สร้างสคีมา" adds it.
+- **Summary section demo with 3 invoices** (2026-12-18, `DataComparison.tsx`, job `job-summary-c` = IDM-0003 of the "Summary section"
+  shipment, flow 3) — the 50 mock line items are split across three invoices (`SUMMARY_DEMO_INVOICES`: INV-26-0201 items 1-20,
+  INV-26-0202 items 21-36, INV-26-0203 items 37-50), so the dataset selector shows them one by one (own header via
+  `DATASET_FIELD_OVERRIDES`, own items renumbered from 1, own Footer totals) while the Summary section always totals all three
+  (Quantity 3,610, Amount 132,225.00, Gross weight 1,250.00, Freight/Insurance/Ex-work from per-invoice values). The Summary header
+  carries a violet chip "สรุปยอดรวมของทุก Invoice (3 ใบ)". Every Summary cell with a number has an ⓘ tooltip ("ยอดนี้ได้จากการรวมค่า":
+  one line per invoice named after the column's own doctype, then the sum equation); cells showing "-" (doc not uploaded / not read)
+  get no tooltip. Summary cells stay purple everywhere (no green/yellow row tint, also for "-" cells). Flow 3 of this job now has the
+  8 doctypes of the real flow (DRAFT ใบขนสินค้า, Invoice, Packing List, Bill of Lading, FREIGHT INVOICE, HS Code, FORM FTA (ORIGINAL),
+  INSURANCE SHEET; the first, FREIGHT INVOICE, FTA and insurance are not uploaded, HS Code is uploaded but unread) instead of the
+  merged "รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)" column. The Summary rows are built when the job has "ใบขนสินค้า", "DRAFT ใบขนสินค้า" or
+  "Import Dec." among its docs. `job-summary-d` (flow 4) still has a single invoice.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
