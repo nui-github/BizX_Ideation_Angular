@@ -8093,20 +8093,20 @@ const mockWorkflows: Workflow[] = [
               </div>
               <div className="space-y-2 mb-6">
                 <h3 className="text-xl font-black text-[#010136] tracking-tight leading-tight">
-                  {language === 'TH' ? 'PL นี้ยังไม่ได้ระบุเลข Invoice' : 'This PL has no invoice number yet'}
+                  {language === 'TH' ? 'เอกสาร Packing List ยังไม่ได้ระบุเลข Invoice' : 'This Packing List has no invoice number yet'}
                 </h3>
                 <p className="text-xs font-semibold text-slate-500 leading-relaxed w-full">
                   {language === 'TH'
-                    ? 'ระบบยังไม่ทราบว่า PL นี้ใช้กับ Invoice ใบไหน อาจทำให้จับคู่ผิดพลาด กรุณาระบุเลข Invoice ของ PL นี้'
-                    : 'We do not know which invoice this PL belongs to, so it may be paired wrongly. Please add the invoice number of this PL.'}
+                    ? 'ระบบยังไม่ทราบว่าเอกสาร Packing List นี้ใช้กับ Invoice ใบไหน อาจทำให้จับคู่ผิดพลาด กรุณาระบุเลข Invoice ของเอกสารนี้'
+                    : 'We do not know which invoice this Packing List belongs to, so it may be paired wrongly. Please add the invoice number of this document.'}
                 </p>
                 {/* Plain info (not a warning): the user may have uploaded only the first PL so far. Always shown. */}
                 <div className="text-xs font-bold text-blue-600 bg-blue-50 p-2.5 rounded-lg flex items-start gap-2 text-left w-full">
                   <Info size={14} className="shrink-0 mt-px" />
                   <span>
                     {language === 'TH'
-                      ? 'หมายเหตุ: หากมี PL หลายใบ กรุณาระบุเลข Invoice ให้ครบทุกใบ ไม่เช่นนั้นระบบจะนำยอดของ PL ทุกใบมารวมกัน'
-                      : 'Note: if you have several PLs, add the invoice number to each of them. Otherwise all PLs are added together.'}
+                      ? 'หมายเหตุ: หากมีเอกสาร Packing List หลายใบ กรุณาระบุเลข Invoice ให้ครบทุกใบ ไม่เช่นนั้นระบบจะนำยอดของ Packing List ทุกใบมารวมกัน'
+                      : 'Note: if you have several Packing Lists, add the invoice number to each of them. Otherwise all Packing Lists are added together.'}
                   </span>
                 </div>
               </div>
