@@ -12,7 +12,7 @@ import {
   FileBarChart2, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, GripVertical, MoreVertical, Redo2, Merge, ClipboardList, Hourglass, PlayCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Tabs, Tag, Badge, Empty, Button, message, DatePicker, Select, Radio, Drawer, AutoComplete, Popconfirm } from 'antd';
+import { Tabs, Tag, Badge, Empty, Button, message, DatePicker, Select, Radio, Drawer, AutoComplete, Popconfirm, Checkbox } from 'antd';
 import thTH from 'antd/locale/th_TH';
 import dayjs from 'dayjs';
 import 'dayjs/locale/th';
@@ -88,6 +88,9 @@ interface MergeFieldRule {
   subDoc: string;
   keyField: string;
   fields: string[];
+  /** 'sum' (default): add up `fields` over the rows of one item. 'keep': fold the rows into one row WITHOUT adding anything up —
+   *  `fields` stays empty; a field whose rows hold different values is flagged instead of picking one silently. */
+  mode?: 'sum' | 'keep';
 }
 
 // "Compose field values": one field of a target document (e.g. the customs XML's Product
@@ -5308,12 +5311,31 @@ const mockWorkflows: Workflow[] = [
 
     const consumedLeftovers = consumedLeftoverGroups;
     const mergedCells = new Map<string, { parts: string[]; key: string }>();
+    const keepOnly = rule.mode === 'keep';
+    const keepFieldNames = keepOnly ? Array.from(new Set(itemRows.map(r => r.fieldName as string))).filter(n => n !== ruleWithKey.keyField) : [];
 
     itemGroups.forEach(group => {
       const key = valueOf(findRow(itemRows, group, ruleWithKey.keyField), ruleWithKey.mainDoc);
       if (!key) return;
       const joinedLeftovers = leftoverGroups.filter(lg => valueOf(findRow(leftoverRows, lg, ruleWithKey.keyField), rule.subDoc) === key);
       joinedLeftovers.forEach(lg => consumedLeftovers.add(lg));
+      if (keepOnly) {
+        // Rows are folded, nothing is added: a field with one distinct value stays as it is (or fills an empty cell); a field whose
+        // rows disagree is NOT resolved by picking the first row — all the values are shown and the cell is flagged for review.
+        keepFieldNames.forEach(fieldName => {
+          const cellRow = findRow(itemRows, group, fieldName);
+          if (!cellRow || cellRow.targets.find((t: any) => t.fileName === rule.subDoc)?.mergedInfo) return;
+          const raw = [
+            valueOf(cellRow, rule.subDoc),
+            ...joinedLeftovers.map(lg => valueOf(findRow(leftoverRows, lg, fieldName), rule.subDoc))
+          ].filter(v => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '-').map(v => String(v).trim());
+          const distinct = Array.from(new Set(raw));
+          if (distinct.length > 1 || (distinct.length === 1 && raw.length > 1 && !valueOf(cellRow, rule.subDoc))) {
+            mergedCells.set(`${group}::${fieldName}`, { parts: distinct, key: String(key) });
+          }
+        });
+        return;
+      }
       rule.fields.forEach(fieldName => {
         const parts = [
           valueOf(findRow(itemRows, group, fieldName), rule.subDoc),
@@ -5329,6 +5351,20 @@ const mockWorkflows: Workflow[] = [
       .map(r => {
         const info = r.part === 'Description' ? mergedCells.get(`${r.group}::${r.fieldName}`) : undefined;
         if (!info) return r;
+        if (keepOnly) {
+          const conflict = info.parts.length > 1;
+          const mainRaw = String(valueOf(r, ruleWithKey.mainDoc) ?? '').trim();
+          return {
+            ...r,
+            targets: r.targets.map((t: any) => t.fileName !== rule.subDoc ? t : {
+              ...t,
+              // the cell stays readable: first value + how many more; the tooltip lists every value
+              value: conflict ? `${info.parts[0]} (+${info.parts.length - 1})` : info.parts[0],
+              status: !conflict && mainRaw === info.parts[0] ? 'MATCH' : 'MISMATCH',
+              mergedInfo: { fieldName: r.fieldName, keyField: ruleWithKey.keyField, key: info.key, parts: info.parts, total: '', docName: rule.subDoc, conflict }
+            })
+          };
+        }
         const total = info.parts.reduce((sum, v) => sum + parseNumericValue(v), 0);
         const mainValue = parseNumericValue(valueOf(r, ruleWithKey.mainDoc));
         return {
@@ -11262,7 +11298,7 @@ const mockWorkflows: Workflow[] = [
           .map(([name]) => name);
         const keyFieldOptions = Array.from(itemFieldTypes.entries()).filter(([, type]) => type !== 'number').map(([name]) => name);
         const leftoverCount = new Set(allComparisonResults.filter(r => (r as any).part === 'Unmatched').map(r => (r as any).group)).size;
-        const canSaveMerge = !!mergeDraft && !!mergeDraft.subDoc && !!mergeDraft.keyField && mergeDraft.fields.length > 0;
+        const canSaveMerge = !!mergeDraft && !!mergeDraft.subDoc && !!mergeDraft.keyField && (mergeDraft.mode === 'keep' || mergeDraft.fields.length > 0);
         const saveMergeDraft = () => {
           if (!mergeDraft || !canSaveMerge) return;
           setMergeRulesByJob(prev => {
@@ -11471,7 +11507,7 @@ const mockWorkflows: Workflow[] = [
                 const previewRows = mergeBase && canSaveMerge ? applyMergeFieldRule(mergeBase, mergeDraft, new Set()) : null;
                 const previewCounts = mergeBase && canSaveMerge ? mergeRowCounts(mergeBase, mergeDraft) : null;
                 const previewCell = previewRows?.flatMap((r: any) => r.targets.filter((t: any) => t.fileName === mergeDraft.subDoc && t.mergedInfo)).find(Boolean) as any;
-                const previewInfo = previewCell?.mergedInfo as { fieldName: string; keyField: string; key: string; parts: string[]; total: string } | undefined;
+                const previewInfo = previewCell?.mergedInfo as { fieldName: string; keyField: string; key: string; parts: string[]; total: string; conflict?: boolean } | undefined;
                 return (
                 <div className="border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
                   <div className="flex flex-col gap-1">
@@ -11509,19 +11545,30 @@ const mockWorkflows: Workflow[] = [
                     !mergeDraft.subDoc
                   )}
 
-                  {step(3, mergeDraft.fields.length > 0,
+                  {step(3, mergeDraft.mode === 'keep' || mergeDraft.fields.length > 0,
                     TH ? 'ตัวเลขไหนให้บวกรวมกัน?' : 'Which numbers should be added up?',
-                    TH ? 'เช่น จำนวน หรือน้ำหนัก เลือกได้หลายช่อง ส่วนช่องอื่นจะใช้ค่าจากแถวแรกของสินค้านั้น' : 'e.g. quantity or weight; pick as many as you need. Other fields take the value of the first row of that item.',
-                    <Select
-                      mode="multiple"
-                      allowClear
-                      style={{ width: '100%' }}
-                      placeholder={TH ? 'เลือกได้มากกว่า 1 ช่อง...' : 'Select one or more fields...'}
-                      value={mergeDraft.fields}
-                      onChange={(vals) => setMergeDraft(prev => prev && ({ ...prev, fields: vals as string[] }))}
-                      options={numericFieldOptions.map(name => ({ value: name, label: name }))}
-                      disabled={!mergeDraft.subDoc}
-                    />,
+                    mergeDraft.mode === 'keep'
+                      ? (TH ? 'ระบบจะรวมแค่แถว ไม่บวกค่าใด ๆ ถ้าช่องไหนมีค่าต่างกันในแถวที่รวม ระบบจะแสดงทุกค่าและทำเครื่องหมายให้ตรวจเอง ไม่เลือกค่าให้' : 'Rows are only folded together; nothing is added. If a field holds different values across the folded rows, all values are shown and flagged for review instead of picking one.')
+                      : (TH ? 'เช่น จำนวน หรือน้ำหนัก เลือกได้หลายช่อง ส่วนช่องอื่นจะใช้ค่าจากแถวแรกของสินค้านั้น' : 'e.g. quantity or weight. Pick one or more; other fields take the value of the first row of that item.'),
+                    <div className="flex flex-col gap-2">
+                      <Select
+                        mode="multiple"
+                        allowClear
+                        style={{ width: '100%' }}
+                        placeholder={TH ? 'เลือกได้มากกว่า 1 ช่อง...' : 'Select one or more fields...'}
+                        value={mergeDraft.mode === 'keep' ? [] : mergeDraft.fields}
+                        onChange={(vals) => setMergeDraft(prev => prev && ({ ...prev, fields: vals as string[] }))}
+                        options={numericFieldOptions.map(name => ({ value: name, label: name }))}
+                        disabled={!mergeDraft.subDoc || mergeDraft.mode === 'keep'}
+                      />
+                      <Checkbox
+                        checked={mergeDraft.mode === 'keep'}
+                        disabled={!mergeDraft.subDoc}
+                        onChange={(e) => setMergeDraft(prev => prev && ({ ...prev, mode: e.target.checked ? 'keep' : 'sum', fields: [] }))}
+                      >
+                        <span className="text-xs font-bold text-slate-700">{TH ? 'ไม่บวกค่า รวมแค่แถว' : 'Do not add up, only merge the rows'}</span>
+                      </Checkbox>
+                    </div>,
                     !mergeDraft.subDoc
                   )}
 
@@ -11540,7 +11587,9 @@ const mockWorkflows: Workflow[] = [
                       {previewInfo && (
                         <span className="leading-snug">
                           {TH ? 'เช่น ' : 'e.g. '}<span className="font-mono font-bold">{previewInfo.key}</span>{' · '}{previewInfo.fieldName}{': '}
-                          <span className="font-mono font-bold">{previewInfo.parts.join(' + ')} = {previewInfo.total}</span>
+                          {previewInfo.conflict
+                            ? <span className="font-mono font-bold">{previewInfo.parts.slice(0, 3).map(v => (v.length > 34 ? `${v.slice(0, 34)}…` : v)).join(' / ')}{previewInfo.parts.length > 3 ? ` / +${previewInfo.parts.length - 3}` : ''} <span className="text-amber-700">{TH ? '(ค่าต่างกัน ตรวจเอง)' : '(values differ, review)'}</span></span>
+                            : <span className="font-mono font-bold">{previewInfo.parts.join(' + ')} = {previewInfo.total}</span>}
                         </span>
                       )}
                     </div>
@@ -11709,7 +11758,9 @@ const mockWorkflows: Workflow[] = [
                           <div>{language === 'TH' ? 'จำนวนแถว: ' : 'Rows: '}<span className="font-black text-slate-800">{c.before} → {c.after} {language === 'TH' ? 'แถว' : 'rows'}</span></div>
                         )}
                         <div>{language === 'TH' ? 'จับกลุ่มด้วย: ' : 'Grouped by: '}<span className="font-mono font-black text-slate-800">{rule.keyField}</span></div>
-                        <div>{language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}<span className="font-mono font-black text-slate-800 break-words">{rule.fields.join(', ')}</span></div>
+                        {rule.mode === 'keep'
+                          ? <div>{language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}<span className="font-black text-slate-800">{language === 'TH' ? 'ไม่บวกค่า (รวมแค่แถว)' : 'nothing (rows only)'}</span></div>
+                          : <div>{language === 'TH' ? 'รวมค่า: ' : 'Adds up: '}<span className="font-mono font-black text-slate-800 break-words">{rule.fields.join(', ')}</span></div>}
                       </div>
                     );
                   };
@@ -13949,16 +14000,22 @@ const mockWorkflows: Workflow[] = [
                                                   return (
                                                     <Tooltip content={
                                                       <div className="p-0.5 text-left text-[11px] font-sans max-w-[240px]">
-                                                        <span className="font-bold text-sky-300 block">
-                                                          {language === 'TH' ? 'ค่านี้ได้จากการรวมค่า' : 'This value was merged'}
+                                                        <span className={`font-bold block ${info.conflict ? 'text-amber-300' : 'text-sky-300'}`}>
+                                                          {info.conflict
+                                                            ? (language === 'TH' ? 'แถวที่รวมกันมีค่าต่างกัน' : 'Merged rows hold different values')
+                                                            : (language === 'TH' ? 'ค่านี้ได้จากการรวมค่า' : 'This value was merged')}
                                                         </span>
                                                         <span className="text-slate-200 font-medium block mt-1">
-                                                          {language === 'TH'
-                                                            ? `รวม "${info.fieldName}" จาก ${info.parts.length} แถวในเอกสาร ${info.docName} ที่ ${info.keyField} เหมือนกัน (${info.key})`
-                                                            : `Added up "${info.fieldName}" from ${info.parts.length} rows in ${info.docName} that share the same ${info.keyField} (${info.key})`}
+                                                          {info.conflict
+                                                            ? (language === 'TH'
+                                                              ? `"${info.fieldName}" ในเอกสาร ${info.docName} ที่ ${info.keyField} เหมือนกัน (${info.key}) มีหลายค่า ระบบไม่บวกและไม่เลือกค่าให้ กรุณาตรวจเอง`
+                                                              : `"${info.fieldName}" in ${info.docName} has several values for the same ${info.keyField} (${info.key}). Nothing is added and no value is picked; please review.`)
+                                                            : (language === 'TH'
+                                                              ? `รวม "${info.fieldName}" จาก ${info.parts.length} แถวในเอกสาร ${info.docName} ที่ ${info.keyField} เหมือนกัน (${info.key})`
+                                                              : `Added up "${info.fieldName}" from ${info.parts.length} rows in ${info.docName} that share the same ${info.keyField} (${info.key})`)}
                                                         </span>
                                                         <span className="text-slate-300 font-mono block mt-1">
-                                                          {info.parts.join(' + ')} = {info.total}
+                                                          {info.conflict ? info.parts.join(' / ') : `${info.parts.join(' + ')} = ${info.total}`}
                                                         </span>
                                                       </div>
                                                     }>

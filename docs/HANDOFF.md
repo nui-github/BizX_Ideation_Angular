@@ -322,6 +322,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   the row count before → after and one example sum (`applyMergeFieldRule` run on the demo base, demo job only). The box is dashed amber
   with an "ตัวอย่าง" chip and a note that it is only an illustration, not real data, and nothing changes until Save. Save stays
   disabled with a hint until all three are answered.
+  **"Merge rows only, no adding" (2026-12-18):** step 3 has a checkbox "ไม่บวกค่า รวมแค่แถว" (`MergeFieldRule.mode = 'keep'`, `fields`
+  stays empty). Ticking it disables and clears the field picker and Save no longer needs a field. `applyMergeFieldRule` then folds
+  the rows without adding anything: for every field except the key, if all folded rows agree the value stays (an empty cell gets the
+  leftover rows' value); if they disagree the first row is NOT picked silently (logistics checking rule: never invent or choose a
+  value for the reviewer) — the cell shows first value + "(+N)", is MISMATCH, and the blue (i) tooltip lists every value with
+  "ระบบไม่บวกและไม่เลือกค่าให้ กรุณาตรวจเอง"; the reviewer can still press "ยืนยันใช้ค่านี้". Cells already merged by a sum rule are
+  skipped. The rule card reads "รวมค่า: ไม่บวกค่า (รวมแค่แถว)"; the example box shows the differing values (cut to 3, 34 chars each).
+  Rules without `mode` behave as before (sum). Only the auto rule's "ปรับเอง" path was tried in the browser.
   **Compare table colours (same day):** a row with only its Main value counts as matched (green); empty cells of uploaded docs
   and cells of docs not uploaded yet ("-") also take the row colour (`rowTint`).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
