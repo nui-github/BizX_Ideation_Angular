@@ -206,6 +206,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   INSURANCE SHEET; the first, FREIGHT INVOICE, FTA and insurance are not uploaded, HS Code is uploaded but unread) instead of the
   merged "รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)" column. The Summary rows are built when the job has "ใบขนสินค้า", "DRAFT ใบขนสินค้า" or
   "Import Dec." among its docs. `job-summary-d` (flow 4) still has a single invoice.
+- **"Read all files" toolbar button removed** (2026-12-18, `DataComparison.tsx` job-detail toolbar) — the green pulsing scan icon
+  (bulk OCR of every received file, tooltip "อ่านไฟล์ทั้งหมด") is gone; files are now read one document at a time from each column header.
+  The `btnBulkOCR` translation key is left unused.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined

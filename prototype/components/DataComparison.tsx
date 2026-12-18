@@ -12442,24 +12442,6 @@ const mockWorkflows: Workflow[] = [
 
                   <div className="w-px h-6 bg-slate-200 mx-0.5"></div>
 
-                  {/* 3. Bulk OCR - Read All files (only visible conditionally) */}
-                  {selectedJob.status !== JobStatus.READY && Object.values(selectedJob.docs).some(s => s === ComparisonDocStatus.RECEIVED) && (
-                    <Tooltip position={isJobPanelFullscreen ? 'bottom' : 'top'} content={t.btnBulkOCR}>
-                      <button 
-                        disabled={isUnassigned}
-                        onClick={() => {
-                          const newDocs = Object.entries(selectedJob.docs)
-                            .filter(([_, status]) => status === ComparisonDocStatus.RECEIVED)
-                            .map(([name]) => name);
-                          handleOCRFiles(selectedJob.id, newDocs);
-                        }}
-                        className="p-2.5 rounded-[4px] transition-all shadow-md flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700/20 shadow-emerald-500/10 cursor-pointer animate-pulse disabled:opacity-30 disabled:cursor-not-allowed disabled:animate-none"
-                      >
-                        <ScanSearch size={15} strokeWidth={2.5} />
-                      </button>
-                    </Tooltip>
-                  )}
-
                   {/* Reject Flow — from the 2nd job in a shipment onward, send the previous job
                       back for correction (e.g. a reviewer here spots the earlier job's document
                       is still wrong). */}
