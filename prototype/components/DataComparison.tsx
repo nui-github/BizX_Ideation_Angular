@@ -559,6 +559,9 @@ interface MergeDemoDataset {
   header: [string, string][];
   items: MergeDemoItem[];
   footer: [string, string][];
+  /** Extra lines the HS Code file lists beyond the invoice's items, as [item no., HS code]: a second line for an invoice item
+   *  (same or different code) or an item that isn't on the invoice at all. They land in the "couldn't be matched" section. */
+  hsExtraRows?: [string, string][];
 }
 const MFV_DESC_SUFFIX = '(Knitted 82% Nylon 18% Spandex) S/S Polo';
 const MERGE_DEMO_DATASETS: Record<string, MergeDemoDataset> = {
@@ -576,7 +579,9 @@ const MERGE_DEMO_DATASETS: Record<string, MergeDemoDataset> = {
       // The HS Code file lists a different code for this item — a real mismatch.
       { desc: `Womens ${MFV_DESC_SUFFIX} Navy`, sku: 'WPL-003', hs: '6106.20', hsMaster: '6106.30', qty: 3600, weight: 360, sizes: ['S', 'M', 'L', 'XL', 'XXL'] }
     ],
-    footer: [['Total Quantity', '7,200'], ['Total Gross Weight (KGS)', '1,250.00'], ['Country of Origin', 'CHINA']]
+    footer: [['Total Quantity', '7,200'], ['Total Gross Weight (KGS)', '1,250.00'], ['Country of Origin', 'CHINA']],
+    // MPL-001: listed twice with the same code; WPL-003: a second line with another code; MPL-099 / KPL-098: not on the invoice.
+    hsExtraRows: [['MPL-001', '6105.20'], ['WPL-003', '6106.20'], ['MPL-099', '6109.10'], ['KPL-098', '6111.30']]
   },
   'INV-26-0102': {
     header: [
@@ -592,7 +597,8 @@ const MERGE_DEMO_DATASETS: Record<string, MergeDemoDataset> = {
       { desc: `Mens ${MFV_DESC_SUFFIX} Grey`, sku: 'MPL-004', hs: '6105.90', hsMaster: '6105.20', hsFta: '6105.90', qty: 1000, weight: 100, sizes: ['S', 'M', 'L', 'XL'] },
       { desc: `Womens ${MFV_DESC_SUFFIX} Red`, sku: 'WPL-005', hs: '6106.20', qty: 1500, weight: 150, sizes: ['S', 'M', 'L'] }
     ],
-    footer: [['Total Quantity', '2,500'], ['Total Gross Weight (KGS)', '410.00'], ['Country of Origin', 'CHINA']]
+    footer: [['Total Quantity', '2,500'], ['Total Gross Weight (KGS)', '410.00'], ['Country of Origin', 'CHINA']],
+    hsExtraRows: [['WPL-005', '6106.20'], ['MPL-050', '6105.20']]
   },
   'INV-26-0103': {
     header: [
@@ -5204,6 +5210,8 @@ const mockWorkflows: Workflow[] = [
     const extraValues = (fieldName: string, value: string, item?: MergeDemoItem): Record<string, string> => {
       const extra: Record<string, string> = {};
       if (fieldName === 'HS Code') { extra['HS Code'] = item?.hsMaster ?? value; extra['FTA Draft'] = item?.hsFta ?? value; }
+      // the HS Code file lists the item no. beside every code (it is what the extra HS lines are grouped by)
+      if (fieldName === 'Item No. / Model No. (SKU)') extra['HS Code'] = value;
       if (['Consignee Name', 'Product Description', "Q'ty by line", 'Total Quantity', 'Country of Origin'].includes(fieldName)) extra['FTA Draft'] = value;
       return extra;
     };
@@ -5268,6 +5276,22 @@ const mockWorkflows: Workflow[] = [
             });
           });
         }
+      });
+    });
+
+    // Lines only the HS Code file has (more lines than the invoice): leftover rows with just the item no. and the code.
+    (job.docs['HS Code'] !== undefined && job.docs['HS Code'] !== ComparisonDocStatus.MISSING ? dataset.hsExtraRows ?? [] : []).forEach(([sku, hs]) => {
+      unmatchedCount += 1;
+      ([['Item No. / Model No. (SKU)', sku], ['HS Code', hs]] as [string, string][]).forEach(([fieldName, value]) => {
+        results.push({
+          fieldName, fieldType: 'string', sourceValue: '', part: 'Unmatched', group: `UM::Item ${unmatchedCount}`,
+          targets: docNames.map((docName, tIdx) => {
+            const base = { fileId: `target-${tIdx + 1}`, fileName: docName, ruleTitle: '', ruleDesc: '', conditionalSourceValue: undefined, conditionalSourceDoc: undefined, conditionalSourceField: undefined, isPrimary: docName === 'Invoice' };
+            if (docName === 'Invoice') return { ...base, value: '', status: 'MATCH', missingInMain: true };
+            if (docName === 'HS Code') return { ...base, value, status: 'MISMATCH' };
+            return { ...base, value: '-', status: 'MATCH' };
+          })
+        });
       });
     });
 
@@ -11515,7 +11539,9 @@ const mockWorkflows: Workflow[] = [
                       {isEdit ? (TH ? 'แก้ไขการรวมค่า' : 'Edit merge') : (TH ? 'สร้างการรวมค่าใหม่' : 'New merge')}
                     </span>
                     <span className="text-xs font-medium text-slate-500 leading-snug">
-                      {TH ? 'ตอบ 3 ข้อ แล้วแถวที่เป็นสินค้าตัวเดียวกันจะถูกรวมเป็นแถวเดียว และบวกตัวเลขให้' : 'Answer 3 questions and rows of the same item are merged into one row, with the numbers added up.'}
+                      {mergeDraft.mode === 'keep'
+                        ? (TH ? 'ตอบ 3 ข้อ แล้วแถวที่เป็นสินค้าตัวเดียวกันจะถูกรวมเป็นแถวเดียว โดยไม่บวกตัวเลข' : 'Answer 3 questions and rows of the same item are merged into one row, without adding numbers up.')
+                        : (TH ? 'ตอบ 3 ข้อ แล้วแถวที่เป็นสินค้าตัวเดียวกันจะถูกรวมเป็นแถวเดียว และบวกตัวเลขให้' : 'Answer 3 questions and rows of the same item are merged into one row, with the numbers added up.')}
                     </span>
                   </div>
 
@@ -13649,7 +13675,11 @@ const mockWorkflows: Workflow[] = [
                                        const groupsInPart = Array.from(new Set(partResults.map(r => r.group || 'no-group')));
                                        return groupsInPart.map((group, groupIdx) => {
                                          const groupFields = partResults.filter(r => (r.group || 'no-group') === group);
-                                         
+                                         // which documents the leftover rows come from (Packing List, HS Code, ...)
+                                         const unmatchedSourceNames = part === 'Unmatched'
+                                           ? Array.from(new Set(partResults.map(r => r.targets.find((tg: any) => !tg.missingInMain && tg.value && tg.value !== '-')?.fileName).filter(Boolean) as string[])).map(n => docLabel(n)).join(' / ') || 'Packing List'
+                                           : '';
+
                                          return (
                                            <tbody key={group}>
                                              {part === 'Unmatched' && groupIdx === 0 && (
@@ -13659,8 +13689,8 @@ const mockWorkflows: Workflow[] = [
                                                      <Info size={14} className="shrink-0 mt-0.5 text-amber-500" />
                                                      <span className="max-w-[620px]">
                                                        {language === 'TH'
-                                                         ? 'แถวเหล่านี้อยู่ใน Packing List แต่ไม่มีแถวที่ตรงกันใน Invoice (เอกสารหลัก) จึงยังไม่ได้ถูกเปรียบเทียบกับรายการสินค้าด้านบน ลองรวมค่าเข้ากับสินค้าที่ตรงกัน หรือแก้ข้อมูลเอง'
-                                                         : "These rows are in the Packing List but have no matching row in the Invoice (the main document), so they weren't compared with the items above. Try merging them into the matching item, or fix the data."}
+                                                         ? `แถวเหล่านี้อยู่ใน ${unmatchedSourceNames} แต่ไม่มีแถวที่ตรงกันใน Invoice (เอกสารหลัก) จึงยังไม่ได้ถูกเปรียบเทียบกับรายการสินค้าด้านบน ลองรวมค่าเข้ากับสินค้าที่ตรงกัน หรือแก้ข้อมูลเอง`
+                                                         : `These rows are in the ${unmatchedSourceNames} but have no matching row in the Invoice (the main document), so they weren't compared with the items above. Try merging them into the matching item, or fix the data.`}
                                                      </span>
                                                    </div>
                                                  </td>
@@ -13686,7 +13716,12 @@ const mockWorkflows: Workflow[] = [
                                                          {part === 'Unmatched' && (
                                                            <>
                                                              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200 text-[9px] font-bold normal-case tracking-normal">
-                                                               {language === 'TH' ? 'จาก Packing List' : 'From Packing List'}
+                                                               {(() => {
+                                                                 const srcRow = originalPartResults.find(r => r.group === group);
+                                                                 const src = srcRow?.targets.find((tg: any) => !tg.missingInMain && tg.value && tg.value !== '-')?.fileName;
+                                                                 const srcName = src ? docLabel(src) : 'Packing List';
+                                                                 return language === 'TH' ? `จาก ${srcName}` : `From ${srcName}`;
+                                                               })()}
                                                              </span>
                                                              {(() => {
                                                                // What this row is, so it can be told apart without expanding it.

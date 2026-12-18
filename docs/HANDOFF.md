@@ -330,6 +330,13 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "ระบบไม่บวกและไม่เลือกค่าให้ กรุณาตรวจเอง"; the reviewer can still press "ยืนยันใช้ค่านี้". Cells already merged by a sum rule are
   skipped. The rule card reads "รวมค่า: ไม่บวกค่า (รวมแค่แถว)"; the example box shows the differing values (cut to 3, 34 chars each).
   Rules without `mode` behave as before (sum). Only the auto rule's "ปรับเอง" path was tried in the browser.
+  **HS Code demo for it (same day):** the use case is comparing the invoice's HS codes with the HS Code file, which can list MORE lines
+  than the invoice. `MergeDemoDataset.hsExtraRows` ([item no., HS code]; INV-26-0101: MPL-001 again with the same code, WPL-003 again
+  with 6106.20 vs 6106.30, MPL-099 and KPL-098 not on the invoice; INV-26-0102: two rows) become "Unmatched" rows from the HS Code doc
+  (group numbers continue after the packing-list leftovers). The HS Code column now also shows the item no. beside each code (the
+  grouping key). Try: drawer -> new merge -> document HS Code, group by Item No., tick "ไม่บวกค่า" -> preview "7 -> 5 แถว", WPL-003
+  shows "6106.30 (+1)" flagged, MPL-001 folds silently, MPL-099 / KPL-098 stay unmatched (correct: not on the invoice). The Unmatched
+  header chip, group note and the form subtitle now name the real source document / mode instead of a fixed "Packing List" / "adds up".
   **Compare table colours (same day):** a row with only its Main value counts as matched (green); empty cells of uploaded docs
   and cells of docs not uploaded yet ("-") also take the row colour (`rowTint`).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
