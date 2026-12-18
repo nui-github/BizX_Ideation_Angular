@@ -198,14 +198,16 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   shipment, flow 3) — the 50 mock line items are split across three invoices (`SUMMARY_DEMO_INVOICES`: INV-26-0201 items 1-20,
   INV-26-0202 items 21-36, INV-26-0203 items 37-50), so the dataset selector shows them one by one (own header via
   `DATASET_FIELD_OVERRIDES`, own items renumbered from 1, own Footer totals) while the Summary section always totals all three
-  (Quantity 3,610, Amount 132,225.00, Gross weight 1,250.00, Freight/Insurance/Ex-work from per-invoice values). The Summary header
-  carries a violet chip "สรุปยอดรวมของทุก Invoice (3 ใบ)". Every Summary cell with a number has an ⓘ tooltip ("ยอดนี้ได้จากการรวมค่า":
-  one line per invoice named after the column's own doctype, then the sum equation); cells showing "-" (doc not uploaded / not read)
-  get no tooltip. Summary cells stay purple everywhere (no green/yellow row tint, also for "-" cells). Flow 3 of this job now has the
-  8 doctypes of the real flow (DRAFT ใบขนสินค้า, Invoice, Packing List, Bill of Lading, FREIGHT INVOICE, HS Code, FORM FTA (ORIGINAL),
-  INSURANCE SHEET; the first, FREIGHT INVOICE, FTA and insurance are not uploaded, HS Code is uploaded but unread) instead of the
-  merged "รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)" column. The Summary rows are built when the job has "ใบขนสินค้า", "DRAFT ใบขนสินค้า" or
-  "Import Dec." among its docs. `job-summary-d` (flow 4) still has a single invoice.
+  (Quantity 3,610, Amount 132,225.00, Gross weight 1,250.00, Freight/Insurance/Ex-work from per-invoice values). Meaning of the Summary
+  section: it adds up the uploaded files **per document type (per column)**, e.g. 2 packing lists and 3 invoices are summed in their own
+  columns. The header chip reads "รวมยอดจากไฟล์ที่อัปโหลด แยกตามประเภทเอกสาร". Every Summary cell with a number has an ⓘ tooltip
+  ("ยอดนี้ได้จากการรวมค่า" / "รวม <field> จากไฟล์ <doctype> ที่อัปโหลดทั้งหมด N ไฟล์", one line "<doctype> ไฟล์ที่ i (<invoice no.>): value",
+  then the sum equation); cells showing "-" (doc not uploaded / not read) get no tooltip. The demo gives every doctype the same 3 files
+  (one per invoice); different file counts per doctype are not modelled yet. Summary cells stay purple everywhere (no green/yellow
+  row tint, also for "-" cells). Flow 3 of this job now has the 8 doctypes of the real flow (DRAFT ใบขนสินค้า, Invoice, Packing List,
+  Bill of Lading, FREIGHT INVOICE, HS Code, FORM FTA (ORIGINAL), INSURANCE SHEET; the first, FREIGHT INVOICE, FTA and insurance are not
+  uploaded, HS Code is uploaded but unread) instead of the merged "รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)" column. The Summary rows are built
+  when the job has "ใบขนสินค้า", "DRAFT ใบขนสินค้า" or "Import Dec." among its docs. `job-summary-d` (flow 4) still has a single invoice.
 - **"Read all files" toolbar button removed** (2026-12-18, `DataComparison.tsx` job-detail toolbar) — the green pulsing scan icon
   (bulk OCR of every received file, tooltip "อ่านไฟล์ทั้งหมด") is gone; files are now read one document at a time from each column header.
   The `btnBulkOCR` translation key is left unused.

@@ -13042,8 +13042,8 @@ const mockWorkflows: Workflow[] = [
                                                   {part === 'Summary' && (
                                                     <span className="ml-1 px-2 py-0.5 rounded-[4px] bg-violet-50 border border-violet-100 text-violet-700 text-[10px] font-bold normal-case tracking-normal">
                                                       {language === 'TH'
-                                                        ? `สรุปยอดรวมของทุก Invoice${selectedJob?.datasets && selectedJob.datasets.length > 1 ? ` (${selectedJob.datasets.length} ใบ)` : ''}`
-                                                        : `Totals across all invoices${selectedJob?.datasets && selectedJob.datasets.length > 1 ? ` (${selectedJob.datasets.length})` : ''}`}
+                                                        ? 'รวมยอดจากไฟล์ที่อัปโหลด แยกตามประเภทเอกสาร'
+                                                        : 'Totals of the uploaded files, per document type'}
                                                     </span>
                                                   )}
                                                 </div>
@@ -13404,12 +13404,12 @@ const mockWorkflows: Workflow[] = [
                                                         </span>
                                                         <span className="text-slate-200 font-medium block mt-1">
                                                           {language === 'TH'
-                                                            ? `รวม "${res.fieldName}" ของเอกสาร ${docLabel(docName)} จาก ${parts.length} Invoice`
-                                                            : `Added up "${res.fieldName}" of ${docLabel(docName)} from ${parts.length} invoices`}
+                                                            ? `รวม "${res.fieldName}" จากไฟล์ ${docLabel(docName)} ที่อัปโหลดทั้งหมด ${parts.length} ไฟล์`
+                                                            : `Added up "${res.fieldName}" from all ${parts.length} uploaded ${docLabel(docName)} files`}
                                                         </span>
                                                         {parts.map((p, i) => (
                                                           <span key={p.label} className="text-slate-200 font-medium block mt-0.5">
-                                                            [{docLabel(docName)} {language === 'TH' ? `ตัวที่${i + 1}` : `#${i + 1}`}] {p.label}: {p.value}
+                                                            {docLabel(docName)} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`} ({p.label}): {p.value}
                                                           </span>
                                                         ))}
                                                         <span className="text-white font-mono font-bold block mt-1.5">
