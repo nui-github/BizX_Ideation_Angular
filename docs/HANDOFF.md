@@ -227,9 +227,15 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   file-count button ("N ไฟล์" → popover "ไฟล์ในคอลัมน์นี้ N ไฟล์" with the file names, portal + fixed position, closes on outside
   click / scroll / resize; `colFilesPopover` state) and a chip with the label schema (OCR template) name from `getDemoSchemaName`
   (demo values, not read from the Label schema page). Files come from `getDemoColumnFiles` (real names only for job-summary-c, 1 file
-  elsewhere). Not shown for not-uploaded / unread columns (their overlay covers the header) or when the header collapses on scroll.
-  The expanded header is now 112px tall (was 82px): the dataset selector sticks at `top-[112px]` and the section headers at
-  `top-[148px]` (with selector) / `top-[112px]` (without) — change all four together if the height changes again.
+  elsewhere). Not shown for not-uploaded / unread columns (their overlay covers the header). The header has two heights: expanded
+  112px (status row, name, "N ไฟล์" button, schema chip) and collapsed 80px once the table is scrolled (status row, name, same-size
+  "N ไฟล์" button on its own row, no schema chip). The dataset selector sticks at `top-[112px]` / `top-[80px]` and the section headers
+  at `top-[148px]` / `top-[116px]` (with selector) or `top-[112px]` / `top-[80px]` (without) — change all of them together with the
+  two `h-[112px]` / `h-[80px]` header cells if a height changes again.
+- **Header collapse no longer jitters** (2026-12-18, `handleTableScroll` in `DataComparison.tsx`) — the collapse threshold is 120px
+  (was 24px) and it expands again only at the very top. The sticky header shrinks by 32px when it collapses and browsers with scroll
+  anchoring pull `scrollTop` back by that much to keep rows still; with the old 24px threshold that dropped it under the expand
+  threshold and the header flapped between the two states. Keep the collapse threshold above the header's height change.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined

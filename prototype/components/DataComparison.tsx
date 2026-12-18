@@ -2397,15 +2397,18 @@ const mockWorkflows: Workflow[] = [
   // reappears once scrolled back to the top.
   const [tableScrolledPastTop, setTableScrolledPastTop] = useState(false);
   // rAF-throttled so the collapse state flips at most once per frame instead of once per wheel
-  // tick, and a hysteresis gap (24px vs 4px) stops it flapping back and forth near the threshold —
-  // both were causing the header collapse animation to stutter mid-scroll.
+  // tick, and a wide hysteresis gap (collapse past 120px, expand only back at the very top) stops it
+  // flapping. The gap must be wider than how much the sticky header shrinks when it collapses
+  // (112px -> 48px = 64px): browsers with scroll anchoring pull scrollTop back by that much to keep the
+  // rows in place, so a threshold below 64px dropped scrollTop under the expand threshold, the header
+  // re-expanded, and it jittered in a loop.
   const tableScrollRafRef = useRef<number | null>(null);
   const handleTableScroll = (scrollTop: number) => {
     if (tableScrollRafRef.current !== null) return;
     tableScrollRafRef.current = requestAnimationFrame(() => {
       tableScrollRafRef.current = null;
       setTableScrolledPastTop(prev => {
-        if (!prev && scrollTop > 24) return true;
+        if (!prev && scrollTop > 120) return true;
         if (prev && scrollTop < 4) return false;
         return prev;
       });
@@ -12726,7 +12729,7 @@ const mockWorkflows: Workflow[] = [
                         </colgroup>
                         <thead>
                            <tr>
-                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[48px]' : 'h-[112px]'}`}>
+                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[80px]' : 'h-[112px]'}`}>
                                  <div className="w-full h-full flex items-center justify-center">
                                    <h3 className="text-[10px] font-black text-slate-700 uppercase tracking-widest leading-none text-center">{t.masterVsDocs}</h3>
                                  </div>
@@ -12741,9 +12744,29 @@ const mockWorkflows: Workflow[] = [
                                  const displayStatus = (docStatus === ComparisonDocStatus.MATCHED || docStatus === ComparisonDocStatus.MISMATCHED)
                                    ? (isMismatched ? ComparisonDocStatus.MISMATCHED : ComparisonDocStatus.MATCHED)
                                    : docStatus;
+
+                                 // "N files" button of the column header (opens the file-list popover). Shown in both the
+                                 // expanded header and, smaller, next to the name once the header collapses on scroll.
+                                 const colFiles = getDemoColumnFiles(selectedJob.id, docName);
+                                 const renderColFilesBtn = (compact: boolean) => (
+                                   <button
+                                     type="button"
+                                     data-colfiles
+                                     onClick={(e) => {
+                                       e.stopPropagation();
+                                       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                       setColFilesPopover(prev => prev?.docName === docName ? null : { docName, x: r.left + r.width / 2, y: r.bottom + 6 });
+                                     }}
+                                     className={`flex items-center gap-1 shrink-0 whitespace-nowrap rounded-[4px] border border-slate-200 bg-white font-bold text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] cursor-pointer transition-colors normal-case tracking-normal ${compact ? 'px-1.5 py-px text-[9px] leading-none' : 'px-2 py-0.5 text-[10px]'}`}
+                                   >
+                                     <FileText size={compact ? 9 : 10} strokeWidth={2.5} />
+                                     {language === 'TH' ? `${colFiles.length} ไฟล์` : `${colFiles.length} ${colFiles.length === 1 ? 'file' : 'files'}`}
+                                     <ChevronDown size={9} strokeWidth={3} />
+                                   </button>
+                                 );
                                  
                                  return (
-                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[48px]' : 'h-[112px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
+                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[80px]' : 'h-[112px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
                                        {(docStatus === ComparisonDocStatus.RECEIVED || docStatus === ComparisonDocStatus.MISSING) && (
                                          <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-[1px] flex flex-col items-center justify-between p-1.5 border-x border-slate-100 shadow-inner">
                                             <div className="flex items-center justify-between w-full gap-1 px-1 py-0.5">
@@ -12943,34 +12966,20 @@ const mockWorkflows: Workflow[] = [
                                          </div>
 
                                          {/* Like the UAT site: how many files this column holds (click for the list) and which
-                                             label schema (OCR template) read it. Hidden once the header collapses on scroll. */}
-                                         {isReady && !tableScrolledPastTop && (() => {
-                                           const colFiles = getDemoColumnFiles(selectedJob.id, docName);
-                                           const schemaName = getDemoSchemaName(docName);
-                                           return (
-                                             <div className="flex flex-col items-center gap-1 w-full">
-                                               <button
-                                                 type="button"
-                                                 data-colfiles
-                                                 onClick={(e) => {
-                                                   e.stopPropagation();
-                                                   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                                   setColFilesPopover(prev => prev?.docName === docName ? null : { docName, x: r.left + r.width / 2, y: r.bottom + 6 });
-                                                 }}
-                                                 className="flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-slate-200 bg-white text-[10px] font-bold text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] cursor-pointer transition-colors"
-                                               >
-                                                 <FileText size={10} strokeWidth={2.5} />
-                                                 {language === 'TH' ? `${colFiles.length} ไฟล์` : `${colFiles.length} ${colFiles.length === 1 ? 'file' : 'files'}`}
-                                                 <ChevronDown size={9} strokeWidth={3} />
-                                               </button>
-                                               <Tooltip content={`${language === 'TH' ? 'Label schema ที่ใช้อ่านค่า' : 'Label schema used to read this column'}: ${schemaName}`}>
+                                             label schema (OCR template) read it. Once the header collapses on scroll the file count
+                                             stays on its own row (same size) and the schema name is dropped. */}
+                                         {isReady && (
+                                           <div className={`flex flex-col items-center w-full ${tableScrolledPastTop ? 'gap-0 mt-0.5' : 'gap-1'}`}>
+                                             {renderColFilesBtn(false)}
+                                             {!tableScrolledPastTop && (
+                                               <Tooltip content={`${language === 'TH' ? 'Label schema ที่ใช้อ่านค่า' : 'Label schema used to read this column'}: ${getDemoSchemaName(docName)}`}>
                                                  <span className="block max-w-[160px] truncate px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-[9px] font-bold text-slate-500 normal-case tracking-normal">
-                                                   {schemaName}
+                                                   {getDemoSchemaName(docName)}
                                                  </span>
                                                </Tooltip>
-                                             </div>
-                                           );
-                                         })()}
+                                             )}
+                                           </div>
+                                         )}
 
                                          {false && selectedJob.updatedDocs?.includes(docName) && (
                                            <span className="bg-blue-50 text-blue-600 text-[8px] font-black px-1.5 py-0.5 rounded-sm border border-blue-100 flex items-center gap-1 mt-1 transition-all animate-in fade-in zoom-in duration-300">
@@ -12986,7 +12995,7 @@ const mockWorkflows: Workflow[] = [
                         </thead>
                      </table>
                      {hasDatasetSelector && selectedJob?.datasets && (
-                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[48px]' : 'top-[112px]'}`}>
+                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[80px]' : 'top-[112px]'}`}>
                          <style dangerouslySetInnerHTML={{__html: `
                            .dataset-scroll-track { scrollbar-width: none; -ms-overflow-style: none; }
                            .dataset-scroll-track::-webkit-scrollbar { height: 0px; transition: height 0.15s; }
@@ -13127,8 +13136,8 @@ const mockWorkflows: Workflow[] = [
                                    </colgroup>
                                    <thead className={`sticky z-[25] bg-slate-50 shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-[top] duration-300 will-change-[top] ${
                                      hasDatasetSelector
-                                       ? (tableScrolledPastTop ? 'top-[84px]' : 'top-[148px]')
-                                       : (tableScrolledPastTop ? 'top-[48px]' : 'top-[112px]')
+                                       ? (tableScrolledPastTop ? 'top-[116px]' : 'top-[148px]')
+                                       : (tableScrolledPastTop ? 'top-[80px]' : 'top-[112px]')
                                    }`}>
                                      <tr className={`group cursor-pointer transition-all ${part === 'Unmatched' ? 'hover:bg-amber-100' : 'hover:bg-slate-100'}`} onClick={() => togglePart(part)}>
                                        <th 
