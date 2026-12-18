@@ -240,7 +240,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   it, so it can't be paired with its invoice, and several PL files without one get summed together (wrong totals). Packing lists only
   (`isPackingListDoc`). (1) After a PL is read (`handleOCRFiles` OCR-done timer) and no invoice no. was given for it, a modal
   (`plInvoiceWarning`) says "PL นี้ยังไม่ได้ระบุเลข Invoice" in plain, semi-formal Thai (no colloquial "หน่อย") plus an always-shown blue info note (the user may have
-  uploaded only the first PL so far): "if there are several PLs, add the invoice no. to each, otherwise their totals are summed", with
+  uploaded only the first PL so far): "if there are several PLs, add the invoice no. to each, otherwise their totals are summed" (both texts use the same semi-formal register: ทราบ / กรุณาระบุ / หากมี), with
   "ไว้ทีหลัง" / "ไปใส่เลข Invoice". The modal copies the app's warning-dialog style from `App.tsx` (the "cannot delete an active workflow"
   dialog): dark blurred overlay, `rounded-2xl` centered card, 48px amber `AlertCircle`, `text-xl font-black text-[#010136]` title, two equal
   `h-[40px]` uppercase buttons (outline + `#1F5DF9`). (2) The button opens the OCR preview in a new tab with `?focus=invoiceNo`

@@ -8105,7 +8105,7 @@ const mockWorkflows: Workflow[] = [
                   <Info size={14} className="shrink-0 mt-px" />
                   <span>
                     {language === 'TH'
-                      ? 'หมายเหตุ: ถ้ามี PL หลายใบ ให้ใส่เลข Invoice ให้ครบทุกใบ ไม่เช่นนั้นระบบจะรวมยอดของ PL ทุกใบเข้าด้วยกัน'
+                      ? 'หมายเหตุ: หากมี PL หลายใบ กรุณาระบุเลข Invoice ให้ครบทุกใบ ไม่เช่นนั้นระบบจะนำยอดของ PL ทุกใบมารวมกัน'
                       : 'Note: if you have several PLs, add the invoice number to each of them. Otherwise all PLs are added together.'}
                   </span>
                 </div>
