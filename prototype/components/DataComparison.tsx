@@ -12729,7 +12729,7 @@ const mockWorkflows: Workflow[] = [
                         </colgroup>
                         <thead>
                            <tr>
-                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[80px]' : 'h-[112px]'}`}>
+                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[98px]' : 'h-[112px]'}`}>
                                  <div className="w-full h-full flex items-center justify-center">
                                    <h3 className="text-[10px] font-black text-slate-700 uppercase tracking-widest leading-none text-center">{t.masterVsDocs}</h3>
                                  </div>
@@ -12766,7 +12766,7 @@ const mockWorkflows: Workflow[] = [
                                  );
                                  
                                  return (
-                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[80px]' : 'h-[112px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
+                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[98px]' : 'h-[112px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
                                        {(docStatus === ComparisonDocStatus.RECEIVED || docStatus === ComparisonDocStatus.MISSING) && (
                                          <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-[1px] flex flex-col items-center justify-between p-1.5 border-x border-slate-100 shadow-inner">
                                             <div className="flex items-center justify-between w-full gap-1 px-1 py-0.5">
@@ -12966,18 +12966,15 @@ const mockWorkflows: Workflow[] = [
                                          </div>
 
                                          {/* Like the UAT site: how many files this column holds (click for the list) and which
-                                             label schema (OCR template) read it. Once the header collapses on scroll the file count
-                                             stays on its own row (same size) and the schema name is dropped. */}
+                                             label schema (OCR template) read it. Both stay when the header collapses on scroll. */}
                                          {isReady && (
-                                           <div className={`flex flex-col items-center w-full ${tableScrolledPastTop ? 'gap-0 mt-0.5' : 'gap-1'}`}>
+                                           <div className={`flex flex-col items-center w-full ${tableScrolledPastTop ? 'gap-0.5 mt-0.5' : 'gap-1'}`}>
                                              {renderColFilesBtn(false)}
-                                             {!tableScrolledPastTop && (
-                                               <Tooltip content={`${language === 'TH' ? 'Label schema ที่ใช้อ่านค่า' : 'Label schema used to read this column'}: ${getDemoSchemaName(docName)}`}>
-                                                 <span className="block max-w-[160px] truncate px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-[9px] font-bold text-slate-500 normal-case tracking-normal">
-                                                   {getDemoSchemaName(docName)}
-                                                 </span>
-                                               </Tooltip>
-                                             )}
+                                             <Tooltip content={`${language === 'TH' ? 'Label schema ที่ใช้อ่านค่า' : 'Label schema used to read this column'}: ${getDemoSchemaName(docName)}`}>
+                                               <span className="block max-w-[160px] truncate px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-[9px] font-bold text-slate-500 normal-case tracking-normal">
+                                                 {getDemoSchemaName(docName)}
+                                               </span>
+                                             </Tooltip>
                                            </div>
                                          )}
 
@@ -12995,7 +12992,7 @@ const mockWorkflows: Workflow[] = [
                         </thead>
                      </table>
                      {hasDatasetSelector && selectedJob?.datasets && (
-                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[80px]' : 'top-[112px]'}`}>
+                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[98px]' : 'top-[112px]'}`}>
                          <style dangerouslySetInnerHTML={{__html: `
                            .dataset-scroll-track { scrollbar-width: none; -ms-overflow-style: none; }
                            .dataset-scroll-track::-webkit-scrollbar { height: 0px; transition: height 0.15s; }
@@ -13136,8 +13133,8 @@ const mockWorkflows: Workflow[] = [
                                    </colgroup>
                                    <thead className={`sticky z-[25] bg-slate-50 shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-[top] duration-300 will-change-[top] ${
                                      hasDatasetSelector
-                                       ? (tableScrolledPastTop ? 'top-[116px]' : 'top-[148px]')
-                                       : (tableScrolledPastTop ? 'top-[80px]' : 'top-[112px]')
+                                       ? (tableScrolledPastTop ? 'top-[134px]' : 'top-[148px]')
+                                       : (tableScrolledPastTop ? 'top-[98px]' : 'top-[112px]')
                                    }`}>
                                      <tr className={`group cursor-pointer transition-all ${part === 'Unmatched' ? 'hover:bg-amber-100' : 'hover:bg-slate-100'}`} onClick={() => togglePart(part)}>
                                        <th 
