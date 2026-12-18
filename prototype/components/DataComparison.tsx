@@ -8093,20 +8093,22 @@ const mockWorkflows: Workflow[] = [
               </div>
               <div className="space-y-2 mb-6">
                 <h3 className="text-xl font-black text-[#010136] tracking-tight leading-tight">
-                  {language === 'TH' ? 'PL นี้ยังไม่มีเลข Invoice' : 'This PL has no invoice number'}
+                  {language === 'TH' ? 'PL นี้ยังไม่ได้ระบุเลข Invoice' : 'This PL has no invoice number yet'}
                 </h3>
                 <p className="text-xs font-semibold text-slate-500 leading-relaxed w-full">
                   {language === 'TH'
-                    ? 'ในไฟล์ PL ไม่มีเลข Invoice ระบบเลยไม่รู้ว่า PL นี้เป็นของ Invoice ฉบับไหน อาจจับคู่ไม่ได้ กรุณาใส่เลข Invoice ให้หน่อย'
-                    : 'The PL file does not show an invoice number, so we cannot tell which invoice it belongs to and it may not pair. Please add the invoice number.'}
+                    ? 'ระบบยังไม่ทราบว่า PL นี้ใช้กับ Invoice ใบไหน อาจทำให้จับคู่ผิดพลาด กรุณาระบุเลข Invoice ของ PL นี้'
+                    : 'We do not know which invoice this PL belongs to, so it may be paired wrongly. Please add the invoice number of this PL.'}
                 </p>
-                {getDemoColumnFiles(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0]).length > 1 && (
-                  <p className="text-xs font-bold text-amber-700 leading-relaxed bg-amber-50/60 py-2.5 px-4 rounded-lg border border-amber-100 w-full">
+                {/* Plain info (not a warning): the user may have uploaded only the first PL so far. Always shown. */}
+                <div className="text-xs font-bold text-blue-600 bg-blue-50 p-2.5 rounded-lg flex items-start gap-2 text-left w-full">
+                  <Info size={14} className="shrink-0 mt-px" />
+                  <span>
                     {language === 'TH'
-                      ? 'มี PL หลายไฟล์ ถ้าไม่ใส่เลข Invoice ระบบจะนำค่าของ PL ทุกไฟล์มารวมกัน ยอดอาจผิด'
-                      : 'There are several PL files. Without an invoice number, all their values are added together and the totals may be wrong.'}
-                  </p>
-                )}
+                      ? 'หมายเหตุ: ถ้ามี PL หลายใบ ให้ใส่เลข Invoice ให้ครบทุกใบ ไม่เช่นนั้นระบบจะรวมยอดของ PL ทุกใบเข้าด้วยกัน'
+                      : 'Note: if you have several PLs, add the invoice number to each of them. Otherwise all PLs are added together.'}
+                  </span>
+                </div>
               </div>
               <div className="flex gap-3">
                 <button
