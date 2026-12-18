@@ -236,6 +236,20 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   (was 24px) and it expands again only at the very top. The sticky header shrinks when it collapses (14px now, 64px at first) and browsers with scroll
   anchoring pull `scrollTop` back by that much to keep rows still; with the old 24px threshold that dropped it under the expand
   threshold and the header flapped between the two states. Keep the collapse threshold above the header's height change.
+- **Packing list: warn when no invoice no.** (2026-12-18, `DataComparison.tsx`) — a packing list can come without the invoice no. printed on
+  it, so it can't be paired with its invoice, and several PL files without one get summed together (wrong totals). Packing lists only
+  (`isPackingListDoc`). (1) After a PL is read (`handleOCRFiles` OCR-done timer) and no invoice no. was given for it, a modal
+  (`plInvoiceWarning`) says "PL นี้ยังไม่มีเลข Invoice" in plain Thai (an extra line when the column holds several PL files) with
+  "ไว้ทีหลัง" / "ไปใส่เลข Invoice". (2) The button opens the OCR preview in a new tab with `?focus=invoiceNo`
+  (`openDocPreviewInNewTab(jobId, doc, 'invoiceNo')`), which scrolls to, focuses and rings the new **Invoice No** field on top of the PL's OCR
+  panel (value lives in `tempOCRData[PL_INVOICE_NO_FIELD]`, saved with "บันทึกข้อมูลแก้ไข"). It is an antd AutoComplete: free text plus the
+  invoices of the flow (`job.datasets`, else the Invoice column's file names); hints: no invoice uploaded in the flow -> "โฟลว์นี้ยังไม่มีการอัปโหลด Invoice
+  จะจับคู่ไม่ได้", typed value not in the flow -> "ไม่พบเลขนี้ในโฟลว์ อาจจับคู่ไม่ได้". (3) Given invoice nos are remembered in `plInvoiceNos`
+  (`${jobId}::${doc}::${subFileId|'upload'}`, also set when every PL file got an Invoice No. in the upload modal) so the warning is not repeated.
+  Demo limits: state is per tab (the new tab starts fresh), the new tab is blocked inside the Browser pane (falls back to same-tab navigation),
+  and "no invoice no." means "nobody gave one", not read from the file. (4) New demo shipment **"PL without Invoice No"** (`job-plinv-a..d`): flow 2
+  (SDM-0002) has Invoice (2 files) + BL read and 2 PL files unread (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`) — press "อ่านไฟล์" on the
+  Packing List column to see the modal.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined

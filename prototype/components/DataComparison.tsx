@@ -395,6 +395,13 @@ const noRuleCellKey = (fieldName: string, docName: string) => `${fieldName}::${d
 const isBillOfLadingColumn = (name: string): boolean => /^(bill of lading|b ?\/ ?l)$/i.test(String(name ?? '').trim());
 const docLabel = (name: string): string => (isBillOfLadingColumn(name) ? 'BL / AWB' : name);
 
+// Packing lists are the only doc type that can come without the invoice number printed on them. A PL
+// with no invoice no. can't be paired with its invoice, and several of them get summed together —
+// so after a PL is read we ask the user to fill the invoice no. in (see plInvoiceWarning below).
+const isPackingListDoc = (name: string): boolean => /packing/i.test(name);
+// Field shown first in the PL preview's OCR panel; lives in tempOCRData like any other field.
+const PL_INVOICE_NO_FIELD = 'Invoice No';
+
 // Deterministic per-item barcode shown under each Description-part field label — same shape as
 // a real EAN-13 (e.g. "8809894049155"), varies by item so every "Item N" group gets its own.
 const generateItemBarcode = (group: string | undefined): string => {
@@ -496,6 +503,13 @@ const SUMMARY_DEMO_DOC_FILES: Record<string, Record<string, SummaryDemoFile[]>> 
     'Bill of Lading': [
       { name: 'BL_SHA2610451.pdf', from: 1, to: 50, freight: 3500, grossWeight: 1250, insurance: 850, exWork: 600, royalty: 0, other: 0 },
     ],
+  },
+  // "PL without Invoice No" demo (flow 2): only the file names matter here (column header popover, the
+  // invoice suggestions and the "several PL files" line of the warning) — no Summary section in that flow.
+  'job-plinv-b': {
+    'Invoice': ['INV-26-0301.pdf', 'INV-26-0302.pdf'].map(name => ({ name, from: 1, to: 0, freight: 0, grossWeight: 0, insurance: 0, exWork: 0, royalty: 0, other: 0 })),
+    'Packing List': ['PL_SZX_0001.pdf', 'PL_SZX_0002.pdf'].map(name => ({ name, from: 1, to: 0, freight: 0, grossWeight: 0, insurance: 0, exWork: 0, royalty: 0, other: 0 })),
+    'Bill of Lading': [{ name: 'BL_SZX2611208.pdf', from: 1, to: 0, freight: 0, grossWeight: 0, insurance: 0, exWork: 0, royalty: 0, other: 0 }],
   },
 };
 
@@ -1108,6 +1122,15 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
   const [noteEditorDocName, setNoteEditorDocName] = useState<string | null>(null);
   // Column header "N files" popover (which column, and where to draw it on screen).
   const [colFilesPopover, setColFilesPopover] = useState<{ docName: string; x: number; y: number } | null>(null);
+  // Invoice no. given to each packing list, keyed `${jobId}::${docName}::${subFileId|'upload'}`. Kept in a
+  // ref too because the OCR-done timer reads it long after the render that scheduled it.
+  const [plInvoiceNos, setPlInvoiceNos] = useState<Record<string, string>>({});
+  const plInvoiceNosRef = useRef<Record<string, string>>({});
+  plInvoiceNosRef.current = plInvoiceNos;
+  // Warning modal shown after a packing list was read with no invoice no.
+  const [plInvoiceWarning, setPlInvoiceWarning] = useState<{ jobId: string; docNames: string[] } | null>(null);
+  const plInvoiceRowRef = useRef<HTMLDivElement | null>(null);
+  const [plInvoiceHighlight, setPlInvoiceHighlight] = useState(false);
   useEffect(() => {
     if (!colFilesPopover) return;
     const close = (e: Event) => {
@@ -2659,6 +2682,17 @@ const mockWorkflows: Workflow[] = [
       }));
     }
 
+    // Packing list uploaded with an invoice no. typed in -> remember it so no warning is raised for it.
+    if (isPackingListDoc(replaceTargetColumn)) {
+      const given = replaceUploadedFiles.map(f => f.invoiceNo.trim()).find(Boolean);
+      const keyPrefix = `${selectedJob.id}::${replaceTargetColumn}::`;
+      setPlInvoiceNos(prev => {
+        const next = Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith(keyPrefix)));
+        if (given && replaceUploadedFiles.every(f => f.invoiceNo.trim())) next[`${keyPrefix}upload`] = given;
+        return next;
+      });
+    }
+
     // Add activity log for new version
     const newLog = {
       id: Math.random().toString(36).substr(2, 9),
@@ -2897,6 +2931,16 @@ const mockWorkflows: Workflow[] = [
       setOcrLogs(prev => [newLog, ...prev]);
     }
 
+    // Packing list invoice no. -> remember it per file (drops the "no invoice no." warning for this PL).
+    if (selectedJob && isPackingListDoc(pdfPreviewUrl) && PL_INVOICE_NO_FIELD in tempOCRData) {
+      const keyPrefix = `${selectedJob.id}::${pdfPreviewUrl}::`;
+      setPlInvoiceNos(prev => {
+        const next = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== `${keyPrefix}upload`));
+        next[`${keyPrefix}${activeSubFileId}`] = String(tempOCRData[PL_INVOICE_NO_FIELD] || '').trim();
+        return next;
+      });
+    }
+
     setOverriddenValues(updates);
     setOriginalOCRData({ ...tempOCRData });
     setShowSaveToast(true);
@@ -2932,6 +2976,13 @@ const mockWorkflows: Workflow[] = [
           }
         }
       });
+      // Packing list: Invoice No. is an extra field on top of the compared ones (empty until someone fills it).
+      if (isPackingListDoc(resolveDocNameFromPreviewUrl(pdfPreviewUrl, selectedJob?.id) || pdfPreviewUrl)) {
+        const overrideKey = `${activeSubFileId}_${PL_INVOICE_NO_FIELD}`;
+        initialData[PL_INVOICE_NO_FIELD] = overriddenValues[overrideKey]
+          ?? plInvoiceNos[`${selectedJob.id}::${pdfPreviewUrl}::${activeSubFileId}`]
+          ?? '';
+      }
       setTempOCRData(initialData);
       setOriginalOCRData({ ...initialData });
       setZoomLevel(1);
@@ -3950,6 +4001,98 @@ const mockWorkflows: Workflow[] = [
       matchedCount: 0,
       mismatchedCount: 0
     },
+    // --- Shipment 21: "PL without Invoice No" — demo for the packing-list invoice-no warning. Flow 2 has
+    // two invoices read already, a bill of lading read, and TWO packing-list files uploaded but not read yet
+    // and neither shows an invoice no. Press "อ่านไฟล์" on the Packing List column: once it is read a modal
+    // warns that the PL has no invoice no. (two files -> their values would be summed) and the button takes
+    // the user to the Invoice No. field of the OCR page (see plInvoiceWarning / PL_INVOICE_NO_FIELD). ---
+    {
+      id: 'job-plinv-a',
+      reference: 'PL without Invoice No',
+      expiryDate: '20 NOV 2026 17:00:00',
+      createdAt: '16 NOV 2026',
+      workflowName: 'PO/PI Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      isLocked: true,
+      status: JobStatus.READY,
+      totalFieldsCount: 11,
+      accuracyScore: 100.0,
+      docs: {
+        'PO/PI': ComparisonDocStatus.LOCKED,
+        'Invoice': ComparisonDocStatus.LOCKED
+      },
+      progress: 100,
+      totalDocs: 2,
+      foundDocs: 2,
+      matchedCount: 2,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plinv-b',
+      reference: 'PL without Invoice No',
+      expiryDate: '21 NOV 2026 17:00:00',
+      createdAt: '16 NOV 2026',
+      workflowName: 'Shipping Doc Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'Invoice': ComparisonDocStatus.OCR_DONE,
+        'Packing List': ComparisonDocStatus.RECEIVED,
+        'Bill of Lading': ComparisonDocStatus.OCR_DONE
+      },
+      progress: 66,
+      totalDocs: 3,
+      foundDocs: 3,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plinv-c',
+      reference: 'PL without Invoice No',
+      expiryDate: '22 NOV 2026 17:00:00',
+      createdAt: '16 NOV 2026',
+      workflowName: 'Import Declaration Matching#1',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'ใบขนสินค้า': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 2,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plinv-d',
+      reference: 'PL without Invoice No',
+      expiryDate: '23 NOV 2026 17:00:00',
+      createdAt: '16 NOV 2026',
+      workflowName: 'Import Declaration Matching#2',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'Import Dec.': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'License': ComparisonDocStatus.MISSING,
+        'LPI': ComparisonDocStatus.MISSING,
+        'Other': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 5,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
     // --- Shipment 16: "Multi-dataset Demo" — the uploaded Invoice/Packing List each bundle
     // two invoice numbers in one file, so the dataset-selector row lets the user pick which
     // one the comparison table shows (see DATASET_FIELD_OVERRIDES above). ---
@@ -4374,7 +4517,7 @@ const mockWorkflows: Workflow[] = [
     if (typeof window === 'undefined') return null;
     const params = new URLSearchParams(window.location.search);
     if (params.get('docPreview') !== '1') return null;
-    return { jobId: params.get('jobId') || '', docName: params.get('doc') || '' };
+    return { jobId: params.get('jobId') || '', docName: params.get('doc') || '', focus: params.get('focus') || '' };
   });
   // In the standalone preview tab the viewer is the main attraction — let the
   // OCR fields panel on the right be toggled away so the document can go full width.
@@ -4419,12 +4562,29 @@ const mockWorkflows: Workflow[] = [
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openDocPreviewInNewTab = (jobId: string, docName: string) => {
+  // Opened from the "no invoice no." warning (?focus=invoiceNo): once the PL's fields are loaded, scroll to the
+  // Invoice No. field, focus it and ring it so it is obvious where to type.
+  useEffect(() => {
+    if (standaloneDocPreview?.focus !== 'invoiceNo' || !pdfPreviewUrl || !activeSubFileId) return;
+    const t = setTimeout(() => {
+      const row = plInvoiceRowRef.current;
+      if (!row) return;
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      row.querySelector('input')?.focus();
+      setPlInvoiceHighlight(true);
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfPreviewUrl, activeSubFileId]);
+
+  const openDocPreviewInNewTab = (jobId: string, docName: string, focus?: 'invoiceNo') => {
     const url = new URL(window.location.href);
     url.search = '';
     url.searchParams.set('docPreview', '1');
     url.searchParams.set('jobId', jobId);
     url.searchParams.set('doc', docName);
+    // focus=invoiceNo: the preview tab scrolls to the packing list's Invoice No. field and focuses it.
+    if (focus) url.searchParams.set('focus', focus);
     const newTab = window.open(url.toString(), '_blank');
     // A blocked popup (browser popup-blocker, or a sandboxed embedding context with no
     // window.open access) returns null/undefined instead of throwing — fall back to
@@ -4596,6 +4756,13 @@ const mockWorkflows: Workflow[] = [
         })),
         ...prev
       ]);
+
+      // A packing list was just read and nobody gave it an invoice no. -> warn (once per read).
+      const plWithoutInvoice = docNames.filter(n =>
+        isPackingListDoc(n) &&
+        !Object.entries(plInvoiceNosRef.current as Record<string, string>).some(([k, v]) => k.startsWith(`${jobId}::${n}::`) && String(v).trim())
+      );
+      if (plWithoutInvoice.length > 0) setPlInvoiceWarning({ jobId, docNames: plWithoutInvoice });
 
       setJobs(prev => {
         let triggerCompare = false;
@@ -7888,6 +8055,59 @@ const mockWorkflows: Workflow[] = [
         document.body
       )}
 
+      {/* After a packing list was read with no invoice no.: ask the user to set it, with a button straight to that field */}
+      {plInvoiceWarning && createPortal(
+        <div className="fixed inset-0 z-[2100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 font-sans overflow-hidden">
+            <div className="p-6 pb-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-amber-50 text-amber-500 border border-amber-100 shrink-0">
+                  <AlertTriangle size={20} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-slate-800 leading-snug">
+                    {language === 'TH' ? 'PL นี้ยังไม่มีเลข Invoice' : 'This PL has no invoice number'}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+                    {language === 'TH'
+                      ? 'ในไฟล์ PL ไม่มีเลข Invoice ระบบเลยไม่รู้ว่า PL นี้เป็นของ Invoice ฉบับไหน อาจจับคู่ไม่ได้ กรุณาใส่เลข Invoice ให้หน่อย'
+                      : 'The PL file does not show an invoice number, so we cannot tell which invoice it belongs to and it may not pair. Please add the invoice number.'}
+                  </p>
+                  {getDemoColumnFiles(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0]).length > 1 && (
+                    <p className="mt-2 text-[13px] leading-relaxed text-amber-700 font-semibold">
+                      {language === 'TH'
+                        ? 'มี PL หลายไฟล์ ถ้าไม่ใส่เลข Invoice ระบบจะนำค่าของ PL ทุกไฟล์มารวมกัน ยอดอาจผิด'
+                        : 'There are several PL files. Without an invoice number, all their values are added together and the totals may be wrong.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPlInvoiceWarning(null)}
+                className="h-9 px-4 rounded-[4px] border border-slate-300 bg-white text-[12px] font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                {language === 'TH' ? 'ไว้ทีหลัง' : 'Later'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  openDocPreviewInNewTab(plInvoiceWarning.jobId, plInvoiceWarning.docNames[0], 'invoiceNo');
+                  setPlInvoiceWarning(null);
+                }}
+                className="h-9 px-4 rounded-[4px] bg-[#1f5df9] text-white text-[12px] font-bold hover:bg-[#104BE3] transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                {language === 'TH' ? 'ไปใส่เลข Invoice' : 'Add invoice number'}
+                <ArrowUpRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* Upload and Multi-File Grouping Modal Panel */}
       {showUploadModal && (
         <div className="fixed inset-0 z-[650] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300">
@@ -10052,6 +10272,56 @@ const mockWorkflows: Workflow[] = [
 
                       {/* Excel rows with clean editing cell styling */}
                       <div className="flex-1 overflow-auto divide-y divide-slate-100 px-4 custom-scrollbar">
+                        {/* Packing list only: which invoice this PL belongs to. Without it the PL can't be paired with its
+                            invoice (and several PLs get summed together). Free text + suggestions from the invoices in this flow. */}
+                        {isPackingListDoc(pdfPreviewUrl) && PL_INVOICE_NO_FIELD in tempOCRData && !showOnlyMismatchedFields && (() => {
+                          const jobDocs = Object.entries(selectedJob?.docs || {});
+                          const invoiceUploaded = jobDocs.some(([n, st]) => /invoice/i.test(n) && !/freight|insurance/i.test(n) && st !== ComparisonDocStatus.MISSING);
+                          const invoiceOptions = !invoiceUploaded ? [] : (selectedJob?.datasets?.length
+                            ? selectedJob.datasets.map(ds => ds.key)
+                            : getDemoColumnFiles(selectedJob?.id, 'Invoice').map(f => f.replace(/\.[a-z]+$/i, '')));
+                          const value = String(tempOCRData[PL_INVOICE_NO_FIELD] || '');
+                          const isFilled = value.trim() !== '';
+                          const notInFlow = invoiceUploaded && isFilled && !invoiceOptions.some(o => o.toLowerCase() === value.trim().toLowerCase());
+                          return (
+                            <div
+                              ref={plInvoiceRowRef}
+                              className={`mt-3 mx-1 mb-1 rounded-lg border bg-white overflow-hidden shrink-0 transition-shadow ${
+                                plInvoiceHighlight ? 'border-[#1f5df9] ring-2 ring-[#1f5df9]/25' : isFilled ? 'border-slate-200' : 'border-amber-300'
+                              }`}
+                            >
+                              <div className="grid grid-cols-12 py-2 items-center">
+                                <div className="col-span-5 px-3 font-bold text-[12px] text-[#1f5df9] flex items-center gap-1.5 font-sans">
+                                  {!isFilled && <AlertTriangle size={12} className="text-amber-500 shrink-0" />}
+                                  {PL_INVOICE_NO_FIELD}
+                                </div>
+                                <div className="col-span-7 pl-2 pr-4">
+                                  <AutoComplete
+                                    value={value}
+                                    disabled={selectedJob?.status === JobStatus.READY}
+                                    onChange={(v) => setTempOCRData(prev => ({ ...prev, [PL_INVOICE_NO_FIELD]: v }))}
+                                    onFocus={() => setPlInvoiceHighlight(false)}
+                                    placeholder={language === 'TH' ? 'พิมพ์หรือเลือก' : 'Type or pick'}
+                                    className="w-full"
+                                    allowClear
+                                    options={invoiceOptions.map(o => ({ value: o, label: o }))}
+                                    filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+                                  />
+                                </div>
+                              </div>
+                              {(!invoiceUploaded || notInFlow || !isFilled) && (
+                                <div className={`px-3 pb-2 text-[11px] font-semibold flex items-start gap-1.5 ${!invoiceUploaded || notInFlow ? 'text-amber-600' : 'text-slate-400'}`}>
+                                  <Info size={12} className="shrink-0 mt-px" />
+                                  {!invoiceUploaded
+                                    ? (language === 'TH' ? 'โฟลว์นี้ยังไม่มีการอัปโหลด Invoice จะจับคู่ไม่ได้' : 'No invoice has been uploaded in this flow yet, so this PL cannot be paired.')
+                                    : notInFlow
+                                    ? (language === 'TH' ? 'ไม่พบเลขนี้ในโฟลว์ อาจจับคู่ไม่ได้' : 'This number is not in this flow, so it may not pair.')
+                                    : (language === 'TH' ? 'พิมพ์เลขเอง หรือเลือกจาก Invoice ที่มีในโฟลว์นี้' : 'Type it, or pick from the invoices in this flow.')}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {(() => {
                           let filteredResults = allComparisonResults.filter(res => {
                             const target = res.targets.find(t => t.fileName === resolveDocNameFromPreviewUrl(pdfPreviewUrl, selectedJob?.id));
