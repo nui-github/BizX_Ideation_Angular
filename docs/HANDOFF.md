@@ -219,6 +219,17 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   document no longer turns the column's badge (or the job-level doc status) to UNMATCHED. Before, the demo's forced mismatch on the
   first two header fields could land on a blank no-rule cell and leave a red column with no visible wrong value. Still random in the
   demo: the 70/30 MATCHED/MISMATCHED roll when a single document is read (`handleOCRFiles`).
+- **Summary tooltips per document type + file count / schema in column headers** (2026-12-18, `DataComparison.tsx`) —
+  (1) Summary cell tooltips now list the files of THAT column's document type (`SUMMARY_DEMO_DOC_FILES`, job `job-summary-c`:
+  Invoice 3 files INV-26-020x.pdf, Packing List 2 files PL_SHA_000x.pdf, BL / AWB 1 file; any other doctype = 1 file named after it):
+  "รวม <field> จากไฟล์ <doctype> ที่อัปโหลดทั้งหมด N ไฟล์", one line `[<doctype> ไฟล์ที่ i] <file>: value`, then the equation. All doctypes
+  still add up to the same totals because the demo docs match each other. (2) Like the UAT site, every read column header now shows a
+  file-count button ("N ไฟล์" → popover "ไฟล์ในคอลัมน์นี้ N ไฟล์" with the file names, portal + fixed position, closes on outside
+  click / scroll / resize; `colFilesPopover` state) and a chip with the label schema (OCR template) name from `getDemoSchemaName`
+  (demo values, not read from the Label schema page). Files come from `getDemoColumnFiles` (real names only for job-summary-c, 1 file
+  elsewhere). Not shown for not-uploaded / unread columns (their overlay covers the header) or when the header collapses on scroll.
+  The expanded header is now 112px tall (was 82px): the dataset selector sticks at `top-[112px]` and the section headers at
+  `top-[148px]` (with selector) / `top-[112px]` (without) — change all four together if the height changes again.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined

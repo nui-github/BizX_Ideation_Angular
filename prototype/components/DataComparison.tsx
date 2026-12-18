@@ -476,6 +476,47 @@ const SUMMARY_DEMO_INVOICES: Record<string, SummaryDemoInvoice[]> = {
   ],
 };
 
+// The files uploaded into each document type (column) of the "Summary section" demo. The Summary section
+// adds up the files of ONE document type per column, so a column's tooltip lists that column's own files:
+// here 3 invoices, 2 packing lists, 1 bill of lading (any other document type counts as one file). Item
+// numbers pick which line items a file carries (quantity / amount are summed from them); the other
+// figures are that file's own charges. Every document type adds up to the same totals because the demo's
+// documents all match each other.
+interface SummaryDemoFile { name: string; from: number; to: number; freight: number; grossWeight: number; insurance: number; exWork: number; royalty: number; other: number }
+const SUMMARY_DEMO_DOC_FILES: Record<string, Record<string, SummaryDemoFile[]>> = {
+  'job-summary-c': {
+    'Invoice': SUMMARY_DEMO_INVOICES['job-summary-c'].map(inv => ({
+      name: `${inv.key}.pdf`, from: inv.from, to: inv.to, freight: inv.freight,
+      grossWeight: parseFloat(inv.grossWeight), insurance: inv.insurance, exWork: inv.exWork, royalty: inv.royalty, other: inv.other,
+    })),
+    'Packing List': [
+      { name: 'PL_SHA_0001.pdf', from: 1, to: 28, freight: 2000, grossWeight: 700, insurance: 500, exWork: 350, royalty: 0, other: 0 },
+      { name: 'PL_SHA_0002.pdf', from: 29, to: 50, freight: 1500, grossWeight: 550, insurance: 350, exWork: 250, royalty: 0, other: 0 },
+    ],
+    'Bill of Lading': [
+      { name: 'BL_SHA2610451.pdf', from: 1, to: 50, freight: 3500, grossWeight: 1250, insurance: 850, exWork: 600, royalty: 0, other: 0 },
+    ],
+  },
+};
+
+// Column header info (like the UAT site): how many files were uploaded into a document-type column and
+// which label schema (OCR template) read it. Only the "Summary section" demo has real file names; every
+// other column counts as one file named after its document type. The schema names are demo values.
+const getDemoColumnFiles = (jobId: string | undefined, docName: string): string[] =>
+  (jobId && SUMMARY_DEMO_DOC_FILES[jobId]?.[docName]?.map(f => f.name)) || [`${docLabel(docName)}.pdf`];
+const getDemoSchemaName = (docName: string): string => {
+  const u = docName.toUpperCase();
+  if (u.includes('FREIGHT')) return 'Freight Invoice Layout L05 Schema';
+  if (u.includes('INVOICE')) return 'Invoice Layout L01 Schema';
+  if (u.includes('PACKING')) return 'Packing List Layout L03 Schema';
+  if (u.includes('LADING') || u.includes('B / L') || u.includes('WAYBILL')) return 'Bill of Lading Layout L01 Schema_SSP';
+  if (u.includes('HS CODE')) return 'HS Code Layout L42 Schema';
+  if (u.includes('FTA')) return 'Form FTA Layout L11 Schema';
+  if (u.includes('INSURANCE')) return 'Insurance Sheet Layout L07 Schema';
+  if (u.includes('ใบขน') || u.includes('IMPORT DEC')) return 'Import Declaration Layout L02 Schema';
+  return `${docLabel(docName)} Layout L00 Schema`;
+};
+
 // The three invoices bundled in the "Merge field value" shipment's flow-2 files — each has its
 // own header, items (the packing list splits every item into one row per size) and totals. See
 // getMergeFieldValueDemoResults.
@@ -1065,6 +1106,23 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
   // shipment sequence on export (see handleConfirmExport) so context isn't lost downstream.
   const [docComments, setDocComments] = useState<Record<string, DocComment[]>>({});
   const [noteEditorDocName, setNoteEditorDocName] = useState<string | null>(null);
+  // Column header "N files" popover (which column, and where to draw it on screen).
+  const [colFilesPopover, setColFilesPopover] = useState<{ docName: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!colFilesPopover) return;
+    const close = (e: Event) => {
+      if (e.type === 'pointerdown' && (e.target as HTMLElement | null)?.closest?.('[data-colfiles]')) return;
+      setColFilesPopover(null);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [colFilesPopover]);
   const [commentDraft, setCommentDraft] = useState('');
 
   const toggleConfirmMismatch = (docName: string, fieldName: string) => {
@@ -5509,23 +5567,33 @@ const mockWorkflows: Workflow[] = [
       const totalRoyalty = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.royalty, 0) : 0;
       const totalOther = invoiceSplit ? invoiceSplit.reduce((sum, inv) => sum + inv.other, 0) : 0;
 
-      // With several invoices, each Summary value carries a breakdown (one line per invoice) that
-      // the cell's info tooltip shows: what each invoice contributed and how they add up.
-      const itemsOf = (inv: SummaryDemoInvoice, name: string) => descriptionFields
-        .filter(f => f.name === name && itemNo(f) >= inv.from && itemNo(f) <= inv.to)
+      // With the multi-invoice demo, every Summary value carries a breakdown PER DOCUMENT TYPE (column):
+      // one line per uploaded file of that type, which the cell's info tooltip shows with the sum.
+      const itemsIn = (file: SummaryDemoFile, name: string) => descriptionFields
+        .filter(f => f.name === name && itemNo(f) >= file.from && itemNo(f) <= file.to)
         .reduce((sum, f) => sum + parseFloat(f.source), 0);
-      const breakdownOf = (perInvoice: (inv: SummaryDemoInvoice) => number, format: (n: number) => string) =>
-        invoiceSplit ? invoiceSplit.map(inv => ({ label: inv.key, value: format(perInvoice(inv)) })) : undefined;
+      const defaultFile = (docName: string): SummaryDemoFile => ({
+        name: `${docLabel(docName)}.pdf`, from: 1, to: TOTAL_ITEMS, freight: totalFreight, grossWeight: num(totalGrossWeight),
+        insurance: totalInsurance, exWork: totalExWorkCharge, royalty: totalRoyalty, other: totalOther,
+      });
+      const filesOf = (docName: string) => SUMMARY_DEMO_DOC_FILES[job.id]?.[docName] ?? [defaultFile(docName)];
+      const breakdownOf = (perFile: (file: SummaryDemoFile) => number, format: (n: number) => string) =>
+        invoiceSplit
+          ? Object.fromEntries(Object.keys(job.docs).map(docName => [
+              docName,
+              filesOf(docName).map(file => ({ label: file.name, value: format(perFile(file)) })),
+            ])) as Record<string, { label: string; value: string }[]>
+          : undefined;
       const fmtInt = (n: number) => n.toLocaleString('en-US');
       summaryFields.push(
-        { name: 'Total Quantity', source: totalQuantity.toLocaleString('en-US'), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => itemsOf(inv, "Q'ty by line"), fmtInt) },
-        { name: 'Total Amount', source: fmt(totalAmount), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => itemsOf(inv, 'Invoice Amount'), fmt) },
-        { name: 'Total Freight', source: fmt(totalFreight), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.freight, fmt) },
-        { name: 'Total GrossWeight', source: totalGrossWeight, type: 'number', part: 'Summary', breakdown: breakdownOf(inv => num(inv.grossWeight), fmt) },
-        { name: 'Total Insurance', source: fmt(totalInsurance), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.insurance, fmt) },
-        { name: 'Total Ex-work chg', source: fmt(totalExWorkCharge), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.exWork, fmt) },
-        { name: 'Royalty chg / Licensee fee / Commission fee', source: fmt(totalRoyalty), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.royalty, fmt) },
-        { name: 'Other', source: fmt(totalOther), type: 'number', part: 'Summary', breakdown: breakdownOf(inv => inv.other, fmt) }
+        { name: 'Total Quantity', source: totalQuantity.toLocaleString('en-US'), type: 'number', part: 'Summary', breakdown: breakdownOf(f => itemsIn(f, "Q'ty by line"), fmtInt) },
+        { name: 'Total Amount', source: fmt(totalAmount), type: 'number', part: 'Summary', breakdown: breakdownOf(f => itemsIn(f, 'Invoice Amount'), fmt) },
+        { name: 'Total Freight', source: fmt(totalFreight), type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.freight, fmt) },
+        { name: 'Total GrossWeight', source: totalGrossWeight, type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.grossWeight, fmt) },
+        { name: 'Total Insurance', source: fmt(totalInsurance), type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.insurance, fmt) },
+        { name: 'Total Ex-work chg', source: fmt(totalExWorkCharge), type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.exWork, fmt) },
+        { name: 'Royalty chg / Licensee fee / Commission fee', source: fmt(totalRoyalty), type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.royalty, fmt) },
+        { name: 'Other', source: fmt(totalOther), type: 'number', part: 'Summary', breakdown: breakdownOf(f => f.other, fmt) }
       );
     }
 
@@ -5929,7 +5997,7 @@ const mockWorkflows: Workflow[] = [
         sourceValue: f.source,
         part: f.part,
         group: f.group,
-        summaryBreakdown: (f as any).breakdown as { label: string; value: string }[] | undefined,
+        summaryBreakdown: (f as any).breakdown as Record<string, { label: string; value: string }[]> | undefined,
         targets
       };
     });
@@ -7786,6 +7854,36 @@ const mockWorkflows: Workflow[] = [
   return (
     <div className="flex flex-col h-full bg-slate-50/30">
       {renderStatusGuide()}
+      {colFilesPopover && selectedJob && createPortal(
+        <div
+          data-colfiles
+          className="fixed z-[2000] w-[300px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white shadow-xl"
+          style={{ left: Math.max(160, Math.min(colFilesPopover.x, window.innerWidth - 160)), top: colFilesPopover.y }}
+        >
+          {(() => {
+            const files = getDemoColumnFiles(selectedJob.id, colFilesPopover.docName);
+            const label = docLabel(colFilesPopover.docName);
+            return (
+              <>
+                <div className="px-4 py-2.5 border-b border-slate-100 text-[13px] font-bold text-slate-800">
+                  {language === 'TH' ? `ไฟล์ในคอลัมน์นี้ ${files.length} ไฟล์` : `${files.length} ${files.length === 1 ? 'file' : 'files'} in this column`}
+                </div>
+                <div className="py-1 max-h-[260px] overflow-y-auto">
+                  {files.map((name, i) => (
+                    <div key={name} className="flex items-center justify-between gap-3 px-4 py-2 text-[12px] text-slate-700 hover:bg-slate-50">
+                      <span className="truncate" title={name}>
+                        [{label} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`}] {name}
+                      </span>
+                      <FileText size={13} className="text-slate-400 shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
+        </div>,
+        document.body
+      )}
 
       {/* Upload and Multi-File Grouping Modal Panel */}
       {showUploadModal && (
@@ -12628,7 +12726,7 @@ const mockWorkflows: Workflow[] = [
                         </colgroup>
                         <thead>
                            <tr>
-                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[48px]' : 'h-[82px]'}`}>
+                              <th className={`bg-slate-50 border-b border-r border-slate-200 px-4 py-1.5 min-w-[180px] uppercase tracking-tighter shadow-[2px_0_5px_rgba(0,0,0,0.02)] sticky left-0 z-40 transition-[height] duration-300 will-change-[height] ${tableScrolledPastTop ? 'h-[48px]' : 'h-[112px]'}`}>
                                  <div className="w-full h-full flex items-center justify-center">
                                    <h3 className="text-[10px] font-black text-slate-700 uppercase tracking-widest leading-none text-center">{t.masterVsDocs}</h3>
                                  </div>
@@ -12645,7 +12743,7 @@ const mockWorkflows: Workflow[] = [
                                    : docStatus;
                                  
                                  return (
-                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[48px]' : 'h-[82px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
+                                   <th key={docName} className={`bg-slate-50 border-b border-slate-200 px-2 py-1.5 min-w-[180px] text-center group cursor-pointer hover:bg-slate-100 transition-[height,background-color] duration-300 will-change-[height] border-r border-slate-100 z-30 relative ${tableScrolledPastTop ? 'h-[48px]' : 'h-[112px]'}`} onClick={() => isReady && openDocPreviewInNewTab(selectedJob.id, DEMO_PREVIEW_FILENAME_OVERRIDES[selectedJob.id]?.[docName] || docName)}>
                                        {(docStatus === ComparisonDocStatus.RECEIVED || docStatus === ComparisonDocStatus.MISSING) && (
                                          <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-[1px] flex flex-col items-center justify-between p-1.5 border-x border-slate-100 shadow-inner">
                                             <div className="flex items-center justify-between w-full gap-1 px-1 py-0.5">
@@ -12844,6 +12942,36 @@ const mockWorkflows: Workflow[] = [
                                             </span>
                                          </div>
 
+                                         {/* Like the UAT site: how many files this column holds (click for the list) and which
+                                             label schema (OCR template) read it. Hidden once the header collapses on scroll. */}
+                                         {isReady && !tableScrolledPastTop && (() => {
+                                           const colFiles = getDemoColumnFiles(selectedJob.id, docName);
+                                           const schemaName = getDemoSchemaName(docName);
+                                           return (
+                                             <div className="flex flex-col items-center gap-1 w-full">
+                                               <button
+                                                 type="button"
+                                                 data-colfiles
+                                                 onClick={(e) => {
+                                                   e.stopPropagation();
+                                                   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                                   setColFilesPopover(prev => prev?.docName === docName ? null : { docName, x: r.left + r.width / 2, y: r.bottom + 6 });
+                                                 }}
+                                                 className="flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-slate-200 bg-white text-[10px] font-bold text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] cursor-pointer transition-colors"
+                                               >
+                                                 <FileText size={10} strokeWidth={2.5} />
+                                                 {language === 'TH' ? `${colFiles.length} ไฟล์` : `${colFiles.length} ${colFiles.length === 1 ? 'file' : 'files'}`}
+                                                 <ChevronDown size={9} strokeWidth={3} />
+                                               </button>
+                                               <Tooltip content={`${language === 'TH' ? 'Label schema ที่ใช้อ่านค่า' : 'Label schema used to read this column'}: ${schemaName}`}>
+                                                 <span className="block max-w-[160px] truncate px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-[9px] font-bold text-slate-500 normal-case tracking-normal">
+                                                   {schemaName}
+                                                 </span>
+                                               </Tooltip>
+                                             </div>
+                                           );
+                                         })()}
+
                                          {false && selectedJob.updatedDocs?.includes(docName) && (
                                            <span className="bg-blue-50 text-blue-600 text-[8px] font-black px-1.5 py-0.5 rounded-sm border border-blue-100 flex items-center gap-1 mt-1 transition-all animate-in fade-in zoom-in duration-300">
                                              <RotateCcw size={8} strokeWidth={3} />
@@ -12858,7 +12986,7 @@ const mockWorkflows: Workflow[] = [
                         </thead>
                      </table>
                      {hasDatasetSelector && selectedJob?.datasets && (
-                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[48px]' : 'top-[82px]'}`}>
+                       <div className={`sticky left-0 z-[30] bg-slate-50 border-b border-slate-200 transition-[top] duration-300 will-change-[top] ${tableScrolledPastTop ? 'top-[48px]' : 'top-[112px]'}`}>
                          <style dangerouslySetInnerHTML={{__html: `
                            .dataset-scroll-track { scrollbar-width: none; -ms-overflow-style: none; }
                            .dataset-scroll-track::-webkit-scrollbar { height: 0px; transition: height 0.15s; }
@@ -12999,8 +13127,8 @@ const mockWorkflows: Workflow[] = [
                                    </colgroup>
                                    <thead className={`sticky z-[25] bg-slate-50 shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-[top] duration-300 will-change-[top] ${
                                      hasDatasetSelector
-                                       ? (tableScrolledPastTop ? 'top-[84px]' : 'top-[118px]')
-                                       : (tableScrolledPastTop ? 'top-[48px]' : 'top-[82px]')
+                                       ? (tableScrolledPastTop ? 'top-[84px]' : 'top-[148px]')
+                                       : (tableScrolledPastTop ? 'top-[48px]' : 'top-[112px]')
                                    }`}>
                                      <tr className={`group cursor-pointer transition-all ${part === 'Unmatched' ? 'hover:bg-amber-100' : 'hover:bg-slate-100'}`} onClick={() => togglePart(part)}>
                                        <th 
@@ -13394,8 +13522,8 @@ const mockWorkflows: Workflow[] = [
                                                {target.status === 'SYNONYM' && (
                                                   <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
                                                 )}
-                                                {isSummary && (res as any).summaryBreakdown && String(target.value ?? '').trim() !== '' && String(target.value) !== '-' && (() => {
-                                                  const parts = (res as any).summaryBreakdown as { label: string; value: string }[];
+                                                {isSummary && (res as any).summaryBreakdown?.[docName] && String(target.value ?? '').trim() !== '' && String(target.value) !== '-' && (() => {
+                                                  const parts = (res as any).summaryBreakdown[docName] as { label: string; value: string }[];
                                                   return (
                                                     <Tooltip content={
                                                       <div className="p-0.5 text-left text-[11px] font-sans max-w-[300px]">
@@ -13405,11 +13533,11 @@ const mockWorkflows: Workflow[] = [
                                                         <span className="text-slate-200 font-medium block mt-1">
                                                           {language === 'TH'
                                                             ? `รวม "${res.fieldName}" จากไฟล์ ${docLabel(docName)} ที่อัปโหลดทั้งหมด ${parts.length} ไฟล์`
-                                                            : `Added up "${res.fieldName}" from all ${parts.length} uploaded ${docLabel(docName)} files`}
+                                                            : `Added up "${res.fieldName}" from all ${parts.length} uploaded ${docLabel(docName)} file${parts.length === 1 ? '' : 's'}`}
                                                         </span>
                                                         {parts.map((p, i) => (
                                                           <span key={p.label} className="text-slate-200 font-medium block mt-0.5">
-                                                            {docLabel(docName)} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`} ({p.label}): {p.value}
+                                                            [{docLabel(docName)} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`}] {p.label}: {p.value}
                                                           </span>
                                                         ))}
                                                         <span className="text-white font-mono font-bold block mt-1.5">
