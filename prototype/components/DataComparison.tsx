@@ -4111,6 +4111,97 @@ const mockWorkflows: Workflow[] = [
       matchedCount: 0,
       mismatchedCount: 0
     },
+    // --- Shipment 22: "PL with no Invoice file" — sibling of the shipment above for the other case: NO invoice has
+    // been uploaded in the flow at all. Flow 2 has a packing list (unread) and a bill of lading (read) but the Invoice
+    // column is still empty. Reading the packing list raises the same modal, and its Invoice No. field then shows
+    // "no invoice uploaded in this flow, so it cannot be paired" with nothing to pick from. ---
+    {
+      id: 'job-plnoinv-a',
+      reference: 'PL with no Invoice file',
+      expiryDate: '25 NOV 2026 17:00:00',
+      createdAt: '18 NOV 2026',
+      workflowName: 'PO/PI Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      isLocked: true,
+      status: JobStatus.READY,
+      totalFieldsCount: 11,
+      accuracyScore: 100.0,
+      docs: {
+        'PO/PI': ComparisonDocStatus.LOCKED,
+        'Invoice': ComparisonDocStatus.LOCKED
+      },
+      progress: 100,
+      totalDocs: 2,
+      foundDocs: 2,
+      matchedCount: 2,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plnoinv-b',
+      reference: 'PL with no Invoice file',
+      expiryDate: '26 NOV 2026 17:00:00',
+      createdAt: '18 NOV 2026',
+      workflowName: 'Shipping Doc Matching',
+      assignedTeam: 'cds',
+      assignee: 'Somchai T.',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'Invoice': ComparisonDocStatus.MISSING,
+        'Packing List': ComparisonDocStatus.RECEIVED,
+        'Bill of Lading': ComparisonDocStatus.OCR_DONE
+      },
+      progress: 33,
+      totalDocs: 3,
+      foundDocs: 2,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plnoinv-c',
+      reference: 'PL with no Invoice file',
+      expiryDate: '27 NOV 2026 17:00:00',
+      createdAt: '18 NOV 2026',
+      workflowName: 'Import Declaration Matching#1',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'ใบขนสินค้า': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 2,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
+    {
+      id: 'job-plnoinv-d',
+      reference: 'PL with no Invoice file',
+      expiryDate: '28 NOV 2026 17:00:00',
+      createdAt: '18 NOV 2026',
+      workflowName: 'Import Declaration Matching#2',
+      assignedTeam: 'customs',
+      status: JobStatus.NEW,
+      totalFieldsCount: 0,
+      accuracyScore: 0.0,
+      docs: {
+        'Import Dec.': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'License': ComparisonDocStatus.MISSING,
+        'LPI': ComparisonDocStatus.MISSING,
+        'Other': ComparisonDocStatus.MISSING
+      },
+      progress: 0,
+      totalDocs: 5,
+      foundDocs: 0,
+      matchedCount: 0,
+      mismatchedCount: 0
+    },
     // --- Shipment 16: "Multi-dataset Demo" — the uploaded Invoice/Packing List each bundle
     // two invoice numbers in one file, so the dataset-selector row lets the user pick which
     // one the comparison table shows (see DATASET_FIELD_OVERRIDES above). ---

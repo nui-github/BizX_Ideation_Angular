@@ -252,7 +252,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   Demo limits: state is per tab (the new tab starts fresh), the new tab is blocked inside the Browser pane (falls back to same-tab navigation),
   and "no invoice no." means "nobody gave one", not read from the file. (4) New demo shipment **"PL without Invoice No"** (`job-plinv-a..d`): flow 2
   (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL read and 2 PL files unread (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`) — press "อ่านไฟล์" on the
-  Packing List column to see the modal.
+  Packing List column to see the modal. Second demo shipment **"PL with no Invoice file"** (`job-plnoinv-a..d`) is the other case: flow 2 has
+  NO invoice uploaded (Invoice column MISSING), 1 PL unread, BL read — same modal, and the Invoice No. field shows the amber "no invoice uploaded in this
+  flow" hint with nothing to pick ("has an invoice" = a doc whose name contains "invoice", not freight/insurance, with status not MISSING).
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
