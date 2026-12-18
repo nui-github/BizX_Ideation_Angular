@@ -455,6 +455,16 @@ const DATASET_FIELD_OVERRIDES: Record<string, Record<string, Record<string, stri
       'Port of Loading': 'SHENZHEN, CHINA',
     },
   },
+  // "PL without Invoice No" demo (flow 2): the 2nd invoice goes to another consignee / route.
+  'job-plinv-b': {
+    'INV-26-0302': {
+      'Consignee Name': 'SIAM GARMENT TRADING CO., LTD.',
+      'Consignee TAX ID': '0105561000088',
+      'Incoterm': 'CIF',
+      'Port of Loading': 'NINGBO, CHINA',
+      'Port of Discharge': 'LAEM CHABANG, THAILAND',
+    },
+  },
   'job-multidataset-a': {
     'NS-ODDTYPE-251023': {
       'Consignee Name': 'ODDTYPE TRADING CO., LTD.',
@@ -480,6 +490,12 @@ const SUMMARY_DEMO_INVOICES: Record<string, SummaryDemoInvoice[]> = {
     { key: 'INV-26-0201', from: 1, to: 20, volume: '10.20', netWeight: '480.00', grossWeight: '500.00', freight: 1500, insurance: 350, exWork: 250, royalty: 0, other: 0 },
     { key: 'INV-26-0202', from: 21, to: 36, volume: '9.30', netWeight: '400.00', grossWeight: '450.00', freight: 1200, insurance: 300, exWork: 200, royalty: 0, other: 0 },
     { key: 'INV-26-0203', from: 37, to: 50, volume: '6.00', netWeight: '220.00', grossWeight: '300.00', freight: 800, insurance: 200, exWork: 150, royalty: 0, other: 0 },
+  ],
+  // "PL without Invoice No" demo (flow 2): the same 50 mock items split across two invoices. Only the
+  // table (items + footer totals per invoice) uses this — that flow has no Summary section.
+  'job-plinv-b': [
+    { key: 'INV-26-0301', from: 1, to: 28, volume: '14.20', netWeight: '620.00', grossWeight: '690.00', freight: 2000, insurance: 500, exWork: 350, royalty: 0, other: 0 },
+    { key: 'INV-26-0302', from: 29, to: 50, volume: '11.30', netWeight: '480.00', grossWeight: '560.00', freight: 1500, insurance: 350, exWork: 250, royalty: 0, other: 0 },
   ],
 };
 
@@ -4044,6 +4060,8 @@ const mockWorkflows: Workflow[] = [
         'Packing List': ComparisonDocStatus.RECEIVED,
         'Bill of Lading': ComparisonDocStatus.OCR_DONE
       },
+      // The Invoice column holds two invoice files, so the dataset selector lets the user look at each one.
+      datasets: SUMMARY_DEMO_INVOICES['job-plinv-b'].map(inv => ({ key: inv.key, label: inv.key })),
       progress: 66,
       totalDocs: 3,
       foundDocs: 3,

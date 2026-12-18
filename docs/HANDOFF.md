@@ -250,7 +250,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   (`${jobId}::${doc}::${subFileId|'upload'}`, also set when every PL file got an Invoice No. in the upload modal) so the warning is not repeated.
   Demo limits: state is per tab (the new tab starts fresh), the new tab is blocked inside the Browser pane (falls back to same-tab navigation),
   and "no invoice no." means "nobody gave one", not read from the file. (4) New demo shipment **"PL without Invoice No"** (`job-plinv-a..d`): flow 2
-  (SDM-0002) has Invoice (2 files) + BL read and 2 PL files unread (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`) — press "อ่านไฟล์" on the
+  (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL read and 2 PL files unread (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`) — press "อ่านไฟล์" on the
   Packing List column to see the modal.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
