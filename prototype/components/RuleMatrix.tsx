@@ -19,44 +19,84 @@ const DrawerInfo = ({ title, children }: { title: string; children: React.ReactN
   </div>
 );
 
-const ChipListInput = ({ values, onChange, placeholder, tone }: { values: string[]; onChange: (next: string[]) => void; placeholder: string; tone: 'green' | 'blue' }) => {
+const ChipListInput = ({ values, onChange, placeholder, suggestions = [], noMatchText = 'เพิ่ม' }: { values: string[]; onChange: (next: string[]) => void; placeholder: string; tone?: 'green' | 'blue'; suggestions?: string[]; noMatchText?: string }) => {
+  // multi-value "tags" input like UAT: grey tags, and a list under the box that suggests earlier values and the one being typed
   const [draft, setDraft] = useState('');
-  const chipClass = tone === 'green'
-    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-    : 'bg-blue-50 text-blue-700 border-blue-200';
+  const [open, setOpen] = useState(false);
+  const has = (list: string[], v: string) => list.some(x => x.toLowerCase() === v.toLowerCase());
   const commit = (raw: string) => {
     const parts = raw.split(',').map(x => x.trim()).filter(Boolean);
     if (parts.length === 0) return;
     const next = [...values];
-    parts.forEach(part => {
-      if (!next.some(v => v.toLowerCase() === part.toLowerCase())) next.push(part);
-    });
+    parts.forEach(part => { if (!has(next, part)) next.push(part); });
     onChange(next);
     setDraft('');
   };
+  const toggle = (v: string) => onChange(has(values, v) ? values.filter(x => x.toLowerCase() !== v.toLowerCase()) : [...values, v]);
+  const typed = draft.trim();
+  const pool = Array.from(new Set([...values, ...suggestions]));
+  const options = pool.filter(v => typed === '' || v.toLowerCase().includes(typed.toLowerCase()));
+  const canAdd = typed !== '' && !has(pool, typed);
   return (
-    <div className="w-full bg-white border border-slate-200 focus-within:border-blue-400 rounded p-1.5 flex flex-wrap items-center gap-1 min-h-[34px]" style={{ borderRadius: '4px' }}>
-      {values.map(v => (
-        <span key={v} className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded border ${chipClass}`}>
-          {v}
-          <button type="button" onClick={() => onChange(values.filter(x => x !== v))} className="opacity-60 hover:opacity-100 hover:text-red-500 font-bold cursor-pointer">×</button>
-        </span>
-      ))}
-      <input
-        type="text"
-        value={draft}
-        placeholder={values.length === 0 ? placeholder : ''}
-        onChange={(e) => {
-          if (e.target.value.includes(',')) commit(e.target.value);
-          else setDraft(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); commit(draft); }
-          else if (e.key === 'Backspace' && draft === '' && values.length > 0) onChange(values.slice(0, -1));
-        }}
-        onBlur={() => commit(draft)}
-        className="flex-1 min-w-[120px] text-[11px] font-bold text-slate-700 outline-none bg-transparent px-1 py-0.5"
-      />
+    <div className="relative w-full">
+      <div
+        className={`w-full bg-white border rounded p-1.5 flex flex-wrap items-center gap-1.5 min-h-[36px] transition-colors ${open ? 'border-[#1f5df9] ring-2 ring-blue-100' : 'border-slate-300'}`}
+        style={{ borderRadius: '4px' }}
+      >
+        {values.map(v => (
+          <span key={v} className="inline-flex items-center gap-1 text-xs font-medium pl-2 pr-1 py-0.5 rounded border bg-slate-100 text-slate-700 border-slate-200">
+            {v}
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(values.filter(x => x !== v))} className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <X size={12} />
+            </button>
+          </span>
+        ))}
+        <input
+          type="text"
+          value={draft}
+          placeholder={values.length === 0 ? placeholder : ''}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            if (e.target.value.includes(',')) commit(e.target.value);
+            else setDraft(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(draft); }
+            else if (e.key === 'Escape') setOpen(false);
+            else if (e.key === 'Backspace' && draft === '' && values.length > 0) onChange(values.slice(0, -1));
+          }}
+          onBlur={() => { commit(draft); setOpen(false); }}
+          className="flex-1 min-w-[120px] text-sm text-slate-700 outline-none bg-transparent px-1 py-0.5"
+        />
+      </div>
+      {open && (options.length > 0 || canAdd) && (
+        <div
+          className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-lg p-1 max-h-48 overflow-y-auto"
+          style={{ borderRadius: '6px' }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {canAdd && (
+            <button type="button" onClick={() => commit(typed)} className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 cursor-pointer" style={{ borderRadius: '4px' }}>
+              {noMatchText} <strong>"{typed}"</strong>
+            </button>
+          )}
+          {options.map(v => {
+            const picked = has(values, v);
+            return (
+              <button
+                key={v}
+                type="button"
+                onClick={() => toggle(v)}
+                className={`w-full flex items-center justify-between text-left px-3 py-2 text-sm cursor-pointer ${picked ? 'bg-blue-50 text-[#1f5df9] font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
+                style={{ borderRadius: '4px' }}
+              >
+                <span>{v}</span>
+                {picked && <Check size={14} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
@@ -2168,6 +2208,13 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                       ...allRuleFields,
                       ...(drawerVal.vgRefField ? [drawerVal.vgRefField] : [])
                     ]));
+                    // autocomplete: values already used in the value-group cases of this rule (including unsaved edits)
+                    const vgAllCases: any[] = [
+                      ...activeRule.parts.flatMap((part: any) => part.rows.flatMap((row: any) => row.values.flatMap((v: any) => (v?.type === 'VALUE_GROUPS' ? (v.vgCases || []) : [])))),
+                      ...vgCases
+                    ];
+                    const vgWhenSuggestions: string[] = Array.from(new Set(vgAllCases.flatMap((c: any) => c.when || [])));
+                    const vgAcceptSuggestions: string[] = Array.from(new Set(vgAllCases.flatMap((c: any) => c.accept || [])));
                     const setVg = (patch: any) => {
                       const newValues = [...editFormData.values];
                       newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], ...patch };
@@ -2257,7 +2304,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 </span>
                                 <ChipListInput
                                   values={c.when}
-                                  tone="green"
+                                  suggestions={vgWhenSuggestions}
+                                  noMatchText={language === 'TH' ? 'เพิ่ม' : 'Add'}
                                   placeholder={language === 'TH' ? 'พิมพ์ค่า เช่น COLLECT แล้วกด Enter' : 'Type a value, e.g. COLLECT, then press Enter'}
                                   onChange={(next) => setCase(c.id, { when: next })}
                                 />
@@ -2268,7 +2316,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 </span>
                                 <ChipListInput
                                   values={c.accept}
-                                  tone="blue"
+                                  suggestions={vgAcceptSuggestions}
+                                  noMatchText={language === 'TH' ? 'เพิ่ม' : 'Add'}
                                   placeholder={language === 'TH' ? 'พิมพ์ค่า เช่น EXW แล้วกด Enter' : 'Type a value, e.g. EXW, then press Enter'}
                                   onChange={(next) => setCase(c.id, { accept: next })}
                                 />
@@ -2308,9 +2357,9 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         </div>
 
                         <ul className="text-xs text-slate-500 leading-relaxed list-disc pl-5 flex flex-col gap-1">
-                          <li>{language === 'TH' ? 'ไม่สนตัวพิมพ์เล็ก-ใหญ่ (fob = FOB)' : 'Upper and lower case are treated the same (fob = FOB)'}</li>
-                          <li>{language === 'TH' ? 'ปกติค่าต้องตรงทั้งคำ เช่น "FOB ShenZhen" ผ่านเมื่อรายการมี "FOB" (ไม่รวมกรณีที่เปิดสวิตช์ด้านบน)' : 'Normally the whole word must match, e.g. "FOB ShenZhen" passes for "FOB" (the switch above is the exception)'}</li>
-                          <li>{language === 'TH' ? 'ถ้าค่าที่อ่านได้ไม่ตรงกับกรณีไหนเลย จะนับว่าไม่ตรงกัน' : 'If the value fits none of the cases, it counts as a mismatch'}</li>
+                          <li>{language === 'TH' ? 'พิมพ์เล็กหรือพิมพ์ใหญ่ถือว่าเหมือนกัน เช่น fob กับ FOB' : 'Upper and lower case count as the same, e.g. fob and FOB'}</li>
+                          <li>{language === 'TH' ? 'ระบบดูทีละคำ เช่น "FOB ShenZhen" นับว่ามีคำว่า FOB แต่ "FOBSHA" ไม่นับ ถ้าอยากให้นับ ให้เปิดสวิตช์ด้านบน' : 'The system reads whole words: "FOB ShenZhen" counts as containing FOB, but "FOBSHA" does not. Turn on the switch above if it should'}</li>
+                          <li>{language === 'TH' ? 'ถ้าค่าไม่ตรงกับกรณีไหนเลย ระบบจะแสดงว่าไม่ตรงกัน' : 'If the value fits none of the cases, it is shown as a mismatch'}</li>
                         </ul>
                       </div>
                     );
@@ -2978,22 +3027,35 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ใส่ไว้ที่นี่ ระบบจะไม่เดาว่าเท่ากับ 1 · ถ้าสองฝั่งใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขตรง ๆ ไม่ต้องแปลง · ถ้าในเอกสารเขียนอัตราแปลงไว้ เช่น (1 CAR = 6 DZ) ระบบจะใช้ค่าในเอกสารก่อนเสมอ' : 'Units not listed here are never guessed as 1 · If both sides already use the same unit, numbers are compared directly · If the document prints a conversion, e.g. (1 CAR = 6 DZ), that value is always used first'}</span>
                         </div>
 
-                        <div className="flex flex-col gap-1.5">
-                          <span className={sec}>{th ? '4. ยอมให้ยอดรวมต่างกันได้ไม่เกิน' : '4. Allow the totals to differ by up to'}</span>
-                          <input type="number" min={0} className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiTolerance ?? 0} onChange={(e) => setSbi({ sbiTolerance: Number(e.target.value) })} />
-                        </div>
+                        <div className="flex flex-col gap-3">
+                          <div className="flex flex-col gap-1.5">
+                            <span className={sec}>{th ? '4. ยอมให้ยอดรวมต่างกันได้ไม่เกิน' : '4. Allow the totals to differ by up to'}</span>
+                            <input type="number" min={0} className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiTolerance ?? 0} onChange={(e) => setSbi({ sbiTolerance: Number(e.target.value) })} />
+                          </div>
 
-                        <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? 'ตั้งค่าเพิ่มเติม (ไม่เลือกก็ได้ ระบบจะเดาให้)' : 'More settings (optional, the system will guess)'}</span>
-                          {advanced.map((f) => (
-                            <div key={f.key} className="flex flex-col gap-1">
-                              <label className={lbl}>{th ? f.label : f.labelEn}</label>
-                              <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal[f.key] || ''} onChange={(e) => setSbi({ [f.key]: e.target.value })}>
-                                {autoOpts}
-                                {sbiOpts(f.key.endsWith('Ref') || f.key === 'sbiConvCol' ? openDrawerInfo.docType : sbiMainDoc, drawerVal[f.key] || '').map((o) => <option key={o} value={o}>{o}</option>)}
-                              </select>
+                          {/* sub-option of step 4: optional column pickers, folded away until needed */}
+                          <details className="group ml-3 pl-4 border-l-2 border-slate-200">
+                            <summary className="flex items-center gap-1.5 cursor-pointer select-none list-none text-xs font-black text-slate-700 [&::-webkit-details-marker]:hidden">
+                              <ChevronRight size={14} className="text-slate-400 transition-transform group-open:rotate-90" />
+                              {th ? 'ตั้งค่าเพิ่มเติม (ไม่เลือกก็ได้ ระบบจะเดาให้)' : 'More settings (optional, the system will guess)'}
+                              {advanced.filter((f) => drawerVal[f.key]).length > 0 && (
+                                <span className="ml-1 text-[10px] font-bold text-[#1f5df9] bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
+                                  {th ? `ตั้งไว้ ${advanced.filter((f) => drawerVal[f.key]).length} ช่อง` : `${advanced.filter((f) => drawerVal[f.key]).length} set`}
+                                </span>
+                              )}
+                            </summary>
+                            <div className="grid grid-cols-2 gap-3 mt-3">
+                              {advanced.map((f) => (
+                                <div key={f.key} className="flex flex-col gap-1">
+                                  <label className={lbl}>{th ? f.label : f.labelEn}</label>
+                                  <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal[f.key] || ''} onChange={(e) => setSbi({ [f.key]: e.target.value })}>
+                                    {autoOpts}
+                                    {sbiOpts(f.key.endsWith('Ref') || f.key === 'sbiConvCol' ? openDrawerInfo.docType : sbiMainDoc, drawerVal[f.key] || '').map((o) => <option key={o} value={o}>{o}</option>)}
+                                  </select>
+                                </div>
+                              ))}
                             </div>
-                          ))}
+                          </details>
                         </div>
                       </div>
                     );
