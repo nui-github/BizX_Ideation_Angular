@@ -347,7 +347,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   **Rule page header + self-compare (same day):** under the title, selects "จับคู่เอกสารด้วยฟิลด์" (`activeRule.matchField`, options =
   every schema field in the matrix) and "นับรายการจาก" (`activeRule.countFrom`, options = the rule's Doc Types, blank = system guesses),
   with the UAT hint texts. Button "เปลี่ยนเป็นชื่อกลาง" opens a confirm modal that is a **placeholder** (shows the flow, changes no data;
-  the real UAT behaviour was not clicked/verified). Row editor has "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" on every column (`selfCmpField`,
+  the real UAT behaviour was not clicked/verified). Row editor has "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" on the main-document column only (`selfCmpField`,
   `selfCmpType` limited to none/exact/number/existence/date, no ⚙ drawer); the saved cell shows a "vs field in this doc" chip.
   **Self-compare is main-document only (2026-12-21):** the "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" option and the cell chip show only on the
   column ticked "เอกสารหลัก"; un-ticking / moving the main doc clears `selfCmpField` / `selfCmpType` on the other columns.
