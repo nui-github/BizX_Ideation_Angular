@@ -3044,7 +3044,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 </span>
                               )}
                             </summary>
-                            <div className="grid grid-cols-2 gap-3 mt-3">
+                            <div className="flex flex-col gap-3 mt-3">
                               {advanced.map((f) => (
                                 <div key={f.key} className="flex flex-col gap-1">
                                   <label className={lbl}>{th ? f.label : f.labelEn}</label>
