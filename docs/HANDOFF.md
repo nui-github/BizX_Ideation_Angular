@@ -386,6 +386,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   page does not read it. Copy rules followed: no slang such as "เป๊ะ" (now "ตรงกันทุกตัวอักษร" / "เท่ากันพอดี"), nothing too formal;
   the drawer's confirm button (shared by every type) is "บันทึก" like UAT, and the Existence drawer says
   'ไม่มีการตั้งค่าเพิ่มเติม — กด "บันทึก" เพื่อยืนยัน'.
+  **ITEM MATCH drawer copy (same day):** reworded in plain Thai only (when-to-use box, steps 1-3, summary); layout and options unchanged.
   **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ", ITEM MATCH drawer steps 3-5 (not found,
   total-quantity check, match by item code; drawer not re-checked against UAT yet).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows

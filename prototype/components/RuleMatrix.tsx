@@ -2417,7 +2417,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {th
-                              ? <>ใช้เมื่อเอกสารนี้ <strong>รวมรายการ</strong>ไว้ ทำให้มี <strong>จำนวนแถวน้อยกว่า</strong>เอกสารอ้างอิง แต่ <strong>ชื่อรายการเหมือนหรือคล้ายกัน</strong> — เอกสารอ้างอิงอาจมีรายละเอียดต่อท้าย เช่น สี ไซส์ รุ่น หรืองวด ระบบจะจับคู่แถวให้ แล้วตารางเทียบจะมีแถวเท่ากับรายการในเอกสารอ้างอิงพอดี ใช้ได้กับเอกสารทุกประเภทที่มีรายการเป็นแถว เช่น ใบแจ้งหนี้ ใบเสนอราคา ใบเคลม หรือสัญญา</>
+                              ? <>ใช้เมื่อเอกสารนี้ <strong>รวมสินค้าหลายรายการไว้ในแถวเดียว</strong> ทำให้มี<strong>แถวน้อยกว่า</strong>เอกสารอ้างอิง แต่ <strong>ชื่อสินค้าเหมือนหรือคล้ายกัน</strong> เช่น เอกสารอ้างอิงเขียนต่อท้ายด้วยสี ไซส์ หรือรุ่น ระบบจะจับคู่แถวให้ ตารางเทียบจึงมีจำนวนแถวเท่ากับรายการในเอกสารอ้างอิง ใช้ได้กับทุกเอกสารที่เป็นรายการสินค้า เช่น ใบแจ้งหนี้ ใบเสนอราคา ใบเคลม หรือสัญญา</>
                               : <>Use this when this document <strong>groups lines together</strong> and so has <strong>fewer lines</strong> than the reference document, but the <strong>item names are the same or similar</strong> — the reference may add details such as colour, size, model or period. Lines are paired up so the comparison table has exactly one row per reference item. Works for any document that lists items as lines — invoices, quotations, claims, contracts…</>}
                           </p>
                         </div>
@@ -2444,14 +2444,14 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             </div>
                           </div>
                           <span className="text-[10px] font-medium text-slate-400 leading-snug">
-                            {th ? 'แถวเดียวใช้ได้กับหลายรายการ แล้วค่าอื่นของแถวนั้น (เช่น รหัส ราคา หมวด) จะถูกนำไปเทียบกับแต่ละรายการของเอกสารอ้างอิง' : 'One line can serve several items, and its other values (e.g. code, price, category) are compared with each of those reference items.'}
+                            {th ? 'แถวเดียวในเอกสารนี้ใช้เทียบได้หลายรายการ ค่าอื่นในแถวนั้น (เช่น รหัส ราคา หมวด) จะถูกนำไปเทียบกับทุกรายการที่จับคู่ได้' : 'One line can serve several items, and its other values (e.g. code, price, category) are compared with each of those reference items.'}
                           </span>
                         </div>
 
                         {/* 1. rows come from */}
                         <div className="bg-[#F0FDF4]/80 border border-[#DCFCE7] p-4 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
                           <span className="text-[10px] font-black text-[#166534] uppercase tracking-wider select-none">
-                            {th ? '1. แถวในตารางเทียบยึดจากเอกสารไหน' : '1. Which document sets the rows of the table'}
+                            {th ? '1. ให้ตารางเทียบมีแถวตามเอกสารไหน' : '1. Which document sets the rows of the table'}
                           </span>
                           <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1">
@@ -2467,7 +2467,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </select>
                             </div>
                             <div className="flex flex-col gap-1">
-                              <label className={sectionTitle}>{th ? 'ฟิลด์ชื่อรายการ' : 'Item-name field'}</label>
+                              <label className={sectionTitle}>{th ? 'ฟิลด์ที่เก็บชื่อรายการ' : 'Item-name field'}</label>
                               <select
                                 className={selectClass}
                                 style={{ borderRadius: '4px' }}
@@ -2484,28 +2484,28 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* 2. how to pair names */}
                         <div className="flex flex-col gap-2">
                           <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider select-none">
-                            {th ? '2. จับคู่ชื่อรายการอย่างไร' : '2. How to pair the names'}
+                            {th ? '2. จับคู่ชื่อรายการแบบไหน' : '2. How to pair the names'}
                           </span>
                           {choiceCard(
                             imMode === 'CONTAINS',
                             () => setIm({ imMatchMode: 'CONTAINS' }),
-                            th ? 'ชื่อในเอกสารนี้ อยู่ในชื่อรายการของเอกสารอ้างอิง (แนะนำ)' : 'Name here appears inside the reference item name (recommended)',
-                            th ? '"Item A" จับคู่กับ "Item A / Black / M" ได้ แต่ไม่จับกับ "Big Item A" เพราะเทียบเป็นคำเต็ม' : '"Item A" pairs with "Item A / Black / M" but not with "Big Item A" — whole words only'
+                            th ? 'ชื่อในเอกสารนี้อยู่ในชื่อรายการของเอกสารอ้างอิง (แนะนำ)' : 'Name here appears inside the reference item name (recommended)',
+                            th ? 'เช่น "Item A" จับคู่กับ "Item A / Black / M" ได้ แต่ไม่จับคู่กับ "Big Item A" เพราะดูเป็นคำเต็ม' : '"Item A" pairs with "Item A / Black / M" but not with "Big Item A" — whole words only'
                           )}
                           {choiceCard(
                             imMode === 'STARTS',
                             () => setIm({ imMatchMode: 'STARTS' }),
-                            th ? 'ชื่อรายการอ้างอิงขึ้นต้นด้วยชื่อในเอกสารนี้' : 'Reference item name starts with the name here',
-                            th ? 'เข้มกว่าข้อบน — ชื่อต้องอยู่ต้นประโยค ไม่ใช่กลางประโยค' : 'Stricter — the name must be at the start, not somewhere in the middle'
+                            th ? 'ชื่อรายการในเอกสารอ้างอิงขึ้นต้นด้วยชื่อในเอกสารนี้' : 'Reference item name starts with the name here',
+                            th ? 'เข้มกว่าข้อแรก ชื่อต้องอยู่ที่ต้นข้อความเท่านั้น' : 'Stricter — the name must be at the start, not somewhere in the middle'
                           )}
                           {choiceCard(
                             imMode === 'EXACT',
                             () => setIm({ imMatchMode: 'EXACT' }),
                             th ? 'ชื่อเหมือนกันทุกตัวอักษร' : 'Names are identical',
-                            th ? 'ใช้เมื่อสองเอกสารเขียนชื่อรายการเหมือนกันทุกตัวอักษร ถ้าเอกสารอ้างอิงมีรายละเอียดต่อท้ายจะจับคู่ไม่ได้' : 'Only when both documents write the name the same; extra detail after the name will not pair'
+                            th ? 'ใช้เมื่อสองเอกสารเขียนชื่อเหมือนกันทุกตัว ถ้าเอกสารอ้างอิงมีคำต่อท้ายจะจับคู่ไม่ได้' : 'Only when both documents write the name the same; extra detail after the name will not pair'
                           )}
                           <span className="text-[10px] font-medium text-slate-400">
-                            {th ? 'ไม่สนตัวพิมพ์เล็ก-ใหญ่ และช่องว่างซ้ำ' : 'Letter case and extra spaces are ignored'}
+                            {th ? 'พิมพ์เล็ก-ใหญ่ และเว้นวรรคซ้ำ ไม่มีผลต่อการจับคู่' : 'Letter case and extra spaces are ignored'}
                           </span>
                         </div>
 
@@ -2517,14 +2517,14 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           {choiceCard(
                             imUnmatched === 'REVIEW',
                             () => setIm({ imUnmatched: 'REVIEW' }),
-                            th ? 'ให้ผู้ตรวจสอบเช็กเอง' : 'Ask a reviewer to check',
+                            th ? 'ให้ผู้ตรวจสอบดูเอง' : 'Ask a reviewer to check',
                             th ? 'รายการนั้นขึ้นเป็น "ไม่ตรงกัน" พร้อมข้อความว่าไม่พบใน ' + thisDoc : 'The item is shown as a mismatch, saying it was not found in ' + thisDoc
                           )}
                           {choiceCard(
                             imUnmatched === 'SKIP',
                             () => setIm({ imUnmatched: 'SKIP' }),
                             th ? 'ข้ามรายการนั้น' : 'Skip that item',
-                            th ? 'เว้นว่างไว้ ไม่นับเป็นไม่ตรงกัน' : 'Leave it blank, not counted as a mismatch'
+                            th ? 'เว้นว่างไว้ และไม่นับว่าไม่ตรงกัน' : 'Leave it blank, not counted as a mismatch'
                           )}
                         </div>
 
@@ -2536,8 +2536,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <ol className="text-xs font-bold text-slate-600 leading-relaxed list-decimal pl-4 flex flex-col gap-1">
                             <li>{th ? 'ตารางเทียบมีแถวเท่ากับรายการใน' : 'The table has one row per item in'} <span className="text-[#166534]">{refName}</span></li>
                             <li>{th ? 'แต่ละรายการ หาแถวใน' : 'For each item, find the line in'} <span className="text-[#1E40AF]">{thisDoc}</span> {th ? 'ที่ชื่อรายการ' : 'whose name'} <span className="text-[#1E40AF]">{modeText}</span></li>
-                            <li>{th ? 'ถ้าเจอ นำค่าอื่นของแถวนั้น (เช่น รหัส ราคา หมวด) มาเทียบกับรายการนั้น — แถวเดียวใช้ได้หลายรายการ' : 'If found, its other values (e.g. code, price, category) are compared with that item — one line can serve several items'}</li>
-                            <li className="text-amber-700">{th ? 'ถ้าไม่เจอ → ' : 'If not found → '}{imUnmatched === 'REVIEW' ? (th ? 'ให้ผู้ตรวจสอบเช็กเอง' : 'ask a reviewer') : (th ? 'ข้ามรายการนั้น' : 'skip the item')}</li>
+                            <li>{th ? 'ถ้าเจอ ระบบนำค่าอื่นในแถวนั้น (เช่น รหัส ราคา หมวด) ไปเทียบกับรายการนั้น แถวเดียวใช้ได้หลายรายการ' : 'If found, its other values (e.g. code, price, category) are compared with that item — one line can serve several items'}</li>
+                            <li className="text-amber-700">{th ? 'ถ้าไม่เจอ → ' : 'If not found → '}{imUnmatched === 'REVIEW' ? (th ? 'ให้ผู้ตรวจสอบดูเอง' : 'ask a reviewer') : (th ? 'ข้ามรายการนั้น' : 'skip the item')}</li>
                           </ol>
                         </div>
                       </div>
