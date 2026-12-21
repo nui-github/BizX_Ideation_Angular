@@ -339,6 +339,14 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   header chip, group note and the form subtitle now name the real source document / mode instead of a fixed "Packing List" / "adds up".
   **Compare table colours (same day):** a row with only its Main value counts as matched (green); empty cells of uploaded docs
   and cells of docs not uploaded yet ("-") also take the row colour (`rowTint`).
+- **Compare-rule types aligned with UAT (2026-12-21)** (`prototype/components/RuleMatrix.tsx`): the rule-type dropdown, legend, cell
+  labels and options drawer now match the UAT Comparison Rules page (11 types + ITEM MATCH). Removed the demo-only Fuzzy, Nearly and
+  Cross-flow carry types. Added `HS_CODE` (drawer: 6 / 8 digits, `hsDigits`) and `SUM_BY_ITEM` "รวมยอดตามรายการ" (drawer: group-by
+  fields, exact/prefix code match, base unit + unit aliases + unit conversion table, tolerance, 7 optional column pickers;
+  state in `sbi*` keys). Surveyed read-only on UAT (nothing saved). **Still missing vs UAT:** page-header selects "จับคู่เอกสารด้วยฟิลด์"
+  / "นับรายการจาก", button "เปลี่ยนเป็นชื่อกลาง", per-column "เทียบกับฟิลด์อื่นในเอกสารนี้", Array Item Matching Auto / Key + order and
+  "ระดับแถวที่เทียบ", ITEM MATCH steps 3-5 (not found, total-quantity check, match by item code), Value-groups "contains in text" toggle,
+  Master Lookup dataset select, Bilingual preset buttons / slider.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips

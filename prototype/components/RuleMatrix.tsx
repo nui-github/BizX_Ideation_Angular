@@ -258,11 +258,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
     switch (type) {
       case 'EXACT': 
         return language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)';
-      case 'NEARLY':
-      case 'SYNONYM': 
-        return 'Nearly (NEARLY)';
-      case 'FUZZY':
-        return language === 'TH' ? 'ใกล้เคียงกัน (FUZZY)' : 'Fuzzy match (FUZZY)';
       case 'BILINGUAL':
         return language === 'TH' ? 'Bilingual (แปลความหมาย)' : 'Bilingual (BILINGUAL)';
       case 'NUMBER_WORD':
@@ -279,8 +274,10 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
         return language === 'TH' ? 'จับคู่รายการตามชื่อ (ITEM MATCH)' : 'Match items by name (ITEM_MATCH)';
       case 'DATE_NORMALIZATION':
         return language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date (DATE_NORMALIZATION)';
-      case 'CROSS_FLOW_CARRY':
-        return language === 'TH' ? 'ส่งผ่านค่า (CROSS-FLOW CARRY)' : 'Cross-flow carry (CROSS_FLOW_CARRY)';
+      case 'HS_CODE':
+        return language === 'TH' ? 'เทียบรหัส HS (HS CODE)' : 'HS code (HS_CODE)';
+      case 'SUM_BY_ITEM':
+        return language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item (SUM_BY_ITEM)';
       case 'NONE':
         return language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison';
       case '':
@@ -559,7 +556,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 -mt-4 -mb-2 px-1">
         {[
           { color: 'bg-emerald-500', label: language === 'TH' ? 'ตรงกัน' : 'Exact' },
-          { color: 'bg-purple-500', label: language === 'TH' ? 'ใกล้เคียงกัน' : 'Fuzzy' },
           { color: 'bg-indigo-500', label: 'Bilingual' },
           { color: 'bg-sky-500', label: language === 'TH' ? 'เลข/คำอ่าน' : 'Number/Word' },
           { color: 'bg-orange-500', label: language === 'TH' ? 'ความมีอยู่' : 'Existence' },
@@ -567,6 +563,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
           { color: 'bg-pink-500', label: language === 'TH' ? 'ตามเงื่อนไข' : 'Conditional' },
           { color: 'bg-lime-500', label: language === 'TH' ? 'จับคู่รายการตามชื่อ' : 'Item Match' },
           { color: 'bg-amber-500', label: language === 'TH' ? 'วันที่' : 'Date' },
+          { color: 'bg-fuchsia-500', label: language === 'TH' ? 'รหัส HS' : 'HS Code' },
+          { color: 'bg-violet-500', label: language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item' },
           { color: 'bg-slate-400', label: language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison' },
         ].map((item, idx) => (
           <div key={idx} className="flex items-center gap-1">
@@ -1123,14 +1121,14 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         <select 
                                           className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-[10px] font-bold text-slate-700 focus:border-blue-400 outline-none transition-colors"
                                           style={{ borderRadius: '4px' }}
-                                          value={currentVal?.type === 'SYNONYM' ? 'NEARLY' : (currentVal?.type || '')}
+                                          value={currentVal?.type || ''}
                                           onChange={(e) => {
                                              const typeVal = e.target.value;
                                              const newValues = [...editFormData.values];
                                              newValues[vIdx] = {
                                                ...newValues[vIdx],
                                                type: typeVal,
-                                               ...(typeVal === 'FUZZY' && newValues[vIdx].threshold === undefined ? { threshold: 80 } : {}),
+                                               ...(typeVal === 'BILINGUAL' && newValues[vIdx].threshold === undefined ? { threshold: 80 } : {}),
                                                ...(typeVal === 'VALUE_GROUPS' && !newValues[vIdx].vgCases ? {
                                                  vgRefDoc: activeRule.docTypes.find((d: string) => /lading|b\/l/i.test(d) && d !== activeRule.docTypes[vIdx]) || '',
                                                  vgRefField: '',
@@ -1164,17 +1162,18 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           }}
                                         >
                                           <option value="" disabled hidden>{language === 'TH' ? 'เลือกวิธีการเปรียบเทียบ' : 'Select Style'}</option>
-                                          <option value="NONE">{language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison'}</option>
                                           <option value="EXACT">{language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)'}</option>
-                                          <option value="FUZZY">{language === 'TH' ? 'ใกล้เคียงกัน (FUZZY)' : 'Fuzzy match (FUZZY)'}</option>
                                           <option value="BILINGUAL">{language === 'TH' ? 'Bilingual (AI แปลความหมาย)' : 'Bilingual'}</option>
                                           <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน (NUMBER/WORD)' : 'Number / Word'}</option>
                                           <option value="EXISTENCE">{language === 'TH' ? 'ความมีอยู่ (EXISTENCE)' : 'Existence'}</option>
                                           <option value="MASTER_LOOKUP">{language === 'TH' ? 'Master lookup (ฐานข้อมูล)' : 'Master lookup'}</option>
                                           <option value="CONDITIONAL">{language === 'TH' ? 'เปรียบเทียบตามเงื่อนไข (CONDITIONAL)' : 'Conditional'}</option>
                                           <option value="VALUE_GROUPS">{language === 'TH' ? 'เทียบตามกลุ่มค่า (VALUE GROUPS)' : 'Value groups'}</option>
-                                          <option value="ITEM_MATCH">{language === 'TH' ? 'จับคู่รายการตามชื่อ (ITEM MATCH)' : 'Match items by name'}</option>
                                           <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date normalization'}</option>
+                                          <option value="HS_CODE">{language === 'TH' ? 'เทียบรหัส HS (HS CODE)' : 'HS code'}</option>
+                                          <option value="SUM_BY_ITEM">{language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item'}</option>
+                                          <option value="ITEM_MATCH">{language === 'TH' ? 'จับคู่รายการตามชื่อ (ITEM MATCH)' : 'Match items by name'}</option>
+                                          <option value="NONE">{language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison'}</option>
                                         </select>
                                         {currentVal?.type && currentVal?.type !== 'NONE' && (
                                           <button
@@ -1254,8 +1253,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                       <div className={`inline-flex items-center justify-center w-full min-w-[100px] px-2 py-1.5 rounded-md text-[9px] font-bold tracking-tight uppercase ${
                                       val?.type === 'EXACT' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 
                                       val?.type === 'BILINGUAL' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' :
-                                      (val?.type === 'SYNONYM' || val?.type === 'NEARLY') ? 'bg-amber-50 text-amber-700 border-amber-200' : 
-                                      val?.type === 'FUZZY' ? 'bg-purple-50 text-purple-700 border-purple-200' : 
                                       val?.type === 'NUMBER_WORD' ? 'bg-sky-50 text-sky-700 border-sky-200' :
                                       val?.type === 'EXISTENCE' ? 'bg-orange-50 text-orange-700 border-orange-200' :
                                       val?.type === 'MASTER_LOOKUP' ? 'bg-rose-50 text-rose-700 border-rose-200' :
@@ -1263,7 +1260,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                       val?.type === 'VALUE_GROUPS' ? 'bg-cyan-50 text-cyan-700 border-cyan-200' :
                                       val?.type === 'ITEM_MATCH' ? 'bg-lime-50 text-lime-700 border-lime-200' :
                                       val?.type === 'DATE_NORMALIZATION' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                      val?.type === 'CROSS_FLOW_CARRY' ? 'bg-teal-50 text-teal-700 border-teal-200' :
+                                      val?.type === 'HS_CODE' ? 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' :
+                                      val?.type === 'SUM_BY_ITEM' ? 'bg-violet-50 text-violet-700 border-violet-200' :
                                       val?.type === 'NONE' ? 'bg-slate-100 text-slate-500 border-slate-300' :
                                       'bg-slate-50 text-slate-400 border-slate-200'
                                     } border`}>
@@ -1276,9 +1274,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
 
                                       switch (type) {
                                         case 'BILINGUAL':
-                                        case 'SYNONYM':
-                                        case 'NEARLY':
-                                        case 'FUZZY':
                                           return (
                                             <div className="flex items-center justify-center gap-1 mt-1.5 text-[8px] font-black text-slate-500 bg-slate-100/80 px-1.5 py-0.5 rounded-lg border border-slate-200/50">
                                               <ShieldCheck size={10} className="text-blue-500 shrink-0" />
@@ -1343,11 +1338,17 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                               </div>
                                             </div>
                                           );
-                                        case 'CROSS_FLOW_CARRY':
+                                        case 'HS_CODE':
                                           return (
-                                            <div className="flex flex-col items-center gap-0.5 mt-1.5 text-[8px] font-black text-teal-600 bg-teal-50 px-1.5 py-1 rounded border border-teal-200/40 text-center max-w-full">
-                                              <div className="opacity-80">Carry:</div>
-                                              <div className="text-[7px] text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis max-w-[100px] font-bold">{val.carryRule || 'PO Flow'}</div>
+                                            <div className="flex items-center justify-center gap-1 mt-1.5 text-[8px] font-black text-fuchsia-700 bg-fuchsia-50 px-1.5 py-0.5 rounded border border-fuchsia-200/50">
+                                              <span>{language === 'TH' ? `HS ${val.hsDigits === 8 ? 8 : 6} หลัก` : `HS ${val.hsDigits === 8 ? 8 : 6} digits`}</span>
+                                            </div>
+                                          );
+                                        case 'SUM_BY_ITEM':
+                                          return (
+                                            <div className="flex flex-col gap-0.5 mt-1.5 text-[7.5px] font-black text-violet-700 bg-violet-50/70 px-1.5 py-1 rounded border border-violet-200/60 text-left w-full overflow-hidden">
+                                              <div className="font-bold truncate">{language === 'TH' ? 'หน่วยฐาน' : 'Base unit'}: {val.sbiBaseUnit ?? 'PC'}</div>
+                                              <div className="font-bold truncate border-t border-violet-200/40 pt-0.5 mt-0.5">Tolerance: {val.sbiTolerance ?? 0}</div>
                                             </div>
                                           );
                                         default:
@@ -1712,105 +1713,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                       </div>
                     );
 
-                  case 'FUZZY':
-                    return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">
-                            {language === 'TH' ? 'จับคู่แบบใกล้เคียง (Fuzzy Match)' : 'Fuzzy Match Settings'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                            {language === 'TH'
-                              ? 'เทียบข้อความเป็นเปอร์เซ็นต์ความคล้าย ไม่ต้องตรงกันทุกตัวอักษร รองรับพิมพ์ผิด/สะกดคลาดเคลื่อนเล็กน้อย ยิ่งตั้ง threshold สูง ยิ่งต้องคล้ายกันมาก'
-                              : 'Compares text as a similarity percentage — doesn\'t need an exact character match, so small typos are tolerated. Higher threshold means the two values must be more alike.'}
-                          </p>
-
-                          <div className="flex items-center justify-between w-full mb-2">
-                            <span className="text-xs font-black text-slate-500 uppercase tracking-widest">
-                              {language === 'TH' ? 'ความถูกต้อง (Threshold)' : 'Threshold'}
-                            </span>
-                            <span className="text-sm font-black text-blue-600">
-                              {drawerVal.threshold !== undefined ? drawerVal.threshold : 80}%
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-3 w-full mb-4">
-                            <input
-                              type="range"
-                              min="0"
-                              max="100"
-                              step="5"
-                              className="flex-1 accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer"
-                              value={drawerVal.threshold !== undefined ? drawerVal.threshold : 80}
-                              onChange={(e) => {
-                                const valNum = parseInt(e.target.value) || 0;
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = {
-                                  ...newValues[openDrawerInfo.colIdx],
-                                  threshold: valNum
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            />
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              className="w-12 bg-white border border-slate-200 p-1 text-center text-xs font-black text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              style={{ borderRadius: '4px' }}
-                              value={drawerVal.threshold !== undefined ? drawerVal.threshold : 80}
-                              onChange={(e) => {
-                                let valNum = parseInt(e.target.value);
-                                if (isNaN(valNum)) valNum = 0;
-                                if (valNum < 0) valNum = 0;
-                                if (valNum > 100) valNum = 100;
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = {
-                                  ...newValues[openDrawerInfo.colIdx],
-                                  threshold: valNum
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            />
-                          </div>
-
-                          <div className="flex gap-1.5 w-full justify-between mb-2">
-                            {[10, 30, 50, 80, 100].map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => {
-                                  const newValues = [...editFormData.values];
-                                  newValues[openDrawerInfo.colIdx] = {
-                                    ...newValues[openDrawerInfo.colIdx],
-                                    threshold: preset
-                                  };
-                                  setEditFormData({...editFormData, values: newValues});
-                                }}
-                                className={`flex-1 py-1 rounded-[4px] text-xs font-bold border transition-all cursor-pointer ${
-                                  (drawerVal.threshold !== undefined ? drawerVal.threshold : 80) === preset
-                                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                                    : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
-                                }`}
-                                style={{ borderRadius: '4px' }}
-                              >
-                                {preset}%
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="p-4 bg-amber-50 border border-amber-100 text-xs text-amber-700 font-bold flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                          <div>✓ {language === 'TH' ? 'คล้ายกันถึงเกณฑ์ที่ตั้งไว้ → ถือว่า Matched' : 'Similar enough to meet the threshold -> Matched'}</div>
-                          <div>✓ {language === 'TH' ? 'คล้ายกันไม่ถึงเกณฑ์ → ถือว่า Mismatched' : 'Not similar enough -> Mismatched'}</div>
-                          <div className="text-slate-400 font-medium">{language === 'TH' ? '(ตั้ง threshold ต่ำ = เทียบหลวมๆ ผ่านง่าย, ตั้งสูง = เทียบเข้มงวด ต้องคล้ายกันมากๆ ถึงจะผ่าน)' : '(a lower threshold matches more loosely; a higher one demands a closer match)'}</div>
-                        </div>
-                      </div>
-                    );
-
                   case 'BILINGUAL':
-                  case 'NEARLY':
-                  case 'SYNONYM':
                     const isBilingual = type === 'BILINGUAL';
                     return (
                       <div className="flex flex-col gap-4">
@@ -2905,72 +2808,170 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                       </div>
                     );
 
-                  case 'CROSS_FLOW_CARRY':
+                  case 'HS_CODE': {
+                    const th = language === 'TH';
+                    const hsDigits: 6 | 8 = drawerVal.hsDigits === 8 ? 8 : 6;
                     return (
                       <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-4" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block">
-                            {language === 'TH' ? 'ดึงค่าข้ามโฟลว์ (Carry)' : 'Cross Flow Carry Settings'}
-                          </span>
-                          
-                          <div className="w-full flex flex-col gap-1">
-                            <span className="text-[10px] font-black text-slate-500">
-                              {language === 'TH' ? 'เลือกต้นทางโฟลว์ (Source Rule)' : 'Source Flow Rule'}
-                            </span>
-                            <select 
-                              className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-blue-500"
-                              style={{ borderRadius: '4px' }}
-                              value={drawerVal.carryRule || 'PO Verifier Flow'}
-                              onChange={(e) => {
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  carryRule: e.target.value 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            >
-                              <option value="PO Verifier Flow">PO Verifier Flow</option>
-                              <option value="Supplier Shipment Hub">Supplier Shipment Hub</option>
-                              <option value="Gate Pass Rule">Gate Pass Rule</option>
-                              <option value="Custom Clearance Rule">Custom Clearance Rule</option>
-                            </select>
-                          </div>
-
-                          <div className="w-full flex flex-col gap-1">
-                            <span className="text-[10px] font-black text-slate-500">
-                              {language === 'TH' ? 'ฟิลด์เป้าหมายดึงข้อมูล' : 'Source Field Name'}
-                            </span>
-                            <select 
-                              className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-blue-500"
-                              style={{ borderRadius: '4px' }}
-                              value={drawerVal.carryField || 'B/L No'}
-                              onChange={(e) => {
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  carryField: e.target.value 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            >
-                              <option value="B/L No">B/L No</option>
-                              <option value="Total Pieces">Total Pieces</option>
-                              <option value="Gross Weight font-bold">Gross Weight</option>
-                              {allRuleFields.filter((f: string) => f !== 'B/L No' && f !== 'Total Pieces' && f !== 'Gross Weight').map((f: string) => (
-                                <option key={f} value={f}>{f}</option>
-                              ))}
-                            </select>
-                          </div>
+                        <div className="p-4 bg-sky-50 border border-sky-100 flex flex-col gap-1" style={{ borderRadius: '8px' }}>
+                          <span className="text-sm font-black text-slate-700">{th ? 'เทียบรหัส HS (HS CODE)' : 'HS code compare (HS CODE)'}</span>
+                          <span className="text-xs text-slate-500 leading-relaxed">{th ? 'เทียบเฉพาะหลักแรกของพิกัด HS ทั้งสองฝั่ง' : 'Compares only the leading digits of the HS code on both sides'}</span>
                         </div>
-
-                        <div className="p-4 bg-teal-50 border border-teal-100 text-xs text-teal-800 font-bold flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                          <div>• {language === 'TH' ? 'ไม่ดึงข้อมูลซ้ำช้อนจากเอกสารใหม่' : 'Does not re-extract from target'}</div>
-                          <div>• {language === 'TH' ? 'ใช้ค่าที่ user confirm ใน source rule' : 'Takes confirmed values from source rule'}</div>
-                          <div>• {language === 'TH' ? 'แบบ Exact → mismatch user เลือก source' : 'Matches dest via Exact'}</div>
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">{th ? 'เทียบกี่หลัก' : 'Digits to compare'}</span>
+                          <select
+                            className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
+                            style={{ borderRadius: '4px' }}
+                            value={hsDigits}
+                            onChange={(e) => {
+                              const newValues = [...editFormData.values];
+                              newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], hsDigits: Number(e.target.value) === 8 ? 8 : 6 };
+                              setEditFormData({ ...editFormData, values: newValues });
+                            }}
+                          >
+                            <option value={6}>{th ? '6 หลัก (พิกัดระดับประเภทย่อย)' : '6 digits (subheading)'}</option>
+                            <option value={8}>{th ? '8 หลัก (พิกัดศุลกากรไทย)' : '8 digits (Thai customs tariff)'}</option>
+                          </select>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">
+                            {th ? 'อ่านข้ามจุด ช่องว่าง และเลข 0 นำหน้าที่ระบบศุลกากรเติมมา เช่น "000062034300" = "6203.43" = "620343"' : 'Ignores dots, spaces and the leading zeros customs systems pad on, e.g. "000062034300" = "6203.43" = "620343"'}
+                          </span>
                         </div>
                       </div>
                     );
+                  }
+
+                  case 'SUM_BY_ITEM': {
+                    const th = language === 'TH';
+                    const sbiMainIdx = editFormData.values.findIndex((v: any) => v?.isMain);
+                    const sbiMainDoc = sbiMainIdx === -1 ? '' : activeRule.docTypes[sbiMainIdx];
+                    const sbiOpts = (doc: string, cur: string): string[] => Array.from(new Set([
+                      ...(doc ? getLabelsForDocTypeAndSchema(doc, '') : []),
+                      ...allRuleFields,
+                      ...(cur ? [cur] : [])
+                    ]));
+                    const sbiAliases: { from: string; to: string }[] = drawerVal.sbiAliases || [{ from: 'ST', to: 'PC' }, { from: 'PCS', to: 'PC' }, { from: 'KAR', to: 'CAR' }];
+                    const sbiConv: { unit: string; factor: number }[] = drawerVal.sbiConv || [{ unit: 'DZ', factor: 12 }];
+                    const sbiBase: string = drawerVal.sbiBaseUnit ?? 'PC';
+                    const sbiCode: 'EXACT' | 'PREFIX' = drawerVal.sbiCodeMode === 'PREFIX' ? 'PREFIX' : 'EXACT';
+                    const setSbi = (patch: any) => {
+                      const newValues = [...editFormData.values];
+                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], ...patch };
+                      setEditFormData({ ...editFormData, values: newValues });
+                    };
+                    const sec = 'text-xs font-black text-slate-700 select-none';
+                    const lbl = 'text-[10px] font-black text-slate-500 uppercase tracking-widest select-none';
+                    const inp = 'w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none';
+                    const autoOpts = (
+                      <>
+                        <option value="">{th ? 'ให้ระบบเดาเอง' : 'Let the system guess'}</option>
+                      </>
+                    );
+                    const advanced: { key: string; label: string; labelEn: string }[] = [
+                      { key: 'sbiUnitColMain', label: 'คอลัมน์หน่วย (เอกสารหลัก)', labelEn: 'Unit column (main document)' },
+                      { key: 'sbiUnitColRef', label: 'คอลัมน์หน่วย (เอกสารที่เทียบ)', labelEn: 'Unit column (compared document)' },
+                      { key: 'sbiInvColMain', label: 'เลขที่ invoice ของแถว (เอกสารหลัก)', labelEn: 'Row invoice no. (main document)' },
+                      { key: 'sbiInvColRef', label: 'เลขที่ invoice ของแถว (เอกสารที่เทียบ)', labelEn: 'Row invoice no. (compared document)' },
+                      { key: 'sbiConvCol', label: 'คอลัมน์ที่พิมพ์ค่าแปลงหน่วย', labelEn: 'Column printing the unit conversion' },
+                      { key: 'sbiLineMain', label: 'เลขบรรทัด (เอกสารหลัก)', labelEn: 'Line no. (main document)' },
+                      { key: 'sbiLineRef', label: 'เลขบรรทัด (เอกสารที่เทียบ)', labelEn: 'Line no. (compared document)' },
+                    ];
+                    return (
+                      <div className="flex flex-col gap-5">
+                        <div className="p-4 bg-sky-50 border border-sky-100 flex flex-col gap-1" style={{ borderRadius: '8px' }}>
+                          <span className="text-sm font-black text-slate-700">{th ? 'รวมยอดตามรายการ + แปลงหน่วย' : 'Sum by item + unit conversion'}</span>
+                          <span className="text-xs text-slate-500 leading-relaxed">{th ? 'รวมจำนวนของสินค้าเดียวกันในเอกสารทั้งสองใบ แล้วเทียบผลรวมต่อผลรวม เช่น invoice เขียน 35 PC บรรทัดเดียว ส่วน packing list กระจายเป็น 20 + 9 + 6 ST' : 'Adds up the same item across both documents and compares total to total, e.g. the invoice says 35 PC on one line while the packing list splits it into 20 + 9 + 6 ST'}</span>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <span className={sec}>{th ? '1. จับกลุ่มด้วยอะไร' : '1. Group by'}</span>
+                          <div className="flex flex-col gap-1">
+                            <label className={lbl}>{th ? 'ฝั่งเอกสารหลัก' : 'Main document side'}{sbiMainDoc ? ` (${sbiMainDoc})` : ''}</label>
+                            <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyMain || ''} onChange={(e) => setSbi({ sbiKeyMain: e.target.value })}>
+                              <option value="">{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                              {sbiOpts(sbiMainDoc, drawerVal.sbiKeyMain || '').map((f) => <option key={f} value={f}>{f}</option>)}
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <label className={lbl}>{th ? 'ฝั่งเอกสารที่เทียบ' : 'Compared document side'} ({openDrawerInfo.docType})</label>
+                            <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyRef || ''} onChange={(e) => setSbi({ sbiKeyRef: e.target.value })}>
+                              <option value="">{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                              {sbiOpts(openDrawerInfo.docType, drawerVal.sbiKeyRef || '').map((f) => <option key={f} value={f}>{f}</option>)}
+                            </select>
+                          </div>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เลือกฟิลด์ให้ตรงลำดับกันทั้งสองฝั่ง เช่น รหัสสินค้า แล้วตามด้วยชื่อสินค้า' : 'Pick the fields in the same order on both sides, e.g. item code then item name'}</span>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <span className={sec}>{th ? '2. รหัสสองใบเขียนไม่เหมือนกัน' : '2. Codes written differently on the two documents'}</span>
+                          <div className="flex items-center gap-5">
+                            {([
+                              ['EXACT', th ? 'ต้องตรงกันพอดี' : 'Must match exactly'],
+                              ['PREFIX', th ? 'ขึ้นต้นเหมือนกันก็ถือว่าใช่' : 'Same start counts as a match'],
+                            ] as const).map(([k, text]) => (
+                              <label key={k} className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
+                                <input type="radio" name={`sbiCode-${openDrawerInfo.rowId}-${openDrawerInfo.colIdx}`} checked={sbiCode === k} onChange={() => setSbi({ sbiCodeMode: k })} className="w-3.5 h-3.5 accent-blue-600 cursor-pointer" />
+                                <span>{text}</span>
+                              </label>
+                            ))}
+                          </div>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'ขึ้นต้นเหมือนกัน: 232026 เข้ากลุ่มเดียวกับ 232026-U20-11 แต่ 2320 ไม่เข้า' : 'Same start: 232026 joins the group of 232026-U20-11, but 2320 does not'}</span>
+                        </div>
+
+                        <div className="flex flex-col gap-3">
+                          <span className={sec}>{th ? '3. หน่วย' : '3. Units'}</span>
+                          <div className="flex flex-col gap-1">
+                            <label className={lbl}>{th ? 'หน่วยฐาน' : 'Base unit'}</label>
+                            <input className={inp} style={{ borderRadius: '4px' }} placeholder="PC" value={sbiBase} onChange={(e) => setSbi({ sbiBaseUnit: e.target.value })} />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <label className={lbl}>{th ? 'หน่วยที่เรียกต่างกันแต่เป็นของเดียวกัน' : 'Different names for the same unit'}</label>
+                            {sbiAliases.map((r, i) => (
+                              <div key={i} className="flex items-center gap-2">
+                                <input className={inp} style={{ borderRadius: '4px' }} placeholder="ST" value={r.from} onChange={(e) => setSbi({ sbiAliases: sbiAliases.map((x, j) => j === i ? { ...x, from: e.target.value } : x) })} />
+                                <span className="text-[10px] font-bold text-slate-400 shrink-0">{th ? 'คือ' : 'is'}</span>
+                                <input className={inp} style={{ borderRadius: '4px' }} placeholder="PC" value={r.to} onChange={(e) => setSbi({ sbiAliases: sbiAliases.map((x, j) => j === i ? { ...x, to: e.target.value } : x) })} />
+                                <button type="button" className="text-xs font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer" onClick={() => setSbi({ sbiAliases: sbiAliases.filter((_, j) => j !== i) })}>{th ? 'ลบ' : 'Delete'}</button>
+                              </div>
+                            ))}
+                            <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiAliases: [...sbiAliases, { from: '', to: '' }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <label className={lbl}>{th ? '1 หน่วยเท่ากับกี่หน่วยฐาน' : 'How many base units in 1 unit'}</label>
+                            {sbiConv.map((r, i) => (
+                              <div key={i} className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-slate-400 shrink-0">1</span>
+                                <input className={inp} style={{ borderRadius: '4px' }} placeholder="DZ" value={r.unit} onChange={(e) => setSbi({ sbiConv: sbiConv.map((x, j) => j === i ? { ...x, unit: e.target.value } : x) })} />
+                                <span className="text-[10px] font-bold text-slate-400 shrink-0">=</span>
+                                <input type="number" className={inp} style={{ borderRadius: '4px' }} placeholder="12" value={r.factor} onChange={(e) => setSbi({ sbiConv: sbiConv.map((x, j) => j === i ? { ...x, factor: Number(e.target.value) } : x) })} />
+                                <span className="text-[10px] font-bold text-slate-500 shrink-0">{sbiBase || 'PC'}</span>
+                                <button type="button" className="text-xs font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer" onClick={() => setSbi({ sbiConv: sbiConv.filter((_, j) => j !== i) })}>{th ? 'ลบ' : 'Delete'}</button>
+                              </div>
+                            ))}
+                            <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiConv: [...sbiConv, { unit: '', factor: 1 }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
+                          </div>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ระบุไว้ที่นี่จะไม่ถูกเดาเป็น 1 — ถ้าสองฝั่งใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขตรง ๆ โดยไม่ต้องแปลง · ค่าแปลงที่พิมพ์ในเอกสาร เช่น (1 CAR = 6 DZ) ระบบอ่านเองและมีผลเหนือตารางนี้เสมอ' : 'Units not listed here are never guessed as 1 — if both sides already use the same unit the numbers are compared directly · a conversion printed on the document, e.g. (1 CAR = 6 DZ), is read by the system and always wins over this table'}</span>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <span className={sec}>{th ? '4. ยอมรับต่างได้ไม่เกิน' : '4. Accept a difference up to'}</span>
+                          <input type="number" min={0} className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiTolerance ?? 0} onChange={(e) => setSbi({ sbiTolerance: Number(e.target.value) })} />
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <span className={sec}>{th ? 'ตั้งค่าเพิ่มเติม' : 'More settings'}</span>
+                          {advanced.map((f) => (
+                            <div key={f.key} className="flex flex-col gap-1">
+                              <label className={lbl}>{th ? f.label : f.labelEn}</label>
+                              <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal[f.key] || ''} onChange={(e) => setSbi({ [f.key]: e.target.value })}>
+                                {autoOpts}
+                                {sbiOpts(f.key.endsWith('Ref') || f.key === 'sbiConvCol' ? openDrawerInfo.docType : sbiMainDoc, drawerVal[f.key] || '').map((o) => <option key={o} value={o}>{o}</option>)}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
 
                   default:
                     return null;
