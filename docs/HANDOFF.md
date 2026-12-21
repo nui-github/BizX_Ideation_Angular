@@ -360,7 +360,10 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   Number/word (tolerance + Thai digits + ignore currency), Existence (MATCH / MISMATCH badges), Master Lookup (Master Data Set select,
   default empty), Value groups ("contains in text" switch -> `vgMatchMode`), Date (3 segmented buttons: none / BE->AD / AD->BE —
   **default is now "no year change"**: BE->AD only when `dateBuddhist === true`, AD->BE only when `dateADToBE === true`), HS code,
-  Sum by item, Conditional (wording only). **Demo-only extras kept:** Master Lookup "use another document as reference" source;
+  Sum by item, Conditional (UAT layout: "field to check" is now a select, pre-filled with the cell's own field and no longer forced
+  back to it; equals-value capped at 200 chars with a `n/200` counter; the document-format select always shows next to the document
+  select, the override field is full width; copy reworded as "ขั้นที่ 1 ตรวจค่าก่อน / 2 ถ้าตรง ให้เทียบกับค่านี้แทน / 3 ถ้าไม่ตรง").
+  **Demo-only extras kept:** Master Lookup "use another document as reference" source;
   Value-groups "if no case matches" (`vgElse`, read by `DataComparison.tsx`). `ignorePunctuation` is stored only, the Job compare
   page does not read it. Copy rules followed: no slang such as "เป๊ะ" (now "ตรงกันทุกตัวอักษร" / "เท่ากันพอดี"), nothing too formal;
   the drawer's confirm button (shared by every type) is "บันทึก" like UAT, and the Existence drawer says

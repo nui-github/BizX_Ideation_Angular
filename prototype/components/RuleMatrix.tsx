@@ -148,7 +148,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
     if (openDrawerColIdx !== undefined && openDrawerColIdx !== null && editFormData) {
       const drawerVal = editFormData.values[openDrawerColIdx];
       if (drawerVal && drawerVal.type === 'CONDITIONAL') {
-        const expectedField = drawerVal.schemaField || openDrawerFieldName || '';
+        // pre-fill the field to check with this cell's own field, but let the user pick another one
+        const expectedField = drawerVal.condField || drawerVal.schemaField || openDrawerFieldName || '';
         if (drawerVal.condField !== expectedField) {
           const newValues = [...editFormData.values];
           newValues[openDrawerColIdx] = {
@@ -2517,7 +2518,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     return (
                       <div className="flex flex-col gap-5">
                         <div className="text-xs font-black text-[#010136]/60 uppercase tracking-widest mb-1 select-none">
-                          {language === 'TH' ? 'ตั้งค่าการเปรียบเทียบตามเงื่อนไข' : 'Conditional comparison settings'}
+                          {language === 'TH' ? 'เลือกว่าจะเทียบกับค่าไหน ขึ้นอยู่กับข้อมูลในเอกสาร' : 'Choose what to compare with, depending on the data in the document'}
                         </div>
 
                         {/* Hierarchical Line Container */}
@@ -2535,36 +2536,48 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#F0FDF4]/80 border border-[#DCFCE7] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#166534] uppercase tracking-wider flex items-center gap-1 select-none">
-                                  {language === 'TH' ? 'ถ้า (เงื่อนไข)' : 'IF (condition)'}
+                                  {language === 'TH' ? 'ขั้นที่ 1 · ตรวจค่าก่อน' : 'Step 1 · Check a value first'}
                                 </span>
                                 <span className="text-[9px] font-black text-[#15803D] bg-[#DCFCE7] px-1.5 py-0.5 rounded tracking-widest select-none">
-                                  {language === 'TH' ? 'เป็นจริง' : 'TRUE'}
+                                  {language === 'TH' ? 'ถ้าตรง' : 'IF MET'}
                                 </span>
                               </div>
 
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="flex flex-col gap-1 w-full">
                                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'ฟิลด์ที่ใช้ตรวจเงื่อนไข' : 'Field to check'}
+                                    {language === 'TH' ? 'ดูค่าจากฟิลด์' : 'Look at the field'}
                                   </label>
-                                  <input 
-                                    type="text"
-                                    className="w-full h-9 bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-400 outline-none cursor-not-allowed select-none"
+                                  <select
+                                    className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
                                     style={{ borderRadius: '4px' }}
-                                    disabled
                                     value={currentCondField}
-                                  />
+                                    onChange={(e) => {
+                                      const newValues = [...editFormData.values];
+                                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], condField: e.target.value };
+                                      setEditFormData({...editFormData, values: newValues});
+                                    }}
+                                  >
+                                    <option value="">{language === 'TH' ? 'เลือกฟิลด์' : 'Select field'}</option>
+                                    {(() => {
+                                      const own = getLabelsForDocTypeAndSchema(openDrawerInfo.docType, drawerVal.schemaId || '');
+                                      const names: string[] = own.length > 0 ? own : allRuleFields;
+                                      const all = currentCondField && !names.includes(currentCondField) ? [currentCondField, ...names] : names;
+                                      return all.map((f: string) => <option key={f} value={f}>{f}</option>);
+                                    })()}
+                                  </select>
                                 </div>
 
                                 <div className="flex flex-col gap-1 w-full">
                                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'เงื่อนไขเป็นจริงเมื่อค่าเท่ากับ' : 'Condition is true when it equals'}
+                                    {language === 'TH' ? 'ถ้าค่าในฟิลด์นั้นเป็น' : 'If its value is'}
                                   </label>
                                   <input 
                                     type="text"
                                     className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none"
                                     style={{ borderRadius: '4px' }}
-                                    placeholder={language === 'TH' ? 'ค่าที่ต้องการ' : 'Value to look for'}
+                                    placeholder={language === 'TH' ? 'เช่น L/C' : 'e.g. L/C'}
+                                    maxLength={200}
                                     value={drawerVal.condValue || ''}
                                     onChange={(e) => {
                                       const newValues = [...editFormData.values];
@@ -2575,6 +2588,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                       setEditFormData({...editFormData, values: newValues});
                                     }}
                                   />
+                                  <span className="text-[10px] text-slate-400 font-medium text-right select-none">{(drawerVal.condValue || '').length}/200</span>
                                 </div>
                               </div>
                             </div>
@@ -2590,7 +2604,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#EFF6FF]/90 border border-[#DBEAFE] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#1E40AF] uppercase tracking-wider select-none">
-                                  {language === 'TH' ? 'แล้ว (ถ้าเงื่อนไขเป็นจริง)' : 'THEN (if the condition is true)'}
+                                  {language === 'TH' ? 'ขั้นที่ 2 · ถ้าตรง ให้เทียบกับค่านี้แทน' : 'Step 2 · If it matches, compare with this instead'}
                                 </span>
                                 {/* Link icon */}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-blue-500/80"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -2607,7 +2621,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   const renderFromDocType = (
                                     <div className="flex flex-col gap-1 w-full">
                                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                        {language === 'TH' ? 'ดึงค่ามาจากเอกสาร' : 'Take the value from document'}
+                                        {language === 'TH' ? 'เอกสารที่จะนำค่ามาเทียบ' : 'Document to take the value from'}
                                       </label>
                                       <select 
                                         className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
@@ -2666,7 +2680,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   const renderOverrideField = (colSpanValue: string) => (
                                     <div className={`flex flex-col gap-1 w-full ${colSpanValue}`}>
                                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                        {language === 'TH' ? 'ฟิลด์ที่ใช้เทียบแทน' : 'Field to compare instead'} <span className="text-red-500 ml-0.5">*</span>
+                                        {language === 'TH' ? 'ฟิลด์ที่จะนำมาเทียบแทน' : 'Field to compare instead'} <span className="text-red-500 ml-0.5">*</span>
                                       </label>
                                       <select 
                                         className={`w-full h-9 border rounded px-2.5 py-1.5 text-xs font-bold transition-all outline-none ${
@@ -2709,22 +2723,13 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                     </div>
                                   );
 
-                                  if (hasMultipleSchemasForCondDoc) {
-                                    return (
-                                      <>
-                                        {renderFromDocType}
-                                        {renderSchemaSelection}
-                                        {renderOverrideField('col-span-2')}
-                                      </>
-                                    );
-                                  } else {
-                                    return (
-                                      <>
-                                        {renderFromDocType}
-                                        {renderOverrideField('')}
-                                      </>
-                                    );
-                                  }
+                                  return (
+                                    <>
+                                      {renderFromDocType}
+                                      {renderSchemaSelection}
+                                      {renderOverrideField('col-span-2')}
+                                    </>
+                                  );
                                 })()}
                               </div>
 
@@ -2746,7 +2751,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#FFFBEB]/70 border border-[#FEF3C7] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#92400e] uppercase tracking-wider select-none">
-                                  {language === 'TH' ? 'ไม่เช่นนั้น (ถ้าเงื่อนไขไม่เป็นจริง)' : 'ELSE (if the condition is not true)'}
+                                  {language === 'TH' ? 'ขั้นที่ 3 · ถ้าไม่ตรง' : 'Step 3 · If it does not match'}
                                 </span>
                                 {/* Link icon */}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-amber-500/80"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -2755,7 +2760,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="flex flex-col">
                                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'ถ้าเงื่อนไขไม่เป็นจริง' : 'If the condition is not true'}
+                                    {language === 'TH' ? 'ให้ทำอย่างไร' : 'What to do'}
                                   </span>
                                   <span className="text-xs font-black text-[#010136] mt-0.5">
                                     {language === 'TH' ? 'เทียบฟิลด์นี้ตามปกติ' : 'Compare this field as usual'}
@@ -2778,12 +2783,12 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* Beautiful Informative Explanation Box */}
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200" style={{ borderRadius: '12px' }}>
                           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none direct-heading">
-                            💡 {language === 'TH' ? 'วิธีทำงานของการเทียบตามเงื่อนไข' : 'How conditional comparison works'}
+                            💡 {language === 'TH' ? 'ตัวอย่างการทำงาน' : 'How it works'}
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {language === 'TH' ? (
                               <>
-                                ใช้เมื่อ <strong>ช่องที่ต้องเทียบขึ้นอยู่กับค่าบางอย่าง</strong> เช่น ถ้าวิธีชำระเงินเป็น L/C ให้เทียบกับเลขที่ L/C แต่ถ้าไม่ใช่ ให้เทียบตามปกติ ระบบทำตามลำดับนี้:
+                                ใช้เมื่อ <strong>สิ่งที่ต้องเทียบขึ้นอยู่กับค่าในอีกช่องหนึ่ง</strong> เช่น ถ้าวิธีชำระเงินเป็น L/C ให้เทียบกับเลขที่ L/C ถ้าไม่ใช่ ให้เทียบตามปกติ ระบบทำตามลำดับนี้:
                               </>
                             ) : (
                               <>
@@ -2794,9 +2799,9 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <ul className="text-[11px] text-slate-600 space-y-1.5 list-disc pl-4 font-bold leading-relaxed mt-1">
                             {language === 'TH' ? (
                               <>
-                                <li><strong>เช็คเงื่อนไขก่อน:</strong> ดูว่าค่าในฟิลด์ที่ตั้งไว้ ตรงกับค่าที่ต้องการหรือไม่</li>
-                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ โดยต้องตรงกันทุกตัวอักษร</li>
-                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่ไปเทียบกับฟิลด์ที่เลือกในช่อง "แล้ว" แทน โดยต้องตรงกันทุกตัวอักษร</li>
+                                <li><strong>ตรวจค่าก่อน:</strong> ดูว่าค่าในฟิลด์ที่เลือกไว้ตรงกับค่าที่ใส่หรือไม่</li>
+                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ</li>
+                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่เทียบกับฟิลด์ที่เลือกในขั้นที่ 2 แทน</li>
                               </>
                             ) : (
                               <>
