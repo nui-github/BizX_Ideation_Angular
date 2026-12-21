@@ -269,7 +269,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
   const getTypeLabel = (type: string) => {
     switch (type) {
       case 'EXACT': 
-        return language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match';
+        return language === 'TH' ? 'ตรงกันทุกตัวอักษร (Exact)' : 'Exact match';
       case 'BILINGUAL':
         return language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)';
       case 'NUMBER_WORD':
@@ -1218,7 +1218,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           }}
                                         >
                                           <option value="" disabled hidden>{language === 'TH' ? 'เลือกวิธีการเปรียบเทียบ' : 'Select Style'}</option>
-                                          <option value="EXACT">{language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match'}</option>
+                                          <option value="EXACT">{language === 'TH' ? 'ตรงกันทุกตัวอักษร (Exact)' : 'Exact match'}</option>
                                           <option value="BILINGUAL">{language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)'}</option>
                                           <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word'}</option>
                                           <option value="EXISTENCE">{language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence'}</option>
@@ -1294,7 +1294,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                               }}
                                             >
                                               <option value="NONE">{language === 'TH' ? 'ไม่เปรียบเทียบ (แสดงคู่กัน)' : 'No comparison (show side by side)'}</option>
-                                              <option value="EXACT">{language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match'}</option>
+                                              <option value="EXACT">{language === 'TH' ? 'ตรงกันทุกตัวอักษร (Exact)' : 'Exact match'}</option>
                                               <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word'}</option>
                                               <option value="EXISTENCE">{language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence'}</option>
                                               <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่' : 'Date normalization'}</option>
@@ -1818,7 +1818,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         <div className="p-4 bg-sky-50 border border-sky-200 flex gap-3" style={{ borderRadius: '8px' }}>
                           <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-blue-500 text-blue-500 text-[11px] font-black shrink-0 mt-0.5">i</span>
                           <div className="flex flex-col gap-1">
-                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}</span>
+                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ต้องตรงกันทุกตัวอักษร' : 'Must match exactly'}</span>
                             <span className="text-xs text-slate-600 leading-relaxed">
                               {language === 'TH' ? 'ข้อมูลสองฝั่งต้องเหมือนกันทุกตัวอักษร ระบบจะตัดช่องว่างหน้า-หลังข้อความออกให้ก่อนเทียบ' : 'Both sides must be identical, character for character. Spaces at the start and end are removed before comparing.'}
                             </span>
@@ -1948,7 +1948,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             value={drawerVal.tolerance !== undefined ? drawerVal.tolerance : 0}
                             onChange={(e) => setNum({ tolerance: parseFloat(e.target.value) || 0 })}
                           />
-                          <p className="text-xs text-slate-500">{language === 'TH' ? 'ใส่ 0 = ต้องเท่ากันเป๊ะ เช่น ใส่ 1 แล้ว 100 กับ 101 ถือว่าตรงกัน' : 'Enter 0 for an exact match. For example, with 1, 100 and 101 count as a match.'}</p>
+                          <p className="text-xs text-slate-500">{language === 'TH' ? 'ใส่ 0 = ตัวเลขสองฝั่งต้องเท่ากันพอดี เช่น ถ้าใส่ 1 ค่า 100 กับ 101 จะนับว่าตรงกัน' : 'Enter 0 for an exact match. For example, with 1, 100 and 101 count as a match.'}</p>
                         </div>
                         <div className="flex flex-col gap-3">
                           <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-sm">
@@ -1961,7 +1961,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <input type="checkbox" checked={drawerVal.currencySupport !== false}
                               onChange={(e) => setNum({ currencySupport: e.target.checked })}
                               className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600" />
-                            <span>{language === 'TH' ? 'ไม่สนใจสกุลเงินและสัญลักษณ์ (USD, THB, ฿, $)' : 'Ignore currency names and symbols (USD, THB, ฿, $)'}</span>
+                            <span>{language === 'TH' ? 'ไม่นำสกุลเงินและสัญลักษณ์มาเทียบ (USD, THB, ฿, $)' : 'Ignore currency names and symbols (USD, THB, ฿, $)'}</span>
                           </label>
                         </div>
                       </div>
@@ -1987,7 +1987,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <span className="text-slate-500">{language === 'TH' ? '(ว่างเปล่า)' : '(empty)'} →</span>
                             <span className="text-[10px] font-black tracking-wide text-rose-700 bg-rose-50 border border-rose-300 px-1.5 py-0.5" style={{ borderRadius: '3px' }}>{language === 'TH' ? 'ไม่ตรงกัน' : 'MISMATCH'}</span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-1">{language === 'TH' ? 'ไม่ต้องตั้งค่าเพิ่ม' : 'Nothing more to set up.'}</p>
+                          <p className="text-xs text-slate-500 mt-1">{language === 'TH' ? 'ไม่มีการตั้งค่าเพิ่มเติม — กด "บันทึก" เพื่อยืนยัน' : 'No extra settings — press "Save" to confirm.'}</p>
                         </div>
                       </div>
                     );
@@ -2726,7 +2726,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               <div className="flex flex-col bg-blue-100/30 p-2.5 mt-1 border border-blue-200/40" style={{ borderRadius: '6px' }}>
                                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider select-none mb-0.5">{language === 'TH' ? 'วิธีเทียบ' : 'How it is compared'}</span>
                                 <div className="flex items-center justify-between text-xs font-black text-[#010136]">
-                                  <span>{language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}</span>
+                                  <span>{language === 'TH' ? 'ต้องตรงกันทุกตัวอักษร' : 'Must match exactly'}</span>
                                   <span className="text-[9px] text-slate-400 font-bold flex items-center gap-1 select-none bg-slate-100 px-1.5 py-0.5 rounded">
                                     {language === 'TH' ? 'ระบบกำหนดให้' : 'Set by system'}
                                     <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-400"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -2762,7 +2762,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                     {language === 'TH' ? 'วิธีเทียบ' : 'How it is compared'}
                                   </span>
                                   <span className="text-xs font-black text-[#010136] mt-0.5">
-                                    {language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}
+                                    {language === 'TH' ? 'ต้องตรงกันทุกตัวอักษร' : 'Must match exactly'}
                                   </span>
                                 </div>
                               </div>
@@ -2790,8 +2790,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             {language === 'TH' ? (
                               <>
                                 <li><strong>เช็คเงื่อนไขก่อน:</strong> ดูว่าค่าในฟิลด์ที่ตั้งไว้ ตรงกับค่าที่ต้องการหรือไม่</li>
-                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ โดยต้องตรงกันเป๊ะ</li>
-                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่ไปเทียบกับฟิลด์ที่เลือกในช่อง "แล้ว" แทน โดยต้องตรงกันเป๊ะ</li>
+                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ โดยต้องตรงกันทุกตัวอักษร</li>
+                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่ไปเทียบกับฟิลด์ที่เลือกในช่อง "แล้ว" แทน โดยต้องตรงกันทุกตัวอักษร</li>
                               </>
                             ) : (
                               <>
@@ -3086,7 +3086,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                 }}
               >
                 <Check size={14} />
-                <span>{language === 'TH' ? 'ตั้งค่าเสร็จสิ้น' : 'Save'}</span>
+                <span>{language === 'TH' ? 'บันทึก' : 'Save'}</span>
               </button>
             </div>
           </div>

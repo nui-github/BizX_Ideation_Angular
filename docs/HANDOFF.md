@@ -360,7 +360,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   **default is now "no year change"**: BE->AD only when `dateBuddhist === true`, AD->BE only when `dateADToBE === true`), HS code,
   Sum by item, Conditional (wording only). **Demo-only extras kept:** Master Lookup "use another document as reference" source;
   Value-groups "if no case matches" (`vgElse`, read by `DataComparison.tsx`). `ignorePunctuation` is stored only, the Job compare
-  page does not read it.
+  page does not read it. Copy rules followed: no slang such as "เป๊ะ" (now "ตรงกันทุกตัวอักษร" / "เท่ากันพอดี"), nothing too formal;
+  the drawer's confirm button (shared by every type) is "บันทึก" like UAT, and the Existence drawer says
+  'ไม่มีการตั้งค่าเพิ่มเติม — กด "บันทึก" เพื่อยืนยัน'.
   **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ", ITEM MATCH drawer steps 3-5 (not found,
   total-quantity check, match by item code; drawer not re-checked against UAT yet).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
