@@ -9,6 +9,16 @@ import { DEFAULT_SCHEMAS } from './LabelSchemaSettings';
 
 // Small "type a value and press Enter" tag box. Commas split pasted text into separate values;
 // Backspace on an empty box removes the last tag.
+const DrawerInfo = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="p-4 bg-sky-50 border border-sky-200 flex gap-3" style={{ borderRadius: '8px' }}>
+    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-blue-500 text-blue-500 text-[11px] font-black shrink-0 mt-0.5">i</span>
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-bold text-[#010136]">{title}</span>
+      <span className="text-xs text-slate-600 leading-relaxed">{children}</span>
+    </div>
+  </div>
+);
+
 const ChipListInput = ({ values, onChange, placeholder, tone }: { values: string[]; onChange: (next: string[]) => void; placeholder: string; tone: 'green' | 'blue' }) => {
   const [draft, setDraft] = useState('');
   const chipClass = tone === 'green'
@@ -259,29 +269,29 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
   const getTypeLabel = (type: string) => {
     switch (type) {
       case 'EXACT': 
-        return language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)';
+        return language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match';
       case 'BILINGUAL':
-        return language === 'TH' ? 'Bilingual (แปลความหมาย)' : 'Bilingual (BILINGUAL)';
+        return language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)';
       case 'NUMBER_WORD':
-        return language === 'TH' ? 'ตัวเลข / คำอ่าน (NUMBER/WORD)' : 'Number / Word (NUMBER_WORD)';
+        return language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word (NUMBER_WORD)';
       case 'EXISTENCE':
-        return language === 'TH' ? 'ความมีอยู่ (EXISTENCE)' : 'Existence (EXISTENCE)';
+        return language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence (EXISTENCE)';
       case 'MASTER_LOOKUP':
-        return language === 'TH' ? 'Master lookup (ฐานข้อมูล)' : 'Master lookup (MASTER_LOOKUP)';
+        return language === 'TH' ? 'Master Lookup (ค้นข้อมูลหลัก)' : 'Master lookup (MASTER_LOOKUP)';
       case 'CONDITIONAL':
-        return language === 'TH' ? 'เปรียบเทียบตามเงื่อนไข (CONDITIONAL)' : 'Conditional (CONDITIONAL)';
+        return language === 'TH' ? 'เปรียบเทียบตามเงื่อนไข' : 'Conditional (CONDITIONAL)';
       case 'VALUE_GROUPS':
-        return language === 'TH' ? 'เทียบตามกลุ่มค่า (VALUE GROUPS)' : 'Value groups (VALUE_GROUPS)';
+        return language === 'TH' ? 'เทียบตามกลุ่มค่า' : 'Value groups (VALUE_GROUPS)';
       case 'ITEM_MATCH':
-        return language === 'TH' ? 'จับคู่รายการตามชื่อ (ITEM MATCH)' : 'Match items by name (ITEM_MATCH)';
+        return language === 'TH' ? 'จับคู่รายการตามชื่อ' : 'Match items by name (ITEM_MATCH)';
       case 'DATE_NORMALIZATION':
-        return language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date (DATE_NORMALIZATION)';
+        return language === 'TH' ? 'ปรับรูปแบบวันที่' : 'Date (DATE_NORMALIZATION)';
       case 'HS_CODE':
-        return language === 'TH' ? 'เทียบรหัส HS (HS CODE)' : 'HS code (HS_CODE)';
+        return language === 'TH' ? 'เทียบรหัส HS' : 'HS code (HS_CODE)';
       case 'SUM_BY_ITEM':
         return language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item (SUM_BY_ITEM)';
       case 'NONE':
-        return language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison';
+        return language === 'TH' ? 'ไม่เปรียบเทียบ (แสดงคู่กัน)' : 'No comparison (show side by side)';
       case '':
       case undefined:
         return language === 'TH' ? 'ยังไม่ได้เลือก' : 'Not Selected';
@@ -611,7 +621,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
           { color: 'bg-amber-500', label: language === 'TH' ? 'วันที่' : 'Date' },
           { color: 'bg-fuchsia-500', label: language === 'TH' ? 'รหัส HS' : 'HS Code' },
           { color: 'bg-violet-500', label: language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item' },
-          { color: 'bg-slate-400', label: language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison' },
+          { color: 'bg-slate-400', label: language === 'TH' ? 'ไม่เปรียบเทียบ (แสดงคู่กัน)' : 'No comparison (show side by side)' },
         ].map((item, idx) => (
           <div key={idx} className="flex items-center gap-1">
             <span className={`w-2 h-2 rounded-full shrink-0 ${item.color}`}></span>
@@ -921,7 +931,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                                 setEditFormData({...editFormData, values: newValues});
                                               }}
                                             >
-                                              <option value="">{language === 'TH' ? 'เลือกรายการ Schema' : 'Select Schema'}</option>
+                                              <option value="">{language === 'TH' ? 'เลือกรูปแบบเอกสาร' : 'Choose a format'}</option>
                                               {schemasForDoc.map(schema => (
                                                 <option key={schema.id} value={schema.id}>{schema.name}</option>
                                               ))}
@@ -953,7 +963,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           >
                                             <option value="">
                                               {hasMultipleSchemas && !selectedSchemaId 
-                                                ? (language === 'TH' ? 'กรุณาเลือก Schema ก่อน' : 'Please select Schema first')
+                                                ? (language === 'TH' ? 'เลือกรูปแบบเอกสารก่อน' : 'Choose a format first')
                                                 : (language === 'TH' ? 'เลือก Label' : 'Select Label')
                                               }
                                             </option>
@@ -1208,18 +1218,18 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           }}
                                         >
                                           <option value="" disabled hidden>{language === 'TH' ? 'เลือกวิธีการเปรียบเทียบ' : 'Select Style'}</option>
-                                          <option value="EXACT">{language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)'}</option>
-                                          <option value="BILINGUAL">{language === 'TH' ? 'Bilingual (AI แปลความหมาย)' : 'Bilingual'}</option>
-                                          <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน (NUMBER/WORD)' : 'Number / Word'}</option>
-                                          <option value="EXISTENCE">{language === 'TH' ? 'ความมีอยู่ (EXISTENCE)' : 'Existence'}</option>
-                                          <option value="MASTER_LOOKUP">{language === 'TH' ? 'Master lookup (ฐานข้อมูล)' : 'Master lookup'}</option>
-                                          <option value="CONDITIONAL">{language === 'TH' ? 'เปรียบเทียบตามเงื่อนไข (CONDITIONAL)' : 'Conditional'}</option>
-                                          <option value="VALUE_GROUPS">{language === 'TH' ? 'เทียบตามกลุ่มค่า (VALUE GROUPS)' : 'Value groups'}</option>
-                                          <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date normalization'}</option>
-                                          <option value="HS_CODE">{language === 'TH' ? 'เทียบรหัส HS (HS CODE)' : 'HS code'}</option>
+                                          <option value="EXACT">{language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match'}</option>
+                                          <option value="BILINGUAL">{language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)'}</option>
+                                          <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word'}</option>
+                                          <option value="EXISTENCE">{language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence'}</option>
+                                          <option value="MASTER_LOOKUP">{language === 'TH' ? 'Master Lookup (ค้นข้อมูลหลัก)' : 'Master lookup'}</option>
+                                          <option value="CONDITIONAL">{language === 'TH' ? 'เปรียบเทียบตามเงื่อนไข' : 'Conditional'}</option>
+                                          <option value="VALUE_GROUPS">{language === 'TH' ? 'เทียบตามกลุ่มค่า' : 'Value groups'}</option>
+                                          <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่' : 'Date normalization'}</option>
+                                          <option value="HS_CODE">{language === 'TH' ? 'เทียบรหัส HS' : 'HS code'}</option>
                                           <option value="SUM_BY_ITEM">{language === 'TH' ? 'รวมยอดตามรายการ' : 'Sum by item'}</option>
-                                          <option value="ITEM_MATCH">{language === 'TH' ? 'จับคู่รายการตามชื่อ (ITEM MATCH)' : 'Match items by name'}</option>
-                                          <option value="NONE">{language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison'}</option>
+                                          <option value="ITEM_MATCH">{language === 'TH' ? 'จับคู่รายการตามชื่อ' : 'Match items by name'}</option>
+                                          <option value="NONE">{language === 'TH' ? 'ไม่เปรียบเทียบ (แสดงคู่กัน)' : 'No comparison (show side by side)'}</option>
                                         </select>
                                         {currentVal?.type && currentVal?.type !== 'NONE' && (
                                           <button
@@ -1283,11 +1293,11 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                                 setEditFormData({ ...editFormData, values: newValues });
                                               }}
                                             >
-                                              <option value="NONE">{language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison'}</option>
-                                              <option value="EXACT">{language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)'}</option>
-                                              <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน (NUMBER/WORD)' : 'Number / Word'}</option>
-                                              <option value="EXISTENCE">{language === 'TH' ? 'ความมีอยู่ (EXISTENCE)' : 'Existence'}</option>
-                                              <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date normalization'}</option>
+                                              <option value="NONE">{language === 'TH' ? 'ไม่เปรียบเทียบ (แสดงคู่กัน)' : 'No comparison (show side by side)'}</option>
+                                              <option value="EXACT">{language === 'TH' ? 'ตรงกันเป๊ะ (Exact)' : 'Exact match'}</option>
+                                              <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word'}</option>
+                                              <option value="EXISTENCE">{language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence'}</option>
+                                              <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่' : 'Date normalization'}</option>
                                             </select>
                                           </div>
                                         )}
@@ -1422,9 +1432,9 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           return (
                                             <div className="flex items-center justify-center gap-1 mt-1.5 text-[8px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/40">
                                               <div className="flex flex-col gap-0.5 items-center">
-                                                {val.dateBuddhist !== false && val.dateADToBE !== true && <span>{language === 'TH' ? 'พ.ศ. → ค.ศ.' : 'BE → AD'}</span>}
+                                                {val.dateBuddhist === true && val.dateADToBE !== true && <span>{language === 'TH' ? 'พ.ศ. → ค.ศ.' : 'BE → AD'}</span>}
                                                 {val.dateADToBE === true && <span>{language === 'TH' ? 'ค.ศ. → พ.ศ.' : 'AD → BE'}</span>}
-                                                {val.dateBuddhist === false && !val.dateADToBE && <span>AD Format</span>}
+                                                {val.dateBuddhist !== true && !val.dateADToBE && <span>{language === 'TH' ? 'ไม่แปลงปี' : 'No year conversion'}</span>}
                                               </div>
                                             </div>
                                           );
@@ -1797,123 +1807,106 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                 }
 
                 switch (type) {
-                  case 'EXACT':
+                  case 'EXACT': {
+                    const setExactOpt = (patch: Record<string, any>) => {
+                      const newValues = [...editFormData.values];
+                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], ...patch };
+                      setEditFormData({...editFormData, values: newValues});
+                    };
                     return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">
-                            {language === 'TH' ? 'ตั้งค่าการเปรียบเทียบ Exact' : 'Exact Match Options'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                            {language === 'TH' ? 'ระบบ normalize ก่อนเทียบเสมอ, trim whitespace หัวท้าย, case-insensitive' : 'System normalizes before copy, trims spaces, case-insensitive.'}
-                          </p>
-                          <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-xs">
-                            <input 
-                              type="checkbox" 
-                              checked={drawerVal.caseSensitive === true} 
-                              onChange={(e) => {
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  caseSensitive: e.target.checked 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }} 
-                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600 focus:outline-none" 
-                            />
-                            <span>{language === 'TH' ? 'ตัวพิมพ์เล็กใหญ่ตรงกัน (Case-Sensitive)' : 'Case-Sensitive'}</span>
-                          </label>
+                      <div className="flex flex-col gap-5">
+                        <div className="p-4 bg-sky-50 border border-sky-200 flex gap-3" style={{ borderRadius: '8px' }}>
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-blue-500 text-blue-500 text-[11px] font-black shrink-0 mt-0.5">i</span>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}</span>
+                            <span className="text-xs text-slate-600 leading-relaxed">
+                              {language === 'TH' ? 'ข้อมูลสองฝั่งต้องเหมือนกันทุกตัวอักษร ระบบจะตัดช่องว่างหน้า-หลังข้อความออกให้ก่อนเทียบ' : 'Both sides must be identical, character for character. Spaces at the start and end are removed before comparing.'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="p-4 bg-rose-50 border border-rose-100 text-xs text-rose-600 font-bold flex items-center gap-2" style={{ borderRadius: '8px' }}>
-                          <span className="inline-block w-2 h-2 rounded-full bg-rose-500"></span>
-                          <span>{language === 'TH' ? 'ถ้าไม่ตรง → mismatch ทันที ไม่มี tolerance' : 'If mismatch -> flag instantly (no tolerance)'}</span>
+                        <div className="flex flex-col gap-1.5">
+                          <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-sm">
+                            <input type="checkbox" checked={drawerVal.caseSensitive === true}
+                              onChange={(e) => setExactOpt({ caseSensitive: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600 focus:outline-none" />
+                            <span>{language === 'TH' ? 'แยกตัวพิมพ์เล็ก-ใหญ่' : 'Treat upper and lower case as different'}</span>
+                          </label>
+                          <p className="text-xs text-slate-500 pl-6">
+                            {language === 'TH' ? 'เปิดแล้ว "ABC" กับ "abc" จะถือว่าไม่ตรงกัน' : 'When on, "ABC" and "abc" count as a mismatch'}
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-sm">
+                            <input type="checkbox" checked={drawerVal.ignorePunctuation === true}
+                              onChange={(e) => setExactOpt({ ignorePunctuation: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600 focus:outline-none" />
+                            <span>{language === 'TH' ? 'ข้ามเครื่องหมายและช่องว่าง' : 'Skip punctuation and spaces'}</span>
+                          </label>
+                          <p className="text-xs text-slate-500 pl-6">
+                            {language === 'TH' ? 'เปิดแล้ว "6116.93" กับ "611693" จะถือว่าตรงกัน เหมาะกับรหัสที่เขียนไม่เหมือนกัน เช่น รหัส HS' : 'When on, "6116.93" and "611693" count as a match. Useful for codes written in different styles, such as HS codes'}
+                          </p>
                         </div>
                       </div>
                     );
+                  }
 
-                  case 'BILINGUAL':
-                    const isBilingual = type === 'BILINGUAL';
+                  case 'BILINGUAL': {
+                    const bilThreshold = drawerVal.threshold !== undefined ? drawerVal.threshold : 80;
+                    const setBilThreshold = (n: number) => {
+                      const newValues = [...editFormData.values];
+                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], threshold: n };
+                      setEditFormData({...editFormData, values: newValues});
+                    };
                     return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">
-                            {isBilingual 
-                              ? (language === 'TH' ? 'แปลความหมายและเทียบด้วย AI' : 'Bilingual AI Settings')
-                              : (language === 'TH' ? 'ตั้งค่าความคล้ายคำ (Synonyms)' : 'Similarity Settings')
-                            }
-                          </span>
-                          {isBilingual && (
-                            <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                              {language === 'TH' ? 'ระบบใช้ AI แปลแล้วเทียบความหมาย แปลทั้งคู่เป็นภาษาเดียวก่อนเทียบ' : 'AI translates meaning to a single language before comparison.'}
-                            </p>
-                          )}
-                          
-                          <div className="flex items-center justify-between w-full mb-2">
-                            <span className="text-xs font-black text-slate-500 uppercase tracking-widest">
-                              {language === 'TH' ? 'ความถูกต้อง (Threshold)' : 'Threshold'}
-                            </span>
-                            <span className="text-sm font-black text-blue-600">
-                              {drawerVal.threshold !== undefined ? drawerVal.threshold : 80}%
+                      <div className="flex flex-col gap-5">
+                        <div className="p-4 bg-sky-50 border border-sky-200 flex gap-3" style={{ borderRadius: '8px' }}>
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-blue-500 text-blue-500 text-[11px] font-black shrink-0 mt-0.5">i</span>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ให้ AI เทียบข้ามภาษา' : 'Let AI compare across languages'}</span>
+                            <span className="text-xs text-slate-600 leading-relaxed">
+                              {language === 'TH'
+                                ? 'AI ช่วยเทียบข้อความไทย-อังกฤษที่มีความหมายเดียวกัน ถ้า AI มั่นใจถึงเกณฑ์ที่ตั้งไว้ จะถือว่าตรงกัน ถ้าต่ำกว่านั้นจะรอให้คนตรวจ'
+                                : 'AI compares Thai and English text that means the same thing. If AI is confident enough to reach the level you set, it counts as a match. If not, it waits for a person to review.'}
                             </span>
                           </div>
-                          
-                          <div className="flex items-center gap-3 w-full mb-4">
-                            <input 
-                              type="range" 
-                              min="30" 
-                              max="100" 
-                              step="5"
-                              className="flex-1 accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer"
-                              value={drawerVal.threshold !== undefined ? drawerVal.threshold : 80}
-                              onChange={(e) => {
-                                const valNum = parseInt(e.target.value) || 80;
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  threshold: valNum 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            />
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center justify-between w-full">
+                            <span className="text-sm text-[#010136] font-bold">{language === 'TH' ? 'ความมั่นใจขั้นต่ำของ AI (%)' : 'Minimum AI confidence (%)'}</span>
                             <input
                               type="number"
                               min="10"
                               max="100"
-                              className="w-12 bg-white border border-slate-200 p-1 text-center text-xs font-black text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-20 bg-white border border-slate-300 px-2 py-1 text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
                               style={{ borderRadius: '4px' }}
-                              value={drawerVal.threshold !== undefined ? drawerVal.threshold : 80}
+                              value={bilThreshold}
                               onChange={(e) => {
                                 let valNum = parseInt(e.target.value);
                                 if (isNaN(valNum)) valNum = 80;
-                                if (valNum < 10) valNum = 10;
-                                if (valNum > 100) valNum = 100;
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  threshold: valNum 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
+                                setBilThreshold(Math.min(100, Math.max(10, valNum)));
                               }}
                             />
                           </div>
-                          
-                          <div className="flex gap-1.5 w-full justify-between mb-2">
+                          <input
+                            type="range"
+                            min="30"
+                            max="100"
+                            step="5"
+                            className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer my-2"
+                            value={bilThreshold}
+                            onChange={(e) => setBilThreshold(parseInt(e.target.value) || 80)}
+                          />
+                          <div className="flex gap-2">
                             {[50, 70, 80, 90, 100].map((preset) => (
                               <button
                                 key={preset}
                                 type="button"
-                                onClick={() => {
-                                  const newValues = [...editFormData.values];
-                                  newValues[openDrawerInfo.colIdx] = { 
-                                    ...newValues[openDrawerInfo.colIdx], 
-                                    threshold: preset 
-                                  };
-                                  setEditFormData({...editFormData, values: newValues});
-                                }}
-                                className={`flex-1 py-1 rounded-[4px] text-xs font-bold border transition-all cursor-pointer ${
-                                  (drawerVal.threshold !== undefined ? drawerVal.threshold : 80) === preset
-                                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                                    : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
+                                onClick={() => setBilThreshold(preset)}
+                                className={`px-3 py-1 text-sm font-bold border transition-all cursor-pointer ${
+                                  bilThreshold === preset
+                                    ? 'bg-blue-600 border-blue-600 text-white'
+                                    : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
                                 }`}
                                 style={{ borderRadius: '4px' }}
                               >
@@ -1921,112 +1914,80 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </button>
                             ))}
                           </div>
-                        </div>
-
-                        {isBilingual && (
-                          <div className="p-4 bg-amber-50 border border-amber-100 text-xs text-amber-700 font-bold flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                            <div>✓ {language === 'TH' ? 'ถ้า confidence ≥ threshold → match' : 'If confidence ≥ threshold -> match'}</div>
-                            <div>✓ {language === 'TH' ? 'ถ้า confidence < threshold → pending review' : 'If confidence < threshold -> pending review'}</div>
-                            <div className="text-slate-400 font-medium">{language === 'TH' ? '(ผู้ใช้ยืนยันหรือแก้ไขใน compare result)' : '(user chooses to verify/edit in outcomes)'}</div>
-                          </div>
-                        )}
-                      </div>
-                    );
-
-                  case 'NUMBER_WORD':
-                    return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block">
-                            {language === 'TH' ? 'ตั้งค่าการเปรียบเทียบตัวเลข' : 'Number Match Options'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed mb-1">
-                            {language === 'TH' ? 'แปลงทั้งคู่เป็นตัวเลขก่อนเทียบ, รองรับตัวเลขไทยและอารบิก, รองรับ comma' : 'Convert string to numerals first. Supports Thai digits & English commas.'}
+                          <p className="text-xs text-slate-500 mt-1">
+                            {language === 'TH'
+                              ? 'ตั้งสูง = เข้มงวดขึ้น มีรายการรอคนตรวจมากขึ้น ตั้งต่ำ = ผ่านง่ายขึ้น แต่อาจพลาดได้'
+                              : 'Higher = stricter, more items wait for review. Lower = passes more easily, but may miss errors.'}
                           </p>
-                          
-                          <label className="flex items-center gap-2 cursor-pointer text-[#010136] font-bold select-none text-xs">
-                            <input 
-                              type="checkbox" 
-                              checked={drawerVal.thaiDigits !== false} 
-                              onChange={(e) => {
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  thaiDigits: e.target.checked 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }} 
-                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600" 
-                            />
-                            <span>{language === 'TH' ? 'รองรับตัวเลขไทย (๑, ๒, ๓...)' : 'Support Thai digits (๑,๒,๓)'}</span>
-                          </label>
-                          
-                          <label className="flex items-center gap-2 cursor-pointer text-[#010136] font-bold select-none text-xs">
-                            <input 
-                              type="checkbox" 
-                              checked={drawerVal.currencySupport !== false} 
-                              onChange={(e) => {
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  currencySupport: e.target.checked 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }} 
-                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600" 
-                            />
-                            <span>{language === 'TH' ? 'ข้ามเครื่องหมาย/สกุลเงิน (USD, THB)' : 'Skip currency symbols (USD, THB)'}</span>
-                          </label>
-                          
-                          <div className="flex flex-col gap-1 w-full mt-1">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                              {language === 'TH' ? 'ความคลาดเคลื่อนที่ยอมรับได้ (Tolerance)' : 'Allowed Tolerance'}
-                            </span>
-                            <input 
-                              type="number" 
-                              className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
-                              style={{ borderRadius: '4px' }}
-                              placeholder="e.g. 0.00"
-                              value={drawerVal.tolerance !== undefined ? drawerVal.tolerance : 0}
-                              onChange={(e) => {
-                                const valNum = parseFloat(e.target.value) || 0;
-                                const newValues = [...editFormData.values];
-                                newValues[openDrawerInfo.colIdx] = { 
-                                  ...newValues[openDrawerInfo.colIdx], 
-                                  tolerance: valNum 
-                                };
-                                setEditFormData({...editFormData, values: newValues});
-                              }}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="p-4 bg-blue-50 border border-blue-100 text-xs text-blue-800 font-bold flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                          <div>✓ {language === 'TH' ? 'รองรับ comma (เช่น 12,500)' : 'Supports commas (e.g., 12,500)'}</div>
-                          <div>✓ {language === 'TH' ? 'แปลงไม่ได้ → pending review' : 'Non-numeric strings -> pending review'}</div>
-                          <div>✓ {language === 'TH' ? 'ตรงกัน → match' : 'If numbers match -> match'}</div>
                         </div>
                       </div>
                     );
+                  }
+
+                  case 'NUMBER_WORD': {
+                    const setNum = (patch: Record<string, any>) => {
+                      const newValues = [...editFormData.values];
+                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], ...patch };
+                      setEditFormData({...editFormData, values: newValues});
+                    };
+                    return (
+                      <div className="flex flex-col gap-5">
+                        <DrawerInfo title={language === 'TH' ? 'เทียบเป็นตัวเลข' : 'Compare as numbers'}>
+                          {language === 'TH'
+                            ? 'แปลงค่าสองฝั่งเป็นตัวเลขก่อนเทียบ อ่านเลขที่มีจุลภาคได้ (เช่น 12,500) ถ้าแปลงเป็นตัวเลขไม่ได้ ระบบจะส่งให้คนตรวจ'
+                            : 'Turns both values into numbers before comparing. Numbers with commas (e.g. 12,500) are fine. If a value cannot be read as a number, it is sent for a person to review.'}
+                        </DrawerInfo>
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ยอมให้ต่างกันได้ไม่เกิน' : 'Allowed difference'}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            className="w-full bg-white border border-slate-300 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            style={{ borderRadius: '4px' }}
+                            placeholder="0"
+                            value={drawerVal.tolerance !== undefined ? drawerVal.tolerance : 0}
+                            onChange={(e) => setNum({ tolerance: parseFloat(e.target.value) || 0 })}
+                          />
+                          <p className="text-xs text-slate-500">{language === 'TH' ? 'ใส่ 0 = ต้องเท่ากันเป๊ะ เช่น ใส่ 1 แล้ว 100 กับ 101 ถือว่าตรงกัน' : 'Enter 0 for an exact match. For example, with 1, 100 and 101 count as a match.'}</p>
+                        </div>
+                        <div className="flex flex-col gap-3">
+                          <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-sm">
+                            <input type="checkbox" checked={drawerVal.thaiDigits !== false}
+                              onChange={(e) => setNum({ thaiDigits: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600" />
+                            <span>{language === 'TH' ? 'อ่านเลขไทยได้ (๑, ๒, ๓...)' : 'Read Thai digits (๑, ๒, ๓...)'}</span>
+                          </label>
+                          <label className="flex items-center gap-2.5 cursor-pointer text-[#010136] font-bold select-none text-sm">
+                            <input type="checkbox" checked={drawerVal.currencySupport !== false}
+                              onChange={(e) => setNum({ currencySupport: e.target.checked })}
+                              className="w-4 h-4 text-blue-600 rounded border-slate-300 accent-blue-600" />
+                            <span>{language === 'TH' ? 'ไม่สนใจสกุลเงินและสัญลักษณ์ (USD, THB, ฿, $)' : 'Ignore currency names and symbols (USD, THB, ฿, $)'}</span>
+                          </label>
+                        </div>
+                      </div>
+                    );
+                  }
 
                   case 'EXISTENCE':
                     return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">
-                            {language === 'TH' ? 'ตรวจสอบความมีอยู่' : 'Existence Conditions'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                            {language === 'TH' ? 'ระบบตรวจหาการสกัดค่าใดๆ ว่าได้ข้อมูล (ไม่ว่างเปล่า) หรือไม่' : 'Determines if there is a valid non-empty extracted value.'}
-                          </p>
-                          <div className="text-xs text-emerald-600 font-bold flex items-center gap-2.5 mb-2">
-                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                            <span>{language === 'TH' ? 'มีค่า (ไม่ว่าง ไม่ null) → PASS' : 'Has value (not empty/null) → PASS'}</span>
+                      <div className="flex flex-col gap-5">
+                        <DrawerInfo title={language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Check that a value exists'}>
+                          {language === 'TH'
+                            ? 'ไม่เทียบเนื้อหา ดูแค่ว่าช่องนี้มีข้อมูลหรือเปล่า'
+                            : 'Does not compare content. Only checks whether this field has any data.'}
+                        </DrawerInfo>
+                        <div className="bg-slate-50 border border-slate-200 p-4 flex flex-col gap-2.5" style={{ borderRadius: '8px' }}>
+                          <div className="text-sm text-[#010136] flex items-center gap-2">
+                            <b>{language === 'TH' ? 'มีค่า' : 'Has a value'}</b>
+                            <span className="text-slate-500">{language === 'TH' ? '(ไม่ว่าง)' : '(not empty)'} →</span>
+                            <span className="text-[10px] font-black tracking-wide text-emerald-700 bg-emerald-50 border border-emerald-300 px-1.5 py-0.5" style={{ borderRadius: '3px' }}>{language === 'TH' ? 'ตรงกัน' : 'MATCH'}</span>
                           </div>
-                          <div className="text-xs text-rose-500 font-bold flex items-center gap-2.5">
-                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                            <span>{language === 'TH' ? 'ไม่มีค่า (ว่าง) → FAIL' : 'Absence of value (empty) → FAIL'}</span>
+                          <div className="text-sm text-[#010136] flex items-center gap-2">
+                            <b>{language === 'TH' ? 'ไม่มีค่า' : 'No value'}</b>
+                            <span className="text-slate-500">{language === 'TH' ? '(ว่างเปล่า)' : '(empty)'} →</span>
+                            <span className="text-[10px] font-black tracking-wide text-rose-700 bg-rose-50 border border-rose-300 px-1.5 py-0.5" style={{ borderRadius: '3px' }}>{language === 'TH' ? 'ไม่ตรงกัน' : 'MISMATCH'}</span>
                           </div>
+                          <p className="text-xs text-slate-500 mt-1">{language === 'TH' ? 'ไม่ต้องตั้งค่าเพิ่ม' : 'Nothing more to set up.'}</p>
                         </div>
                       </div>
                     );
@@ -2036,10 +1997,15 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     const lookupDocTypeOptions = activeRule.docTypes.filter((d: string) => d !== t.docTypeRemark && d.trim() !== '');
 
                     return (
-                      <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-5">
+                        <DrawerInfo title={language === 'TH' ? 'เทียบกับข้อมูลหลักของบริษัท' : 'Check against your master data'}>
+                          {language === 'TH'
+                            ? 'ระบบเอาค่าในช่องนี้ไปค้นหาในข้อมูลหลัก ถ้าเจอ 1 รายการ ถือว่าตรงกันและเติมชื่อเต็มให้ ถ้าเจอหลายรายการหรือไม่เจอเลย ระบบจะส่งให้คนตรวจ'
+                            : 'The value in this field is looked up in your master data. One hit counts as a match and the full name is filled in. Several hits, or none, are sent for a person to review.'}
+                        </DrawerInfo>
                         <div className="flex flex-col gap-2">
-                          <span className="text-[10px] font-black text-[#010136]/50 uppercase tracking-wide">
-                            {language === 'TH' ? 'แหล่งข้อมูล Master lookup (เลือกได้ 1 แบบ)' : 'Master Lookup Source (choose one)'}
+                          <span className="text-sm font-bold text-[#010136]">
+                            {language === 'TH' ? 'ค้นหาจากที่ไหน' : 'Look it up in'}
                           </span>
                           <div className="flex flex-col gap-2 bg-slate-50 p-3 border border-slate-200" style={{ borderRadius: '8px' }}>
                             <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
@@ -2057,7 +2023,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 }}
                                 className="w-3.5 h-3.5 text-blue-600 border-slate-300 focus:ring-blue-500 accent-blue-600 cursor-pointer"
                               />
-                              <span>{language === 'TH' ? 'ฐานข้อมูล Master Data' : 'Master Data'}</span>
+                              <span>{language === 'TH' ? 'ข้อมูลหลัก (Master Data)' : 'Master data'}</span>
                             </label>
                             <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
                               <input
@@ -2074,23 +2040,20 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 }}
                                 className="w-3.5 h-3.5 text-blue-600 border-slate-300 focus:ring-blue-500 accent-blue-600 cursor-pointer"
                               />
-                              <span>{language === 'TH' ? 'เลือก Doc Type มาใช้เป็นฐานข้อมูล' : 'Use a Doc Type as the database'}</span>
+                              <span>{language === 'TH' ? 'ใช้เอกสารอีกใบในชุดนี้เป็นข้อมูลอ้างอิง' : 'Use another document in this set as the reference'}</span>
                             </label>
                           </div>
                         </div>
 
                         {lookupSource === 'MASTER_DATA' ? (
-                          <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
-                            <span className="text-[10px] font-black text-[#010136]/50 uppercase tracking-wide">
-                              {language === 'TH' ? 'เลือกตารางฐานข้อมูล Master' : 'Reference Master Database'}
-                            </span>
-                            <p className="text-xs text-slate-500 leading-relaxed mb-1">
-                              {language === 'TH' ? 'ระบบ lookup ค่าจากเอกสารใน master table, normalize, trim, case-insensitive' : 'Looks up values from master, normalized & case-insensitive.'}
-                            </p>
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-sm font-bold text-[#010136]">
+                              {language === 'TH' ? 'ชุดข้อมูลหลัก (Master Data Set)' : 'Master data set'}
+                            </label>
                             <select
-                              className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
                               style={{ borderRadius: '4px' }}
-                              value={drawerVal.masterDb || 'Customers'}
+                              value={drawerVal.masterDb || ''}
                               onChange={(e) => {
                                 const newValues = [...editFormData.values];
                                 newValues[openDrawerInfo.colIdx] = {
@@ -2100,25 +2063,26 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 setEditFormData({...editFormData, values: newValues});
                               }}
                             >
-                              <option value="Customers">{language === 'TH' ? 'ฐานข้อมูลลูกค้า (Master Customers)' : 'Master Customers'}</option>
-                              <option value="Products">{language === 'TH' ? 'ฐานข้อมูลสินค้า (Master Products)' : 'Master Products'}</option>
-                              <option value="Suppliers">{language === 'TH' ? 'ฐานข้อมูลผู้ขาย (Master Suppliers)' : 'Master Suppliers'}</option>
-                              <option value="Currencies">{language === 'TH' ? 'ฐานข้อมูลสกุลเงิน (Master Currencies)' : 'Master Currencies'}</option>
+                              <option value="">{language === 'TH' ? 'เลือกชุดข้อมูล' : 'Choose a data set'}</option>
+                              <option value="Customers">{language === 'TH' ? 'ข้อมูลลูกค้า (customers)' : 'Customers (customers)'}</option>
+                              <option value="Products">{language === 'TH' ? 'ข้อมูลสินค้า (products)' : 'Products (products)'}</option>
+                              <option value="Suppliers">{language === 'TH' ? 'ข้อมูลผู้ขาย (suppliers)' : 'Suppliers (suppliers)'}</option>
+                              <option value="Currencies">{language === 'TH' ? 'ข้อมูลสกุลเงิน (currencies)' : 'Currencies (currencies)'}</option>
                             </select>
                           </div>
                         ) : (
                           <>
-                            <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
-                              <span className="text-[10px] font-black text-[#010136]/50 uppercase tracking-wide">
-                                {language === 'TH' ? 'เลือก Doc Type ที่ใช้เป็นฐานข้อมูล' : 'Select Doc Type to Use as Database'}
-                              </span>
-                              <p className="text-xs text-slate-500 leading-relaxed mb-1">
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-sm font-bold text-[#010136]">
+                                {language === 'TH' ? 'เอกสารที่ใช้เป็นข้อมูลอ้างอิง' : 'Reference document'}
+                              </label>
+                              <p className="text-xs text-slate-500">
                                 {language === 'TH'
-                                  ? 'แสดงเฉพาะ Doc Type ที่มีอยู่ในกฎเปรียบเทียบนี้เท่านั้น'
-                                  : 'Only doc types included in this compare rule are shown.'}
+                                  ? 'แสดงเฉพาะเอกสารที่อยู่ในกฎเปรียบเทียบนี้'
+                                  : 'Only documents in this compare rule are shown.'}
                               </p>
                               <select
-                                className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
+                                className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
                                 style={{ borderRadius: '4px' }}
                                 value={drawerVal.lookupDocType || ''}
                                 onChange={(e) => {
@@ -2131,7 +2095,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   setEditFormData({...editFormData, values: newValues});
                                 }}
                               >
-                                <option value="">{language === 'TH' ? 'เลือก Doc Type' : 'Select Doc Type'}</option>
+                                <option value="">{language === 'TH' ? 'เลือกเอกสาร' : 'Choose a document'}</option>
                                 {lookupDocTypeOptions.map((d: string) => (
                                   <option key={d} value={d}>{d}</option>
                                 ))}
@@ -2139,20 +2103,20 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             </div>
 
                             {!!drawerVal.lookupDocType && (
-                              <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-3 animate-in fade-in duration-200" style={{ borderRadius: '8px' }}>
-                                <span className="text-[10px] font-black text-[#010136]/50 uppercase tracking-wide">
-                                  {language === 'TH' ? `เลือกคอลัมน์ที่ใช้ค้นหาใน ${drawerVal.lookupDocType}` : `Column to Match in ${drawerVal.lookupDocType}`}
-                                </span>
-                                <p className="text-xs text-slate-500 leading-relaxed mb-1">
+                              <div className="flex flex-col gap-1.5 animate-in fade-in duration-200">
+                                <label className="text-sm font-bold text-[#010136]">
+                                  {language === 'TH' ? `ค้นหาในคอลัมน์ไหนของ ${drawerVal.lookupDocType}` : `Column to search in ${drawerVal.lookupDocType}`}
+                                </label>
+                                <p className="text-xs text-slate-500">
                                   {language === 'TH'
-                                    ? `ระบบจะนำค่าของฟิลด์นี้ไปค้นหาในไฟล์ ${drawerVal.lookupDocType} ที่อยู่ในชุดเอกสารของ workflow เดียวกัน`
-                                    : `The value of this field will be looked up in the ${drawerVal.lookupDocType} document within the same workflow's document set.`}
+                                    ? `ระบบเอาค่าของช่องนี้ไปหาใน ${drawerVal.lookupDocType} ที่อยู่ในชุดเอกสารเดียวกัน`
+                                    : `The value of this field is searched for in the ${drawerVal.lookupDocType} of the same document set.`}
                                 </p>
                                 <input
                                   type="text"
-                                  className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
+                                  className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 outline-none focus:ring-1 focus:ring-blue-500"
                                   style={{ borderRadius: '4px' }}
-                                  placeholder={language === 'TH' ? 'พิมพ์ชื่อคอลัมน์ คั่นด้วยเครื่องหมาย , เช่น HS Code, Description' : 'Type column names separated by commas, e.g. HS Code, Description'}
+                                  placeholder={language === 'TH' ? 'พิมพ์ชื่อคอลัมน์ ถ้ามีหลายคอลัมน์ให้คั่นด้วยจุลภาค เช่น HS Code, Description' : 'Type column names, separated by commas if several, e.g. HS Code, Description'}
                                   value={drawerVal.lookupMatchColumns || ''}
                                   onChange={(e) => {
                                     const newValues = [...editFormData.values];
@@ -2168,11 +2132,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           </>
                         )}
 
-                        <div className="p-4 bg-slate-50 border border-slate-200 text-xs text-slate-600 font-black flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                          <div className="text-emerald-600">✓ {language === 'TH' ? 'พบ 1 ค่า → auto match แสดงชื่อเต็ม' : 'Found 1 -> auto match'}</div>
-                          <div className="text-amber-600">✓ {language === 'TH' ? 'พบหลายค่า → pending review (เลือกตัวเลือก)' : 'Found many -> pending review (user selects)'}</div>
-                          <div className="text-rose-600">✓ {language === 'TH' ? 'ไม่พบ → pending review (กรอก/เพิ่ม master)' : 'Not found -> review manually'}</div>
-                        </div>
                       </div>
                     );
 
@@ -2315,32 +2274,31 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           </button>
                         </div>
 
-                        {/* 3. how to check */}
-                        <div className="flex flex-col gap-2">
-                          <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider select-none">
-                            {language === 'TH' ? '3. วิธีเช็กค่า' : '3. How to check the value'}
-                          </span>
-                          {choiceCard(
-                            vgMatchMode === 'EXACT',
-                            () => setVg({ vgMatchMode: 'EXACT' }),
-                            language === 'TH' ? 'ต้องตรงกับค่าในรายการ' : 'Must equal a value in the list',
-                            language === 'TH' ? 'ค่าที่อ่านได้ต้องเหมือนกับค่าใดค่าหนึ่งในรายการ เช่น "FOB" ผ่าน แต่ "FOB BANGKOK" ไม่ผ่าน' : 'The read value must be identical to one of the listed values, e.g. "FOB" passes but "FOB BANGKOK" does not'
-                          )}
-                          {choiceCard(
-                            vgMatchMode === 'CONTAINS',
-                            () => setVg({ vgMatchMode: 'CONTAINS' }),
-                            language === 'TH' ? 'มีคำในรายการอยู่ในค่า' : 'Contains a value from the list',
-                            language === 'TH' ? 'ค่าที่อ่านได้มีคำใดคำหนึ่งในรายการอยู่ข้างใน เช่น "FOB BANGKOK" ผ่านเพราะมี FOB' : 'The read value contains one of the listed values, e.g. "FOB BANGKOK" passes because it contains FOB'
-                          )}
-                          <span className="text-[10px] font-medium text-slate-400">
-                            {language === 'TH' ? 'ไม่สนตัวพิมพ์เล็ก-ใหญ่ (fob = FOB)' : 'Letter case is ignored (fob = FOB)'}
-                          </span>
+                        {/* 3. contains toggle (matches UAT) */}
+                        <div className="flex items-start gap-3">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={vgMatchMode === 'CONTAINS'}
+                            onClick={() => setVg({ vgMatchMode: vgMatchMode === 'CONTAINS' ? 'EXACT' : 'CONTAINS' })}
+                            className={`mt-0.5 w-9 h-5 rounded-full relative shrink-0 transition-colors cursor-pointer ${vgMatchMode === 'CONTAINS' ? 'bg-[#1f5df9]' : 'bg-slate-300'}`}
+                          >
+                            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${vgMatchMode === 'CONTAINS' ? 'left-[18px]' : 'left-0.5'}`} />
+                          </button>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'เทียบแบบมีคำนี้อยู่ในข้อความ' : 'Match when the text contains the value'}</span>
+                            <span className="text-xs text-slate-500 leading-relaxed">
+                              {language === 'TH'
+                                ? 'เปิดเมื่อเอกสารพิมพ์คำติดกัน เช่น FOBSHA ให้ถือว่ามี FOB (ใช้กับคำที่ยาวไม่เกิน 30 ตัวอักษร)'
+                                : 'Turn on when a document runs words together, e.g. FOBSHA counts as containing FOB (for values up to 30 characters).'}
+                            </span>
+                          </div>
                         </div>
 
                         {/* 4. otherwise */}
                         <div className="bg-[#FFFBEB]/70 border border-[#FEF3C7] p-4 flex flex-col gap-2" style={{ borderRadius: '8px' }}>
                           <span className="text-[10px] font-black text-[#92400e] uppercase tracking-wider select-none">
-                            {language === 'TH' ? '4. ถ้าไม่ตรงกับกรณีไหนเลย' : '4. If none of the cases apply'}
+                            {language === 'TH' ? '3. ถ้าไม่ตรงกับกรณีไหนเลย' : '3. If none of the cases apply'}
                           </span>
                           {choiceCard(
                             vgElse === 'NORMAL',
@@ -2362,27 +2320,10 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           )}
                         </div>
 
-                        {/* summary in plain words */}
-                        <div className="bg-slate-50 border border-slate-200 p-4 flex flex-col gap-2" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider select-none">
-                            {language === 'TH' ? 'สรุปการทำงาน' : 'Summary'}
-                          </span>
-                          {vgCases.filter(c => c.when.length > 0 && c.accept.length > 0).length === 0 ? (
-                            <span className="text-xs font-bold text-slate-400">{language === 'TH' ? 'ยังไม่มีกรณีที่ตั้งครบ — ใส่ค่าทั้งสองช่องในแต่ละกรณี' : 'No complete case yet — fill both value boxes in a case'}</span>
-                          ) : (
-                            vgCases.filter(c => c.when.length > 0 && c.accept.length > 0).map((c, idx) => (
-                              <div key={c.id} className="text-xs font-bold text-slate-600 leading-relaxed">
-                                {idx === 0 ? (language === 'TH' ? 'ถ้า' : 'If') : (language === 'TH' ? 'หรือ ถ้า' : 'Or if')}{' '}
-                                <span className="text-[#166534]">{refLabel}</span> {language === 'TH' ? 'เป็น' : 'is'} <span className="text-[#166534]">{c.when.join(' / ')}</span>{' '}
-                                → <span className="text-[#1E40AF]">{thisLabel}</span> {vgMatchMode === 'EXACT' ? (language === 'TH' ? 'ต้องเป็น' : 'must be') : (language === 'TH' ? 'ต้องมีคำว่า' : 'must contain')} <span className="text-[#1E40AF]">{c.accept.join(' / ')}</span>
-                              </div>
-                            ))
-                          )}
-                          <div className="text-xs font-bold text-amber-700 leading-relaxed">
-                            {language === 'TH' ? 'นอกนั้น → ' : 'Otherwise → '}
-                            {vgElse === 'NORMAL' ? (language === 'TH' ? 'เทียบค่าตามปกติ' : 'compare normally') : vgElse === 'REVIEW' ? (language === 'TH' ? 'ให้ผู้ตรวจสอบเช็กเอง' : 'ask a reviewer') : (language === 'TH' ? 'ไม่ต้องเทียบ' : 'do not compare')}
-                          </div>
-                        </div>
+                        <ul className="text-xs text-slate-500 leading-relaxed list-disc pl-5 flex flex-col gap-1">
+                          <li>{language === 'TH' ? 'ไม่สนตัวพิมพ์เล็ก-ใหญ่ (fob = FOB)' : 'Upper and lower case are treated the same (fob = FOB)'}</li>
+                          <li>{language === 'TH' ? 'ปกติค่าต้องตรงทั้งคำ เช่น "FOB ShenZhen" ผ่านเมื่อรายการมี "FOB" (ไม่รวมกรณีที่เปิดสวิตช์ด้านบน)' : 'Normally the whole word must match, e.g. "FOB ShenZhen" passes for "FOB" (the switch above is the exception)'}</li>
+                        </ul>
                       </div>
                     );
                   }
@@ -2571,7 +2512,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     return (
                       <div className="flex flex-col gap-5">
                         <div className="text-xs font-black text-[#010136]/60 uppercase tracking-widest mb-1 select-none">
-                          {language === 'TH' ? 'แผงควบคุมตั้งค่าเงื่อนไข (CONDITIONAL CONFIGURATION PANEL)' : 'Conditional Configuration Panel'}
+                          {language === 'TH' ? 'ตั้งค่าการเปรียบเทียบตามเงื่อนไข' : 'Conditional comparison settings'}
                         </div>
 
                         {/* Hierarchical Line Container */}
@@ -2589,17 +2530,17 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#F0FDF4]/80 border border-[#DCFCE7] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#166534] uppercase tracking-wider flex items-center gap-1 select-none">
-                                  IF (Conditional Case)
+                                  {language === 'TH' ? 'ถ้า (เงื่อนไข)' : 'IF (condition)'}
                                 </span>
                                 <span className="text-[9px] font-black text-[#15803D] bg-[#DCFCE7] px-1.5 py-0.5 rounded tracking-widest select-none">
-                                  TRUE
+                                  {language === 'TH' ? 'เป็นจริง' : 'TRUE'}
                                 </span>
                               </div>
 
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="flex flex-col gap-1 w-full">
                                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'ตรวจสอบฟิลด์ (CONDITION FIELD)' : 'Condition Field'}
+                                    {language === 'TH' ? 'ฟิลด์ที่ใช้ตรวจเงื่อนไข' : 'Field to check'}
                                   </label>
                                   <input 
                                     type="text"
@@ -2612,13 +2553,13 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
 
                                 <div className="flex flex-col gap-1 w-full">
                                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'เป็นจริงเมื่อค่าเท่ากับ (EQUALS)' : 'Equals'}
+                                    {language === 'TH' ? 'เงื่อนไขเป็นจริงเมื่อค่าเท่ากับ' : 'Condition is true when it equals'}
                                   </label>
                                   <input 
                                     type="text"
                                     className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none"
                                     style={{ borderRadius: '4px' }}
-                                    placeholder="e.g. L/C"
+                                    placeholder={language === 'TH' ? 'ค่าที่ต้องการ' : 'Value to look for'}
                                     value={drawerVal.condValue || ''}
                                     onChange={(e) => {
                                       const newValues = [...editFormData.values];
@@ -2644,7 +2585,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#EFF6FF]/90 border border-[#DBEAFE] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#1E40AF] uppercase tracking-wider select-none">
-                                  THEN (Execution Case for True)
+                                  {language === 'TH' ? 'แล้ว (ถ้าเงื่อนไขเป็นจริง)' : 'THEN (if the condition is true)'}
                                 </span>
                                 {/* Link icon */}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-blue-500/80"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -2661,7 +2602,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   const renderFromDocType = (
                                     <div className="flex flex-col gap-1 w-full">
                                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                        {language === 'TH' ? 'ดึงจากเอกสารประเภท (FROM DOC TYPE)' : 'From Document Type'}
+                                        {language === 'TH' ? 'ดึงค่ามาจากเอกสาร' : 'Take the value from document'}
                                       </label>
                                       <select 
                                         className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
@@ -2692,7 +2633,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   const renderSchemaSelection = (
                                     <div className="flex flex-col gap-1 w-full animate-in fade-in duration-200">
                                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                        {language === 'TH' ? 'เลือกรายการ SCHEMA' : 'Select Schema'}
+                                        {language === 'TH' ? 'รูปแบบเอกสาร' : 'Document format'}
                                       </label>
                                       <select 
                                         className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
@@ -2709,7 +2650,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           setEditFormData({...editFormData, values: newValues});
                                         }}
                                       >
-                                        <option value="">{language === 'TH' ? 'เลือกรายการ Schema' : 'Select Schema'}</option>
+                                        <option value="">{language === 'TH' ? 'เลือกรูปแบบเอกสาร' : 'Choose a format'}</option>
                                         {schemasForCondDoc.map(schema => (
                                           <option key={schema.id} value={schema.id}>{schema.name}</option>
                                         ))}
@@ -2720,7 +2661,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   const renderOverrideField = (colSpanValue: string) => (
                                     <div className={`flex flex-col gap-1 w-full ${colSpanValue}`}>
                                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">
-                                        {language === 'TH' ? 'ฟิลด์พิเศษที่ใช้แทน (OVERRIDE FIELD)' : 'Override Source Field to Use'} <span className="text-red-500 ml-0.5">*</span>
+                                        {language === 'TH' ? 'ฟิลด์ที่ใช้เทียบแทน' : 'Field to compare instead'} <span className="text-red-500 ml-0.5">*</span>
                                       </label>
                                       <select 
                                         className={`w-full h-9 border rounded px-2.5 py-1.5 text-xs font-bold transition-all outline-none ${
@@ -2742,7 +2683,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                       >
                                         <option value="">
                                           {hasMultipleSchemasForCondDoc && !selectedSchemaId 
-                                            ? (language === 'TH' ? 'กรุณาเลือก Schema ก่อน' : 'Please select Schema first')
+                                            ? (language === 'TH' ? 'เลือกรูปแบบเอกสารก่อน' : 'Choose a format first')
                                             : (language === 'TH' ? 'เลือกฟิลด์' : 'Select Field')
                                           }
                                         </option>
@@ -2783,11 +2724,11 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </div>
 
                               <div className="flex flex-col bg-blue-100/30 p-2.5 mt-1 border border-blue-200/40" style={{ borderRadius: '6px' }}>
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider select-none mb-0.5">Matching Method</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider select-none mb-0.5">{language === 'TH' ? 'วิธีเทียบ' : 'How it is compared'}</span>
                                 <div className="flex items-center justify-between text-xs font-black text-[#010136]">
-                                  <span>{language === 'TH' ? 'ตรงกัน (Exact Match)' : 'Exact Match'}</span>
+                                  <span>{language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}</span>
                                   <span className="text-[9px] text-slate-400 font-bold flex items-center gap-1 select-none bg-slate-100 px-1.5 py-0.5 rounded">
-                                    {language === 'TH' ? 'ระบบล็อคอัตโนมัติ' : 'System Locked'}
+                                    {language === 'TH' ? 'ระบบกำหนดให้' : 'Set by system'}
                                     <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-400"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                                   </span>
                                 </div>
@@ -2800,7 +2741,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <div className="bg-[#FFFBEB]/70 border border-[#FEF3C7] p-4 flex flex-col gap-3 relative transition-all" style={{ borderRadius: '8px' }}>
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black text-[#92400e] uppercase tracking-wider select-none">
-                                  ELSE (CASE FOR FALSE)
+                                  {language === 'TH' ? 'ไม่เช่นนั้น (ถ้าเงื่อนไขไม่เป็นจริง)' : 'ELSE (if the condition is not true)'}
                                 </span>
                                 {/* Link icon */}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-amber-500/80"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -2809,19 +2750,19 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="flex flex-col">
                                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest select-none">
-                                    {language === 'TH' ? 'กรณีเงื่อนไขเป็นเท็จ (NOT MET)' : 'IF CONDITION IS NOT MET'}
+                                    {language === 'TH' ? 'ถ้าเงื่อนไขไม่เป็นจริง' : 'If the condition is not true'}
                                   </span>
                                   <span className="text-xs font-black text-[#010136] mt-0.5">
-                                    {language === 'TH' ? 'ใช้ค่าฟิลด์ปกติ' : 'Use Normal Field Value'}
+                                    {language === 'TH' ? 'เทียบฟิลด์นี้ตามปกติ' : 'Compare this field as usual'}
                                   </span>
                                 </div>
 
                                 <div className="flex flex-col">
                                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest select-none">
-                                    MATCHING METHOD
+                                    {language === 'TH' ? 'วิธีเทียบ' : 'How it is compared'}
                                   </span>
                                   <span className="text-xs font-black text-[#010136] mt-0.5">
-                                    {language === 'TH' ? 'ตรงกัน (Exact Match)' : 'Exact Match'}
+                                    {language === 'TH' ? 'ต้องตรงกันเป๊ะ' : 'Must match exactly'}
                                   </span>
                                 </div>
                               </div>
@@ -2832,31 +2773,31 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* Beautiful Informative Explanation Box */}
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200" style={{ borderRadius: '12px' }}>
                           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none direct-heading">
-                            💡 {language === 'TH' ? 'ความหมายของเงื่อนไข เปรียบเทียบตามเงื่อนไข (Conditional)' : 'About Conditional Logic'}
+                            💡 {language === 'TH' ? 'วิธีทำงานของการเทียบตามเงื่อนไข' : 'How conditional comparison works'}
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {language === 'TH' ? (
                               <>
-                                เป็นการเปรียบเทียบเอกสารโดยมี <strong>"เงื่อนไข (Condition)"</strong> เป็นตัวกำหนดว่าระบบควรจะดึงข้อมูลช่องไหนมาเปรียบเทียบตามลำดับตรรกะดังนี้:
+                                ใช้เมื่อ <strong>ช่องที่ต้องเทียบขึ้นอยู่กับค่าบางอย่าง</strong> เช่น ถ้าวิธีชำระเงินเป็น L/C ให้เทียบกับเลขที่ L/C แต่ถ้าไม่ใช่ ให้เทียบตามปกติ ระบบทำตามลำดับนี้:
                               </>
                             ) : (
                               <>
-                                Custom logical matching rules to dictate which source document fields should be evaluated based on the condition rule.
+                                Use this when <strong>the field to compare depends on another value</strong>, e.g. if payment is L/C, compare with the L/C number; otherwise compare as usual. The system works in this order:
                               </>
                             )}
                           </p>
                           <ul className="text-[11px] text-slate-600 space-y-1.5 list-disc pl-4 font-bold leading-relaxed mt-1">
                             {language === 'TH' ? (
                               <>
-                                <li><strong>เช็คเงื่อนไขก่อน:</strong> ระบบจะตรวจสอบฟิลด์เงื่อนไขว่าตรงกับค่าที่ตั้งไว้หรือไม่</li>
-                                <li><strong>กรณีเป็นเท็จ (≠):</strong> ใช้ค่าฟิลด์ปกติในการเปรียบเทียบแบบ Exact Match</li>
-                                <li><strong>กรณีเป็นจริง (=):</strong> ข้ามฟิลด์ปกติ แล้วใช้ฟิลด์พิเศษที่ตั้งค่าใน THEN แทนแบบ Exact Match</li>
+                                <li><strong>เช็คเงื่อนไขก่อน:</strong> ดูว่าค่าในฟิลด์ที่ตั้งไว้ ตรงกับค่าที่ต้องการหรือไม่</li>
+                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ โดยต้องตรงกันเป๊ะ</li>
+                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่ไปเทียบกับฟิลด์ที่เลือกในช่อง "แล้ว" แทน โดยต้องตรงกันเป๊ะ</li>
                               </>
                             ) : (
                               <>
-                                <li><strong>Verify:</strong> Check if the designated Condition Field value equals the target setting.</li>
-                                <li><strong>Else (≠):</strong> Evaluative match of default document values via Exact Match.</li>
-                                <li><strong>Then (=):</strong> Fallback to the Substitute Source Field dynamically on evaluation.</li>
+                                <li><strong>Check the condition first:</strong> see whether the chosen field holds the value you set.</li>
+                                <li><strong>If not:</strong> compare this field as usual, character for character.</li>
+                                <li><strong>If it does:</strong> skip this field and compare against the field chosen under "THEN" instead, character for character.</li>
                               </>
                             )}
                           </ul>
@@ -2864,79 +2805,55 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                       </div>
                     );
 
-                  case 'DATE_NORMALIZATION':
+                  case 'DATE_NORMALIZATION': {
+                    const dateMode: 'NONE' | 'BE_TO_AD' | 'AD_TO_BE' = drawerVal.dateADToBE === true ? 'AD_TO_BE' : drawerVal.dateBuddhist === true ? 'BE_TO_AD' : 'NONE';
+                    const setDateMode = (m: 'NONE' | 'BE_TO_AD' | 'AD_TO_BE') => {
+                      const newValues = [...editFormData.values];
+                      newValues[openDrawerInfo.colIdx] = { ...newValues[openDrawerInfo.colIdx], dateBuddhist: m === 'BE_TO_AD', dateADToBE: m === 'AD_TO_BE' };
+                      setEditFormData({...editFormData, values: newValues});
+                    };
                     return (
-                      <div className="flex flex-col gap-4">
-                        <div className="bg-slate-50 p-4 border border-slate-200 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide block">
-                            {language === 'TH' ? 'ตั้งค่าแปลวันที่' : 'Date Normalization Settings'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed mb-1">
-                            {language === 'TH' ? 'ระบบ normalize วันที่ทั้งคู่ก่อนเทียบ, แปลงเป็น YYYY-MM-DD เสมอ' : 'Normalize dates, converting values securely to YYYY-MM-DD.'}
-                          </p>
-                          
-                          <div className="flex flex-col gap-2.5">
-                            <label className="flex items-center gap-2 cursor-pointer text-[#010136] font-bold select-none text-xs">
-                              <input 
-                                type="radio" 
-                                name="dateConversion"
-                                checked={drawerVal.dateBuddhist !== false && drawerVal.dateADToBE !== true} 
-                                onChange={() => {
-                                  const newValues = [...editFormData.values];
-                                  newValues[openDrawerInfo.colIdx] = { 
-                                    ...newValues[openDrawerInfo.colIdx], 
-                                    dateBuddhist: true,
-                                    dateADToBE: false 
-                                  };
-                                  setEditFormData({...editFormData, values: newValues});
-                                }} 
-                                className="w-4 h-4 text-[#1f5df9] border-slate-300 accent-[#1f5df9] cursor-pointer" 
-                              />
-                              <span>{language === 'TH' ? 'แปลง พ.ศ. → ค.ศ. (ลบ 543 อัตโนมัติ)' : 'Buddhist Era to AD (Sub 543)'}</span>
-                            </label>
-
-                            <label className="flex items-center gap-2 cursor-pointer text-[#010136] font-bold select-none text-xs">
-                              <input 
-                                type="radio" 
-                                name="dateConversion"
-                                checked={drawerVal.dateADToBE === true} 
-                                onChange={() => {
-                                  const newValues = [...editFormData.values];
-                                  newValues[openDrawerInfo.colIdx] = { 
-                                    ...newValues[openDrawerInfo.colIdx], 
-                                    dateBuddhist: false,
-                                    dateADToBE: true 
-                                  };
-                                  setEditFormData({...editFormData, values: newValues});
-                                }} 
-                                className="w-4 h-4 text-[#1f5df9] border-slate-300 accent-[#1f5df9] cursor-pointer" 
-                              />
-                              <span>{language === 'TH' ? 'แปลง ค.ศ. → พ.ศ. (บวก 543 อัตโนมัติ)' : 'AD to Buddhist Era (Add 543)'}</span>
-                            </label>
+                      <div className="flex flex-col gap-5">
+                        <DrawerInfo title={language === 'TH' ? 'ปรับรูปแบบวันที่ให้ตรงกันก่อนเทียบ' : 'Make dates look the same before comparing'}>
+                          {language === 'TH'
+                            ? 'ระบบอ่านวันที่ได้หลายแบบ เช่น 29/04/2025, 29-04-2025, 29/APR/2025, APR 29 2025 แล้วแปลงเป็นแบบเดียวกันก่อนเทียบ ถ้าอ่านวันที่ไม่ได้ จะส่งให้คนตรวจ'
+                            : 'The system reads many date styles, e.g. 29/04/2025, 29-04-2025, 29/APR/2025, APR 29 2025, and converts them to one style before comparing. If a date cannot be read, it is sent for a person to review.'}
+                        </DrawerInfo>
+                        <div className="flex flex-col gap-2">
+                          <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ปีในเอกสารนี้เขียนเป็นแบบไหน' : 'Which year style does this document use'}</span>
+                          <div className="flex flex-wrap gap-2">
+                            {([
+                              ['NONE', language === 'TH' ? 'ไม่ต้องแปลงปี' : 'No conversion'],
+                              ['BE_TO_AD', language === 'TH' ? 'พ.ศ. → ค.ศ. (ลบ 543)' : 'Buddhist → AD (minus 543)'],
+                              ['AD_TO_BE', language === 'TH' ? 'ค.ศ. → พ.ศ. (บวก 543)' : 'AD → Buddhist (plus 543)'],
+                            ] as const).map(([k, text]) => (
+                              <button
+                                key={k}
+                                type="button"
+                                onClick={() => setDateMode(k)}
+                                className={`px-3 py-1.5 text-sm font-bold border transition-all cursor-pointer ${dateMode === k ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'}`}
+                                style={{ borderRadius: '4px' }}
+                              >
+                                {text}
+                              </button>
+                            ))}
                           </div>
-                        </div>
-
-                        <div className="p-4 bg-indigo-50 border border-indigo-100 text-xs text-indigo-800 font-bold flex flex-col gap-1.5 leading-relaxed" style={{ borderRadius: '8px' }}>
-                          <div className="text-slate-400">{language === 'TH' ? 'รองรับฟอร์แมต:' : 'Supported Formats:'}</div>
-                          <div>• DD/MM/YYYY, DD-MM-YYYY</div>
-                          <div>• DD/MMM/YYYY (เช่น 29/APR/2025)</div>
-                          <div>• MMM DD YYYY (เช่น APR 29 2025)</div>
-                          <div className="text-amber-600 font-black mt-1">• {language === 'TH' ? 'ถ้าแปลงไม่ได้ → pending review' : 'If unable to convert -> pending review'}</div>
+                          <p className="text-xs text-slate-500">{language === 'TH' ? 'เลือกเมื่อสองเอกสารเขียนปีไม่เหมือนกัน เช่น ใบหนึ่งเขียน 2568 อีกใบเขียน 2025' : 'Choose this when the two documents write the year differently, e.g. 2568 on one and 2025 on the other.'}</p>
                         </div>
                       </div>
                     );
+                  }
 
                   case 'HS_CODE': {
                     const th = language === 'TH';
                     const hsDigits: 6 | 8 = drawerVal.hsDigits === 8 ? 8 : 6;
                     return (
                       <div className="flex flex-col gap-4">
-                        <div className="p-4 bg-sky-50 border border-sky-100 flex flex-col gap-1" style={{ borderRadius: '8px' }}>
-                          <span className="text-sm font-black text-slate-700">{th ? 'เทียบรหัส HS (HS CODE)' : 'HS code compare (HS CODE)'}</span>
-                          <span className="text-xs text-slate-500 leading-relaxed">{th ? 'เทียบเฉพาะหลักแรกของพิกัด HS ทั้งสองฝั่ง' : 'Compares only the leading digits of the HS code on both sides'}</span>
-                        </div>
+                        <DrawerInfo title={th ? 'เทียบรหัส HS (พิกัดศุลกากร)' : 'Compare HS code (customs tariff code)'}>
+                          {th ? 'เทียบเฉพาะตัวเลขหลักแรก ๆ ของรหัส HS ทั้งสองฝั่ง' : 'Compares only the first digits of the HS code on both sides.'}
+                        </DrawerInfo>
                         <div className="flex flex-col gap-1.5">
-                          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest select-none">{th ? 'เทียบกี่หลัก' : 'Digits to compare'}</span>
+                          <span className="text-sm font-bold text-[#010136]">{th ? 'เทียบกี่หลัก' : 'Digits to compare'}</span>
                           <select
                             className="w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"
                             style={{ borderRadius: '4px' }}
@@ -2947,11 +2864,11 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               setEditFormData({ ...editFormData, values: newValues });
                             }}
                           >
-                            <option value={6}>{th ? '6 หลัก (พิกัดระดับประเภทย่อย)' : '6 digits (subheading)'}</option>
+                            <option value={6}>{th ? '6 หลัก (ระดับประเภทย่อย)' : '6 digits (subheading level)'}</option>
                             <option value={8}>{th ? '8 หลัก (พิกัดศุลกากรไทย)' : '8 digits (Thai customs tariff)'}</option>
                           </select>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">
-                            {th ? 'อ่านข้ามจุด ช่องว่าง และเลข 0 นำหน้าที่ระบบศุลกากรเติมมา เช่น "000062034300" = "6203.43" = "620343"' : 'Ignores dots, spaces and the leading zeros customs systems pad on, e.g. "000062034300" = "6203.43" = "620343"'}
+                          <span className="text-xs text-slate-500 leading-snug">
+                            {th ? 'ระบบไม่สนใจจุด ช่องว่าง และเลข 0 ที่ระบบศุลกากรเติมไว้ข้างหน้า เช่น "000062034300", "6203.43" และ "620343" ถือว่าเหมือนกัน' : 'Dots, spaces and the extra leading zeros added by customs systems are ignored, so "000062034300", "6203.43" and "620343" all count as the same.'}
                           </span>
                         </div>
                       </div>
@@ -2989,19 +2906,18 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                       { key: 'sbiUnitColRef', label: 'คอลัมน์หน่วย (เอกสารที่เทียบ)', labelEn: 'Unit column (compared document)' },
                       { key: 'sbiInvColMain', label: 'เลขที่ invoice ของแถว (เอกสารหลัก)', labelEn: 'Row invoice no. (main document)' },
                       { key: 'sbiInvColRef', label: 'เลขที่ invoice ของแถว (เอกสารที่เทียบ)', labelEn: 'Row invoice no. (compared document)' },
-                      { key: 'sbiConvCol', label: 'คอลัมน์ที่พิมพ์ค่าแปลงหน่วย', labelEn: 'Column printing the unit conversion' },
+                      { key: 'sbiConvCol', label: 'คอลัมน์ที่เขียนอัตราแปลงหน่วยไว้', labelEn: 'Column that states the unit conversion' },
                       { key: 'sbiLineMain', label: 'เลขบรรทัด (เอกสารหลัก)', labelEn: 'Line no. (main document)' },
                       { key: 'sbiLineRef', label: 'เลขบรรทัด (เอกสารที่เทียบ)', labelEn: 'Line no. (compared document)' },
                     ];
                     return (
                       <div className="flex flex-col gap-5">
-                        <div className="p-4 bg-sky-50 border border-sky-100 flex flex-col gap-1" style={{ borderRadius: '8px' }}>
-                          <span className="text-sm font-black text-slate-700">{th ? 'รวมยอดตามรายการ + แปลงหน่วย' : 'Sum by item + unit conversion'}</span>
-                          <span className="text-xs text-slate-500 leading-relaxed">{th ? 'รวมจำนวนของสินค้าเดียวกันในเอกสารทั้งสองใบ แล้วเทียบผลรวมต่อผลรวม เช่น invoice เขียน 35 PC บรรทัดเดียว ส่วน packing list กระจายเป็น 20 + 9 + 6 ST' : 'Adds up the same item across both documents and compares total to total, e.g. the invoice says 35 PC on one line while the packing list splits it into 20 + 9 + 6 ST'}</span>
-                        </div>
+                        <DrawerInfo title={th ? 'รวมยอดตามรายการ (และแปลงหน่วยให้)' : 'Add up by item (and convert units)'}>
+                          {th ? 'รวมจำนวนของสินค้าชนิดเดียวกันในเอกสารสองใบ แล้วเทียบยอดรวมกับยอดรวม เช่น invoice ลงไว้ 35 PC บรรทัดเดียว แต่ packing list แยกเป็น 20 + 9 + 6 ST' : 'Adds up the same item in both documents, then compares total with total. For example, the invoice lists 35 PC on one line while the packing list splits it into 20 + 9 + 6 ST.'}
+                        </DrawerInfo>
 
                         <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? '1. จับกลุ่มด้วยอะไร' : '1. Group by'}</span>
+                          <span className={sec}>{th ? '1. รวมสินค้าชนิดเดียวกันโดยดูจากอะไร' : '1. Which fields tell that two lines are the same item'}</span>
                           <div className="flex flex-col gap-1">
                             <label className={lbl}>{th ? 'ฝั่งเอกสารหลัก' : 'Main document side'}{sbiMainDoc ? ` (${sbiMainDoc})` : ''}</label>
                             <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyMain || ''} onChange={(e) => setSbi({ sbiKeyMain: e.target.value })}>
@@ -3016,11 +2932,11 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               {sbiOpts(openDrawerInfo.docType, drawerVal.sbiKeyRef || '').map((f) => <option key={f} value={f}>{f}</option>)}
                             </select>
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เลือกฟิลด์ให้ตรงลำดับกันทั้งสองฝั่ง เช่น รหัสสินค้า แล้วตามด้วยชื่อสินค้า' : 'Pick the fields in the same order on both sides, e.g. item code then item name'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เลือกฟิลด์ให้เหมือนกันทั้งสองฝั่ง เช่น รหัสสินค้า แล้วตามด้วยชื่อสินค้า' : 'Pick matching fields on both sides, e.g. item code, then item name'}</span>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? '2. รหัสสองใบเขียนไม่เหมือนกัน' : '2. Codes written differently on the two documents'}</span>
+                          <span className={sec}>{th ? '2. ถ้ารหัสสินค้าสองใบเขียนไม่เหมือนกัน' : '2. If the item codes are written differently'}</span>
                           <div className="flex items-center gap-5">
                             {([
                               ['EXACT', th ? 'ต้องตรงกันพอดี' : 'Must match exactly'],
@@ -3032,13 +2948,13 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </label>
                             ))}
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'ขึ้นต้นเหมือนกัน: 232026 เข้ากลุ่มเดียวกับ 232026-U20-11 แต่ 2320 ไม่เข้า' : 'Same start: 232026 joins the group of 232026-U20-11, but 2320 does not'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'ขึ้นต้นเหมือนกัน: 232026 นับเป็นสินค้าเดียวกับ 232026-U20-11 แต่ 2320 ไม่ใช่' : 'Same start: 232026 counts as the same item as 232026-U20-11, but 2320 does not'}</span>
                         </div>
 
                         <div className="flex flex-col gap-3">
                           <span className={sec}>{th ? '3. หน่วย' : '3. Units'}</span>
                           <div className="flex flex-col gap-1">
-                            <label className={lbl}>{th ? 'หน่วยฐาน' : 'Base unit'}</label>
+                            <label className={lbl}>{th ? 'หน่วยหลักที่ใช้เทียบ' : 'Main unit used to compare'}</label>
                             <input className={inp} style={{ borderRadius: '4px' }} placeholder="PC" value={sbiBase} onChange={(e) => setSbi({ sbiBaseUnit: e.target.value })} />
                           </div>
                           <div className="flex flex-col gap-1.5">
@@ -3054,7 +2970,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiAliases: [...sbiAliases, { from: '', to: '' }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
                           <div className="flex flex-col gap-1.5">
-                            <label className={lbl}>{th ? '1 หน่วยเท่ากับกี่หน่วยฐาน' : 'How many base units in 1 unit'}</label>
+                            <label className={lbl}>{th ? '1 หน่วยเท่ากับกี่หน่วยหลัก' : 'How many main units in 1 unit'}</label>
                             {sbiConv.map((r, i) => (
                               <div key={i} className="flex items-center gap-2">
                                 <span className="text-[10px] font-bold text-slate-400 shrink-0">1</span>
@@ -3067,16 +2983,16 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             ))}
                             <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiConv: [...sbiConv, { unit: '', factor: 1 }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ระบุไว้ที่นี่จะไม่ถูกเดาเป็น 1 — ถ้าสองฝั่งใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขตรง ๆ โดยไม่ต้องแปลง · ค่าแปลงที่พิมพ์ในเอกสาร เช่น (1 CAR = 6 DZ) ระบบอ่านเองและมีผลเหนือตารางนี้เสมอ' : 'Units not listed here are never guessed as 1 — if both sides already use the same unit the numbers are compared directly · a conversion printed on the document, e.g. (1 CAR = 6 DZ), is read by the system and always wins over this table'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ใส่ไว้ที่นี่ ระบบจะไม่เดาว่าเท่ากับ 1 · ถ้าสองฝั่งใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขตรง ๆ ไม่ต้องแปลง · ถ้าในเอกสารเขียนอัตราแปลงไว้ เช่น (1 CAR = 6 DZ) ระบบจะใช้ค่าในเอกสารก่อนเสมอ' : 'Units not listed here are never guessed as 1 · If both sides already use the same unit, numbers are compared directly · If the document prints a conversion, e.g. (1 CAR = 6 DZ), that value is always used first'}</span>
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                          <span className={sec}>{th ? '4. ยอมรับต่างได้ไม่เกิน' : '4. Accept a difference up to'}</span>
+                          <span className={sec}>{th ? '4. ยอมให้ยอดรวมต่างกันได้ไม่เกิน' : '4. Allow the totals to differ by up to'}</span>
                           <input type="number" min={0} className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiTolerance ?? 0} onChange={(e) => setSbi({ sbiTolerance: Number(e.target.value) })} />
                         </div>
 
                         <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? 'ตั้งค่าเพิ่มเติม' : 'More settings'}</span>
+                          <span className={sec}>{th ? 'ตั้งค่าเพิ่มเติม (ไม่เลือกก็ได้ ระบบจะเดาให้)' : 'More settings (optional, the system will guess)'}</span>
                           {advanced.map((f) => (
                             <div key={f.key} className="flex flex-col gap-1">
                               <label className={lbl}>{th ? f.label : f.labelEn}</label>

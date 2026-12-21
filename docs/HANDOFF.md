@@ -351,9 +351,18 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   `selfCmpType` limited to none/exact/number/existence/date, no ⚙ drawer); the saved cell shows a "vs field in this doc" chip.
   `matchField` / `countFrom` are only stored on the rule, the Job compare page does not read them yet. The header bar now wraps so the
   rule title is not squeezed by the extra button.
-  **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ", ITEM MATCH steps 3-5 (not found,
-  total-quantity check, match by item code), Value-groups "contains in text" toggle, Master Lookup dataset select, Bilingual preset
-  buttons / slider.
+  **Option drawers aligned with UAT + plain-language copy (2026-12-21):** every type's drawer in `RuleMatrix.tsx` now has the UAT
+  layout and non-technical Thai wording. New helper `DrawerInfo` (sky-blue info box like UAT). Dropdown / legend / chip names use the
+  UAT names without English brackets ("ตัวเลข / คำอ่าน", "เปรียบเทียบตามเงื่อนไข", "ไม่เปรียบเทียบ (แสดงคู่กัน)" …). Per type:
+  Exact (case-sensitive + new `ignorePunctuation` checkbox), Bilingual (confidence number + slider + 50-100% presets),
+  Number/word (tolerance + Thai digits + ignore currency), Existence (MATCH / MISMATCH badges), Master Lookup (Master Data Set select,
+  default empty), Value groups ("contains in text" switch -> `vgMatchMode`), Date (3 segmented buttons: none / BE->AD / AD->BE —
+  **default is now "no year change"**: BE->AD only when `dateBuddhist === true`, AD->BE only when `dateADToBE === true`), HS code,
+  Sum by item, Conditional (wording only). **Demo-only extras kept:** Master Lookup "use another document as reference" source;
+  Value-groups "if no case matches" (`vgElse`, read by `DataComparison.tsx`). `ignorePunctuation` is stored only, the Job compare
+  page does not read it.
+  **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ", ITEM MATCH drawer steps 3-5 (not found,
+  total-quantity check, match by item code; drawer not re-checked against UAT yet).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
