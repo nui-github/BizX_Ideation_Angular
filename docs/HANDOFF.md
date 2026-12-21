@@ -363,8 +363,15 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   Sum by item, Conditional (UAT layout: "field to check" is now a select, pre-filled with the cell's own field and no longer forced
   back to it; equals-value capped at 200 chars with a `n/200` counter; the document-format select always shows next to the document
   select, the override field is full width; copy reworded as "ขั้นที่ 1 ตรวจค่าก่อน / 2 ถ้าตรง ให้เทียบกับค่านี้แทน / 3 ถ้าไม่ตรง").
-  **Demo-only extras kept:** Master Lookup "use another document as reference" source;
-  Value-groups "if no case matches" (`vgElse`, read by `DataComparison.tsx`). `ignorePunctuation` is stored only, the Job compare
+  **Value groups (UAT layout, same day):** "1. which document to read the value from" — the document select shows the placeholder
+  "เอกสารหลักของแถวนี้" (the row's main document, stored with `vgRefDefault: true` plus the resolved `vgRefDoc` / `vgRefField`, so
+  `DataComparison.tsx` needs no change) and a greyed field placeholder; picking another document turns the default off (no way back
+  except re-opening). The "if no case applies" choice (compare normally / reviewer / skip) was **removed**: UAT counts it as a mismatch,
+  so the drawer forces `vgElse: 'REVIEW'` when opened and `DataComparison.tsx` falls back to `'REVIEW'` (was `'NORMAL'`) — the Incoterm
+  demo job can now show a mismatch where it used to compare normally. "+ เพิ่มกรณี" is a dashed full-width button.
+  **Placeholder rule:** inside the options drawer, a `<select>` whose selected option is `hidden` is styled as a placeholder (grey,
+  regular weight) by a variant on the drawer body in `RuleMatrix.tsx`, and its empty option is `disabled hidden` so it is not a choice.
+  **Demo-only extras kept:** Master Lookup "use another document as reference" source. `ignorePunctuation` is stored only, the Job compare
   page does not read it. Copy rules followed: no slang such as "เป๊ะ" (now "ตรงกันทุกตัวอักษร" / "เท่ากันพอดี"), nothing too formal;
   the drawer's confirm button (shared by every type) is "บันทึก" like UAT, and the Existence drawer says
   'ไม่มีการตั้งค่าเพิ่มเติม — กด "บันทึก" เพื่อยืนยัน'.

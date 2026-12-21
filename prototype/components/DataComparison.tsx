@@ -190,7 +190,7 @@ const readValueGroupRules = (workflowName: string, blLabel: string): { fieldName
           vgRefField: val.vgRefField || '',
           vgCases: val.vgCases || [],
           vgMatchMode: val.vgMatchMode === 'CONTAINS' ? 'CONTAINS' : 'EXACT',
-          vgElse: val.vgElse || 'NORMAL'
+          vgElse: val.vgElse || 'REVIEW'
         }
       });
     })));

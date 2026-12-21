@@ -147,6 +147,12 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
   useEffect(() => {
     if (openDrawerColIdx !== undefined && openDrawerColIdx !== null && editFormData) {
       const drawerVal = editFormData.values[openDrawerColIdx];
+      // UAT has no "if no case applies" choice: a value that fits no case is simply a mismatch
+      if (drawerVal && drawerVal.type === 'VALUE_GROUPS' && drawerVal.vgElse !== 'REVIEW') {
+        const nv = [...editFormData.values];
+        nv[openDrawerColIdx] = { ...drawerVal, vgElse: 'REVIEW' };
+        setEditFormData((prev: any) => (prev ? { ...prev, values: nv } : prev));
+      }
       if (drawerVal && drawerVal.type === 'CONDITIONAL') {
         // pre-fill the field to check with this cell's own field, but let the user pick another one
         const expectedField = drawerVal.condField || drawerVal.schemaField || openDrawerFieldName || '';
@@ -1192,11 +1198,16 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                                type: typeVal,
                                                ...(typeVal === 'BILINGUAL' && newValues[vIdx].threshold === undefined ? { threshold: 80 } : {}),
                                                ...(typeVal === 'VALUE_GROUPS' && !newValues[vIdx].vgCases ? {
-                                                 vgRefDoc: activeRule.docTypes.find((d: string) => /lading|b\/l/i.test(d) && d !== activeRule.docTypes[vIdx]) || '',
-                                                 vgRefField: '',
+                                                 ...(() => {
+                                                   // read the condition from the row's main document by default
+                                                   const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx);
+                                                   return m !== -1
+                                                     ? { vgRefDefault: true, vgRefDoc: activeRule.docTypes[m] || '', vgRefField: newValues[m].schemaField || '' }
+                                                     : { vgRefDoc: activeRule.docTypes.find((d: string) => /lading|b\/l/i.test(d) && d !== activeRule.docTypes[vIdx]) || '', vgRefField: '' };
+                                                 })(),
                                                  vgCases: [{ id: `vg_${Date.now()}`, when: [], accept: [] }],
                                                  vgMatchMode: 'EXACT',
-                                                 vgElse: 'NORMAL'
+                                                 vgElse: 'REVIEW'
                                                } : {}),
                                                ...(typeVal === 'ITEM_MATCH' && !newValues[vIdx].imMatchMode ? {
                                                  // rows follow the row's main document, when it has one
@@ -1680,7 +1691,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
             </div>
 
             {/* Scrollable Settings Panel */}
-            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5 font-sans">
+            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5 font-sans [&_select:has(option[hidden]:checked)]:!text-slate-400 [&_select:has(option[hidden]:checked)]:!font-normal">
               {(() => {
                 const drawerVal = editFormData?.values[openDrawerInfo.colIdx];
                 if (drawerVal?.combineFromPrevFlow) {
@@ -2069,7 +2080,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 setEditFormData({...editFormData, values: newValues});
                               }}
                             >
-                              <option value="">{language === 'TH' ? 'เลือกชุดข้อมูล' : 'Choose a data set'}</option>
+                              <option value="" disabled hidden>{language === 'TH' ? 'เลือกชุดข้อมูล' : 'Choose a data set'}</option>
                               <option value="Customers">{language === 'TH' ? 'ข้อมูลลูกค้า (customers)' : 'Customers (customers)'}</option>
                               <option value="Products">{language === 'TH' ? 'ข้อมูลสินค้า (products)' : 'Products (products)'}</option>
                               <option value="Suppliers">{language === 'TH' ? 'ข้อมูลผู้ขาย (suppliers)' : 'Suppliers (suppliers)'}</option>
@@ -2101,7 +2112,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                   setEditFormData({...editFormData, values: newValues});
                                 }}
                               >
-                                <option value="">{language === 'TH' ? 'เลือกเอกสาร' : 'Choose a document'}</option>
+                                <option value="" disabled hidden>{language === 'TH' ? 'เลือกเอกสาร' : 'Choose a document'}</option>
                                 {lookupDocTypeOptions.map((d: string) => (
                                   <option key={d} value={d}>{d}</option>
                                 ))}
@@ -2142,11 +2153,15 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     );
 
                   case 'VALUE_GROUPS': {
-                    const vgDocOptions = activeRule.docTypes.filter((d: string) => d !== t.docTypeRemark && d.trim() !== '' && d !== openDrawerInfo.docType);
+                    const vgDocOptions = activeRule.docTypes.filter((d: string) => d !== t.docTypeRemark && d.trim() !== '' && d !== openDrawerInfo.docType && d !== (editFormData.values.findIndex((v: any, i: number) => v?.isMain && i !== openDrawerInfo.colIdx) === -1 ? '' : activeRule.docTypes[editFormData.values.findIndex((v: any, i: number) => v?.isMain && i !== openDrawerInfo.colIdx)]));
                     const vgRefDoc: string = drawerVal.vgRefDoc || '';
                     const vgCases: { id: string; when: string[]; accept: string[] }[] = drawerVal.vgCases || [];
                     const vgMatchMode: 'EXACT' | 'CONTAINS' = drawerVal.vgMatchMode === 'CONTAINS' ? 'CONTAINS' : 'EXACT';
-                    const vgElse: 'NORMAL' | 'REVIEW' | 'SKIP' = drawerVal.vgElse || 'NORMAL';
+                    // the row's main document: the default place to read the condition from (like UAT's "ค่าเริ่มต้น")
+                    const vgMainIdx = editFormData.values.findIndex((v: any, i: number) => v?.isMain && i !== openDrawerInfo.colIdx);
+                    const vgMainDoc: string = vgMainIdx === -1 ? '' : (activeRule.docTypes[vgMainIdx] || '');
+                    const vgMainField: string = vgMainIdx === -1 ? '' : (editFormData.values[vgMainIdx]?.schemaField || '');
+                    const vgUseDefault = !!vgMainDoc && drawerVal.vgRefDefault === true;
                     const vgRefFieldLabels = vgRefDoc ? getLabelsForDocTypeAndSchema(vgRefDoc, '') : [];
                     const vgRefFieldOptions: string[] = Array.from(new Set([
                       ...(vgRefFieldLabels.length > 0 ? vgRefFieldLabels : []),
@@ -2163,23 +2178,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     const thisLabel = `${openDrawerInfo.fieldName} ${language === 'TH' ? 'ใน' : 'in'} ${openDrawerInfo.docType}`;
                     const sectionTitle = 'text-[10px] font-black text-slate-500 uppercase tracking-widest select-none';
                     const selectClass = 'w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer';
-                    const choiceCard = (selected: boolean, onClick: () => void, title: string, hint: string) => (
-                      <button
-                        type="button"
-                        onClick={onClick}
-                        className={`text-left rounded-lg border p-2.5 flex items-start gap-2.5 cursor-pointer transition-colors ${selected ? 'border-[#1f5df9] bg-blue-50/50' : 'border-slate-200 bg-white hover:border-slate-300'}`}
-                      >
-                        <span className={`mt-0.5 w-3.5 h-3.5 rounded-full border-2 shrink-0 flex items-center justify-center ${selected ? 'border-[#1f5df9]' : 'border-slate-300'}`}>
-                          {selected && <span className="w-1.5 h-1.5 rounded-full bg-[#1f5df9]" />}
-                        </span>
-                        <span className="flex flex-col gap-0.5">
-                          <span className="text-xs font-black text-slate-700">{title}</span>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{hint}</span>
-                        </span>
-                      </button>
-                    );
-
-                    return (
+                                        return (
                       <div className="flex flex-col gap-4">
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-1.5" style={{ borderRadius: '12px' }}>
                           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider select-none">
@@ -2195,31 +2194,37 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* 1. where to look */}
                         <div className="bg-[#F0FDF4]/80 border border-[#DCFCE7] p-4 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
                           <span className="text-[10px] font-black text-[#166534] uppercase tracking-wider select-none">
-                            {language === 'TH' ? '1. ดูค่าเงื่อนไขจากที่ไหน' : '1. Where to read the condition from'}
+                            {language === 'TH' ? '1. ดูค่าจากเอกสารไหน' : '1. Which document to read the value from'}
                           </span>
                           <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1">
                               <label className={sectionTitle}>{language === 'TH' ? 'เอกสาร' : 'Document'}</label>
                               <select
-                                className={selectClass}
+                                className={`${selectClass} ${vgUseDefault || !vgRefDoc ? '!text-slate-400 !font-normal' : ''}`}
                                 style={{ borderRadius: '4px' }}
-                                value={vgRefDoc}
-                                onChange={(e) => setVg({ vgRefDoc: e.target.value, vgRefField: '' })}
+                                value={vgUseDefault ? '' : vgRefDoc}
+                                onChange={(e) => e.target.value === ''
+                                  ? setVg({ vgRefDefault: true, vgRefDoc: vgMainDoc, vgRefField: vgMainField })
+                                  : setVg({ vgRefDefault: false, vgRefDoc: e.target.value, vgRefField: '' })}
                               >
-                                <option value="">{language === 'TH' ? 'เลือกเอกสาร' : 'Select document'}</option>
+                                <option value="" disabled hidden>{vgMainDoc
+                                  ? (language === 'TH' ? 'เอกสารหลักของแถวนี้' : 'Main document of this row')
+                                  : (language === 'TH' ? 'เลือกเอกสาร' : 'Select document')}</option>
                                 {vgDocOptions.map((d: string) => <option key={d} value={d}>{d}</option>)}
                               </select>
                             </div>
                             <div className="flex flex-col gap-1">
                               <label className={sectionTitle}>{language === 'TH' ? 'ฟิลด์' : 'Field'}</label>
                               <select
-                                className={`${selectClass} ${!vgRefDoc ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : ''}`}
+                                className={`${selectClass} ${(!vgRefDoc || vgUseDefault) ? '!bg-slate-50 !text-slate-400 !font-normal !cursor-not-allowed' : ''}`}
                                 style={{ borderRadius: '4px' }}
-                                disabled={!vgRefDoc}
-                                value={drawerVal.vgRefField || ''}
+                                disabled={!vgRefDoc || vgUseDefault}
+                                value={vgUseDefault ? '' : (drawerVal.vgRefField || '')}
                                 onChange={(e) => setVg({ vgRefField: e.target.value })}
                               >
-                                <option value="">{language === 'TH' ? 'เลือกฟิลด์' : 'Select field'}</option>
+                                <option value="" disabled={!vgUseDefault} hidden={!vgUseDefault}>{vgUseDefault
+                                  ? (language === 'TH' ? 'ฟิลด์ของแถวนี้' : 'Field of this row')
+                                  : (language === 'TH' ? 'เลือกฟิลด์' : 'Select field')}</option>
                                 {vgRefFieldOptions.map((f: string) => <option key={f} value={f}>{f}</option>)}
                               </select>
                             </div>
@@ -2229,7 +2234,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* 2. the groups */}
                         <div className="flex flex-col gap-3">
                           <span className="text-[10px] font-black text-[#1E40AF] uppercase tracking-wider select-none">
-                            {language === 'TH' ? '2. กำหนดกลุ่มค่า (ตามลำดับ ใช้กรณีแรกที่ตรง)' : '2. Value groups (first matching case is used)'}
+                            {language === 'TH' ? '2. ตั้งกรณี (ไล่จากบนลงล่าง ใช้กรณีแรกที่ตรง)' : '2. Cases (checked top to bottom, the first match is used)'}
                           </span>
                           {vgCases.map((c, idx) => (
                             <div key={c.id} className="bg-[#EFF6FF]/90 border border-[#DBEAFE] p-4 flex flex-col gap-3" style={{ borderRadius: '8px' }}>
@@ -2248,7 +2253,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </div>
                               <div className="flex flex-col gap-1.5">
                                 <span className="text-[11px] font-bold text-slate-600">
-                                  {language === 'TH' ? <>ถ้า <span className="text-[#166534] font-black">{refLabel}</span> เป็น (ใส่ได้หลายค่า)</> : <>If <span className="text-[#166534] font-black">{refLabel}</span> is (one or more values)</>}
+                                  {language === 'TH' ? <>ถ้า <span className="text-[#166534] font-black">{refLabel}</span> เป็นค่าใดค่าหนึ่งต่อไปนี้ (ใส่ได้หลายค่า)</> : <>If <span className="text-[#166534] font-black">{refLabel}</span> is (one or more values)</>}
                                 </span>
                                 <ChipListInput
                                   values={c.when}
@@ -2259,7 +2264,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </div>
                               <div className="flex flex-col gap-1.5">
                                 <span className="text-[11px] font-bold text-slate-600">
-                                  {language === 'TH' ? <>ให้ <span className="text-[#1E40AF] font-black">{thisLabel}</span> ต้องเป็น (ใส่ได้หลายค่า)</> : <>Then <span className="text-[#1E40AF] font-black">{thisLabel}</span> must be (one or more values)</>}
+                                  {language === 'TH' ? <>ให้ <span className="text-[#1E40AF] font-black">{thisLabel}</span> ต้องเป็นค่าใดค่าหนึ่งต่อไปนี้ (ใส่ได้หลายค่า)</> : <>Then <span className="text-[#1E40AF] font-black">{thisLabel}</span> must be (one or more values)</>}
                                 </span>
                                 <ChipListInput
                                   values={c.accept}
@@ -2273,9 +2278,10 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <button
                             type="button"
                             onClick={() => setVg({ vgCases: [...vgCases, { id: `vg_${Date.now()}`, when: [], accept: [] }] })}
-                            className="self-start flex items-center gap-1.5 text-blue-600 hover:text-blue-700 font-bold text-xs cursor-pointer"
+                            className="w-full flex items-center justify-center gap-1.5 py-2 border border-dashed border-slate-300 hover:border-blue-400 text-slate-700 hover:text-blue-600 font-bold text-sm cursor-pointer transition-colors"
+                            style={{ borderRadius: '4px' }}
                           >
-                            <span className="w-5 h-5 rounded-md bg-blue-50 flex items-center justify-center"><Plus size={12} /></span>
+                            <Plus size={14} />
                             {language === 'TH' ? 'เพิ่มกรณี' : 'Add a case'}
                           </button>
                         </div>
@@ -2292,43 +2298,19 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${vgMatchMode === 'CONTAINS' ? 'left-[18px]' : 'left-0.5'}`} />
                           </button>
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'เทียบแบบมีคำนี้อยู่ในข้อความ' : 'Match when the text contains the value'}</span>
+                            <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'จับคู่แบบมีคำนี้อยู่ในข้อความ' : 'Match when the text contains the value'}</span>
                             <span className="text-xs text-slate-500 leading-relaxed">
                               {language === 'TH'
-                                ? 'เปิดเมื่อเอกสารพิมพ์คำติดกัน เช่น FOBSHA ให้ถือว่ามี FOB (ใช้กับคำที่ยาวไม่เกิน 30 ตัวอักษร)'
+                                ? 'เปิดเมื่อเอกสารพิมพ์คำติดกัน เช่น FOBSHA ให้นับว่ามีคำว่า FOB (ใช้กับคำที่ยาวไม่เกิน 30 ตัวอักษร)'
                                 : 'Turn on when a document runs words together, e.g. FOBSHA counts as containing FOB (for values up to 30 characters).'}
                             </span>
                           </div>
                         </div>
 
-                        {/* 4. otherwise */}
-                        <div className="bg-[#FFFBEB]/70 border border-[#FEF3C7] p-4 flex flex-col gap-2" style={{ borderRadius: '8px' }}>
-                          <span className="text-[10px] font-black text-[#92400e] uppercase tracking-wider select-none">
-                            {language === 'TH' ? '3. ถ้าไม่ตรงกับกรณีไหนเลย' : '3. If none of the cases apply'}
-                          </span>
-                          {choiceCard(
-                            vgElse === 'NORMAL',
-                            () => setVg({ vgElse: 'NORMAL' }),
-                            language === 'TH' ? 'เทียบค่าตามปกติ' : 'Compare normally',
-                            language === 'TH' ? 'เทียบกับเอกสารหลักแบบตรงกันเหมือนปกติ' : 'Compare with the main document as usual'
-                          )}
-                          {choiceCard(
-                            vgElse === 'REVIEW',
-                            () => setVg({ vgElse: 'REVIEW' }),
-                            language === 'TH' ? 'ให้ผู้ตรวจสอบเช็กเอง' : 'Ask a reviewer to check',
-                            language === 'TH' ? 'ขึ้นเป็น "ไม่ตรงกัน" เพื่อให้คนตัดสิน' : 'Shown as a mismatch so a person decides'
-                          )}
-                          {choiceCard(
-                            vgElse === 'SKIP',
-                            () => setVg({ vgElse: 'SKIP' }),
-                            language === 'TH' ? 'ไม่ต้องเทียบ' : 'Do not compare',
-                            language === 'TH' ? 'ข้ามฟิลด์นี้ไปเลย' : 'Skip this field'
-                          )}
-                        </div>
-
                         <ul className="text-xs text-slate-500 leading-relaxed list-disc pl-5 flex flex-col gap-1">
                           <li>{language === 'TH' ? 'ไม่สนตัวพิมพ์เล็ก-ใหญ่ (fob = FOB)' : 'Upper and lower case are treated the same (fob = FOB)'}</li>
                           <li>{language === 'TH' ? 'ปกติค่าต้องตรงทั้งคำ เช่น "FOB ShenZhen" ผ่านเมื่อรายการมี "FOB" (ไม่รวมกรณีที่เปิดสวิตช์ด้านบน)' : 'Normally the whole word must match, e.g. "FOB ShenZhen" passes for "FOB" (the switch above is the exception)'}</li>
+                          <li>{language === 'TH' ? 'ถ้าค่าที่อ่านได้ไม่ตรงกับกรณีไหนเลย จะนับว่าไม่ตรงกัน' : 'If the value fits none of the cases, it counts as a mismatch'}</li>
                         </ul>
                       </div>
                     );
@@ -2429,7 +2411,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 value={imRefDoc}
                                 onChange={(e) => setIm({ imRefDoc: e.target.value })}
                               >
-                                <option value="" disabled>{th ? 'เลือกเอกสาร' : 'Choose a document'}</option>
+                                <option value="" disabled hidden>{th ? 'เลือกเอกสาร' : 'Choose a document'}</option>
                                 {imDocOptions.map((d: string) => <option key={d} value={d}>{d}</option>)}
                               </select>
                             </div>
@@ -2441,7 +2423,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 value={drawerVal.imRefField || ''}
                                 onChange={(e) => setIm({ imRefField: e.target.value })}
                               >
-                                <option value="" disabled>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                                <option value="" disabled hidden>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
                                 {imFieldOptions.map((f: string) => <option key={f} value={f}>{f}</option>)}
                               </select>
                             </div>
@@ -2558,7 +2540,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                       setEditFormData({...editFormData, values: newValues});
                                     }}
                                   >
-                                    <option value="">{language === 'TH' ? 'เลือกฟิลด์' : 'Select field'}</option>
+                                    <option value="" disabled hidden>{language === 'TH' ? 'เลือกฟิลด์' : 'Select field'}</option>
                                     {(() => {
                                       const own = getLabelsForDocTypeAndSchema(openDrawerInfo.docType, drawerVal.schemaId || '');
                                       const names: string[] = own.length > 0 ? own : allRuleFields;
@@ -2669,7 +2651,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           setEditFormData({...editFormData, values: newValues});
                                         }}
                                       >
-                                        <option value="">{language === 'TH' ? 'เลือกรูปแบบเอกสาร' : 'Choose a format'}</option>
+                                        <option value="" disabled hidden>{language === 'TH' ? 'เลือกรูปแบบเอกสาร' : 'Choose a format'}</option>
                                         {schemasForCondDoc.map(schema => (
                                           <option key={schema.id} value={schema.id}>{schema.name}</option>
                                         ))}
@@ -2700,7 +2682,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           setEditFormData({...editFormData, values: newValues});
                                         }}
                                       >
-                                        <option value="">
+                                        <option value="" disabled hidden>
                                           {hasMultipleSchemasForCondDoc && !selectedSchemaId 
                                             ? (language === 'TH' ? 'เลือกรูปแบบเอกสารก่อน' : 'Choose a format first')
                                             : (language === 'TH' ? 'เลือกฟิลด์' : 'Select Field')
@@ -2931,14 +2913,14 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <div className="flex flex-col gap-1">
                             <label className={lbl}>{th ? 'ฝั่งเอกสารหลัก' : 'Main document side'}{sbiMainDoc ? ` (${sbiMainDoc})` : ''}</label>
                             <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyMain || ''} onChange={(e) => setSbi({ sbiKeyMain: e.target.value })}>
-                              <option value="">{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                              <option value="" disabled hidden>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
                               {sbiOpts(sbiMainDoc, drawerVal.sbiKeyMain || '').map((f) => <option key={f} value={f}>{f}</option>)}
                             </select>
                           </div>
                           <div className="flex flex-col gap-1">
                             <label className={lbl}>{th ? 'ฝั่งเอกสารที่เทียบ' : 'Compared document side'} ({openDrawerInfo.docType})</label>
                             <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyRef || ''} onChange={(e) => setSbi({ sbiKeyRef: e.target.value })}>
-                              <option value="">{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                              <option value="" disabled hidden>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
                               {sbiOpts(openDrawerInfo.docType, drawerVal.sbiKeyRef || '').map((f) => <option key={f} value={f}>{f}</option>)}
                             </select>
                           </div>
