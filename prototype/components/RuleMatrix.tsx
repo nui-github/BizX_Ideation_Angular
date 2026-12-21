@@ -3019,7 +3019,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 <button type="button" className="text-xs font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer" onClick={() => setSbi({ sbiAliases: sbiAliases.filter((_, j) => j !== i) })}>{th ? 'ลบ' : 'Delete'}</button>
                               </div>
                             ))}
-                            <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiAliases: [...sbiAliases, { from: '', to: '' }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
+                            <button type="button" className="self-start h-8 px-3 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiAliases: [...sbiAliases, { from: '', to: '' }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
                           <div className="flex flex-col gap-1.5">
                             <label className={lbl}>{th ? 'หน่วยที่ต้องแปลง (1 หน่วยเท่ากับกี่หน่วยที่ใช้เปรียบเทียบ)' : 'Units to convert (how many compare-units in 1 unit)'}</label>
@@ -3033,7 +3033,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 <button type="button" className="text-xs font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer" onClick={() => setSbi({ sbiConv: sbiConv.filter((_, j) => j !== i) })}>{th ? 'ลบ' : 'Delete'}</button>
                               </div>
                             ))}
-                            <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiConv: [...sbiConv, { unit: '', factor: 1 }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
+                            <button type="button" className="self-start h-8 px-3 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiConv: [...sbiConv, { unit: '', factor: 1 }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
                           <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ใส่ไว้ที่นี่ ระบบจะไม่เดาว่าเท่ากับ 1 · ถ้าสองเอกสารใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขได้เลย ไม่ต้องแปลง · ถ้าในเอกสารเขียนอัตราแปลงไว้เอง เช่น (1 CAR = 6 DZ) ระบบจะใช้ค่านั้นก่อนตารางนี้เสมอ' : 'Units not listed here are never guessed as 1 · If both sides already use the same unit, numbers are compared directly · If the document prints a conversion, e.g. (1 CAR = 6 DZ), that value is always used first'}</span>
                         </div>
