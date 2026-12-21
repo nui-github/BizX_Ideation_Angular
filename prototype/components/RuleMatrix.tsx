@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Switch } from 'antd';
-import { ArrowLeft, Plus, ShieldCheck, Tag, X, FilePlus, Pencil, Trash2, Check, Copy, ClipboardPaste, ChevronLeft, ChevronRight, AlertCircle, GripVertical } from 'lucide-react';
+import { ArrowLeft, Plus, ShieldCheck, Tag, X, FilePlus, Pencil, Trash2, Check, Copy, ClipboardPaste, ChevronLeft, ChevronRight, AlertCircle, GripVertical, Wand2 } from 'lucide-react';
 import { TRANSLATIONS } from '../translations';
 import { Language } from '../types';
 import { Tooltip } from './Tooltip';
@@ -155,6 +155,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
   }, [openDrawerColIdx, openDrawerRowId, openDrawerFieldName]);
 
   const [isAddDocTypeModalOpen, setIsAddDocTypeModalOpen] = useState(false);
+  const [selfCmpOpen, setSelfCmpOpen] = useState<Record<string, boolean>>({});
+  const [isCommonNameOpen, setIsCommonNameOpen] = useState(false);
   const [selectedNewDocTypes, setSelectedNewDocTypes] = useState<string[]>([]);
   const isTh = language === 'TH';
 
@@ -473,8 +475,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm space-y-6 animate-in fade-in duration-500 w-full" id="rule-matrix-wrapper">
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-2">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-y-3 pb-4 border-b border-slate-100 mb-2">
+        <div className="flex items-center gap-4 flex-1 min-w-[20rem]">
           <button onClick={onBack} className="w-10 h-10 rounded-[4px] bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors flex-shrink-0">
             <ArrowLeft size={20} />
           </button>
@@ -534,6 +536,10 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                }}
              />
            </div>
+           <button onClick={() => setIsCommonNameOpen(true)} className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-[4px] transition-colors font-bold text-xs">
+             <Wand2 size={14} />
+             <span>{language === 'TH' ? 'เปลี่ยนเป็นชื่อกลาง' : 'Switch to common names'}</span>
+           </button>
            <button onClick={handleAddDocType} className="flex items-center gap-2 px-3 py-1.5 bg-white border border-blue-600 hover:bg-blue-50 text-blue-600 rounded-[4px] transition-colors font-bold text-xs md:text-sm tracking-tight w-full sm:w-auto h-9 shadow-sm whitespace-nowrap">
              <FilePlus size={14} />
              <span>{language === 'TH' ? 'เพิ่ม Doc Type' : 'Add Doc Type'}</span>
@@ -551,6 +557,46 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
            </button>
         </div>
       </div>
+
+            <div className="flex flex-col gap-2 -mt-2 pb-4 border-b border-slate-100 px-1">
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-bold text-slate-600 shrink-0 w-[9.5rem]">{language === 'TH' ? 'จับคู่เอกสารด้วยฟิลด์' : 'Match documents by field'}</label>
+                <select
+                  className="h-9 min-w-[12rem] bg-white border border-slate-200 rounded px-2.5 text-xs font-bold text-slate-700 focus:border-blue-400 outline-none cursor-pointer"
+                  style={{ borderRadius: '4px' }}
+                  value={activeRule.matchField || ''}
+                  onChange={(e) => setActiveRule({ ...activeRule, matchField: e.target.value })}
+                >
+                  <option value="">{language === 'TH' ? 'เลือกฟิลด์' : 'Choose a field'}</option>
+                  {Array.from(new Set([
+                    ...((activeRule?.parts || []).flatMap((p: any) => p.rows.flatMap((r: any) => (r.values || []).map((v: any) => v?.schemaField).filter(Boolean)))),
+                    ...(activeRule.matchField ? [activeRule.matchField] : [])
+                  ])).map((f: any) => <option key={f} value={f}>{f}</option>)}
+                </select>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-snug -mt-1 ml-[10.25rem] max-w-3xl">
+                {language === 'TH'
+                  ? 'เช่น invoiceNo — ใช้ชื่อกลางเดียวกันทุก Doc Type ในชุดนี้ ระบบจะหาที่หัวเอกสารก่อน ถ้าไม่เจอจะแยกจากแถวในตารางให้เอง'
+                  : 'e.g. invoiceNo — use one common name across every Doc Type in this set. The system looks in the document header first and splits it from the table rows if it is not there'}
+              </p>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-bold text-slate-600 shrink-0 w-[9.5rem]">{language === 'TH' ? 'นับรายการจาก' : 'Count items from'}</label>
+                <select
+                  className="h-9 min-w-[12rem] bg-white border border-slate-200 rounded px-2.5 text-xs font-bold text-slate-700 focus:border-blue-400 outline-none cursor-pointer"
+                  style={{ borderRadius: '4px' }}
+                  value={activeRule.countFrom || ''}
+                  onChange={(e) => setActiveRule({ ...activeRule, countFrom: e.target.value })}
+                >
+                  <option value="">{language === 'TH' ? 'ไม่ระบุ (ให้ระบบเดา)' : 'Not set (let the system guess)'}</option>
+                  {(activeRule.docTypes || []).filter((d: string) => d && d.trim() !== '' && d !== t.docTypeRemark).map((d: string) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-snug -mt-1 ml-[10.25rem] max-w-3xl">
+                {language === 'TH'
+                  ? 'เอกสารที่หน้าเปรียบเทียบใช้นับรายการสินค้า — การ์ดชุดแรกคือบรรทัดของใบนี้ทั้งหมด แถวของใบอื่นที่จับคู่ไม่ได้จะไปต่อท้ายพร้อมบอกว่ามาจากใบไหน ไม่ระบุ = เดาจากใบที่มีกฎอ้างถึงมากที่สุด ซึ่งจะเปลี่ยนเองเมื่อเพิ่มกฎ'
+                  : 'The document the compare page uses to count items — the first set of cards is all of its lines. Unmatched rows from other documents are appended with the document they came from. Not set = guessed from the document most rules refer to, which changes as rules are added'}
+              </p>
+            </div>
 
       {/* Compare Type Legend */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 -mt-4 -mb-2 px-1">
@@ -1203,6 +1249,50 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         )}
                                       </div>
                                     )}
+                                    {!!currentVal?.schemaField && (
+                                      <div className="flex flex-col gap-1.5 w-full">
+                                        <button
+                                          type="button"
+                                          className="flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-blue-600 cursor-pointer text-left"
+                                          onClick={() => setSelfCmpOpen({ ...selfCmpOpen, [`${row.id}-${vIdx}`]: !selfCmpOpen[`${row.id}-${vIdx}`] })}
+                                        >
+                                          <span className="text-[8px]">{(selfCmpOpen[`${row.id}-${vIdx}`] || currentVal?.selfCmpField) ? '▼' : '▶'}</span>
+                                          <span>{language === 'TH' ? 'เทียบกับฟิลด์อื่นในเอกสารนี้' : 'Compare with another field in this document'}</span>
+                                        </button>
+                                        {(selfCmpOpen[`${row.id}-${vIdx}`] || currentVal?.selfCmpField) && (
+                                          <div className="flex flex-col gap-1.5">
+                                            <input
+                                              type="text"
+                                              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-[10px] font-bold text-slate-700 focus:border-blue-400 outline-none"
+                                              style={{ borderRadius: '4px' }}
+                                              placeholder={language === 'TH' ? 'เช่น totalCBMComputed' : 'e.g. totalCBMComputed'}
+                                              value={currentVal?.selfCmpField || ''}
+                                              onChange={(e) => {
+                                                const newValues = [...editFormData.values];
+                                                newValues[vIdx] = { ...newValues[vIdx], selfCmpField: e.target.value };
+                                                setEditFormData({ ...editFormData, values: newValues });
+                                              }}
+                                            />
+                                            <select
+                                              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-[10px] font-bold text-slate-700 focus:border-blue-400 outline-none cursor-pointer"
+                                              style={{ borderRadius: '4px' }}
+                                              value={currentVal?.selfCmpType || 'NONE'}
+                                              onChange={(e) => {
+                                                const newValues = [...editFormData.values];
+                                                newValues[vIdx] = { ...newValues[vIdx], selfCmpType: e.target.value };
+                                                setEditFormData({ ...editFormData, values: newValues });
+                                              }}
+                                            >
+                                              <option value="NONE">{language === 'TH' ? 'ไม่ต้องเปรียบเทียบ' : 'No Comparison'}</option>
+                                              <option value="EXACT">{language === 'TH' ? 'ตรงกัน (EXACT)' : 'Exact (EXACT)'}</option>
+                                              <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน (NUMBER/WORD)' : 'Number / Word'}</option>
+                                              <option value="EXISTENCE">{language === 'TH' ? 'ความมีอยู่ (EXISTENCE)' : 'Existence'}</option>
+                                              <option value="DATE_NORMALIZATION">{language === 'TH' ? 'ปรับรูปแบบวันที่ (DATE)' : 'Date normalization'}</option>
+                                            </select>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                   )
                                 ) : (
@@ -1355,6 +1445,12 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           return null;
                                       }
                                     })()}
+                                    {val?.selfCmpField && val?.selfCmpType && val.selfCmpType !== 'NONE' && (
+                                      <div className="flex flex-col items-center gap-0.5 mt-1.5 text-[8px] font-black text-slate-600 bg-slate-50 px-1.5 py-1 rounded border border-slate-200/70 text-center max-w-full">
+                                        <div className="opacity-70">{language === 'TH' ? 'เทียบกับฟิลด์ในใบนี้' : 'vs field in this doc'}</div>
+                                        <div className="truncate max-w-[110px]">{val.selfCmpField} · {getTypeLabel(val.selfCmpType).replace(/ \(.*\)$/, '')}</div>
+                                      </div>
+                                    )}
                                   </div>
                                   )
                                 )}
@@ -1408,6 +1504,28 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
           </div>
         </div>
       )}
+      {isCommonNameOpen && createPortal(
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ fontFamily: 'inherit' }}>
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setIsCommonNameOpen(false)} />
+          <div className="relative bg-white w-full max-w-md border border-slate-200 shadow-xl" style={{ borderRadius: '8px' }}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <span className="text-sm font-black text-slate-800">{isTh ? 'เปลี่ยนเป็นชื่อกลาง' : 'Switch to common names'}</span>
+              <button type="button" className="text-slate-400 hover:text-slate-600 cursor-pointer" onClick={() => setIsCommonNameOpen(false)}><X size={16} /></button>
+            </div>
+            <div className="px-5 py-4 text-xs text-slate-600 leading-relaxed flex flex-col gap-2">
+              <p>{isTh ? 'ระบบจะเปลี่ยนชื่อฟิลด์ของทุก Doc Type ในชุดนี้ให้ใช้ชื่อกลางเดียวกัน เพื่อให้ใช้กับเอกสารหลายรูปแบบได้ (ใช้ร่วมกับ "จับคู่เอกสารด้วยฟิลด์")' : 'Renames the fields of every Doc Type in this set to one common name so the set works with several document layouts (used together with "Match documents by field").'}</p>
+              <p className="text-slate-400">{isTh ? 'การเปลี่ยนยังไม่ถูกบันทึกจนกว่าจะกด "บันทึกกฎเกณฑ์"' : 'Nothing is saved until you press "Save Rule".'}</p>
+              <p className="text-amber-600 font-bold">{isTh ? 'หมายเหตุ: ใน demo ปุ่มนี้เป็นตัวอย่างการทำงาน ยังไม่ได้เปลี่ยนข้อมูลจริง' : 'Note: in this demo the button only shows the flow; it does not change data.'}</p>
+            </div>
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-100 bg-slate-50" style={{ borderRadius: '0 0 8px 8px' }}>
+              <button type="button" className="px-4 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold text-xs cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setIsCommonNameOpen(false)}>{isTh ? 'ยกเลิก' : 'Cancel'}</button>
+              <button type="button" className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => { setIsCommonNameOpen(false); setToastMessage(isTh ? 'เปลี่ยนเป็นชื่อกลางแล้ว (ตัวอย่าง)' : 'Switched to common names (demo)'); }}>{isTh ? 'เปลี่ยนเป็นชื่อกลาง' : 'Switch'}</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {isAddDocTypeModalOpen && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">

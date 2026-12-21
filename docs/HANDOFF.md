@@ -343,10 +343,17 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   labels and options drawer now match the UAT Comparison Rules page (11 types + ITEM MATCH). Removed the demo-only Fuzzy, Nearly and
   Cross-flow carry types. Added `HS_CODE` (drawer: 6 / 8 digits, `hsDigits`) and `SUM_BY_ITEM` "รวมยอดตามรายการ" (drawer: group-by
   fields, exact/prefix code match, base unit + unit aliases + unit conversion table, tolerance, 7 optional column pickers;
-  state in `sbi*` keys). Surveyed read-only on UAT (nothing saved). **Still missing vs UAT:** page-header selects "จับคู่เอกสารด้วยฟิลด์"
-  / "นับรายการจาก", button "เปลี่ยนเป็นชื่อกลาง", per-column "เทียบกับฟิลด์อื่นในเอกสารนี้", Array Item Matching Auto / Key + order and
-  "ระดับแถวที่เทียบ", ITEM MATCH steps 3-5 (not found, total-quantity check, match by item code), Value-groups "contains in text" toggle,
-  Master Lookup dataset select, Bilingual preset buttons / slider.
+  state in `sbi*` keys). Surveyed read-only on UAT (nothing saved).
+  **Rule page header + self-compare (same day):** under the title, selects "จับคู่เอกสารด้วยฟิลด์" (`activeRule.matchField`, options =
+  every schema field in the matrix) and "นับรายการจาก" (`activeRule.countFrom`, options = the rule's Doc Types, blank = system guesses),
+  with the UAT hint texts. Button "เปลี่ยนเป็นชื่อกลาง" opens a confirm modal that is a **placeholder** (shows the flow, changes no data;
+  the real UAT behaviour was not clicked/verified). Row editor has "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" on every column (`selfCmpField`,
+  `selfCmpType` limited to none/exact/number/existence/date, no ⚙ drawer); the saved cell shows a "vs field in this doc" chip.
+  `matchField` / `countFrom` are only stored on the rule, the Job compare page does not read them yet. The header bar now wraps so the
+  rule title is not squeezed by the extra button.
+  **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ", ITEM MATCH steps 3-5 (not found,
+  total-quantity check, match by item code), Value-groups "contains in text" toggle, Master Lookup dataset select, Bilingual preset
+  buttons / slider.
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
   READY), grey = locked. Done/doing chips are clickable (`setSelectedJob` + back to step 1); locked chips
