@@ -373,6 +373,10 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   **Tag inputs (value groups):** `ChipListInput` in `RuleMatrix.tsx` now looks like UAT's tags select — grey tags with × icons, blue focus
   border, and a dropdown under the box that suggests values already used in the rule's value-group cases (separately for the "if" and
   "must be" lists), highlights picked ones with a check and offers 'เพิ่ม "text"' for a new value; Enter / comma still add.
+  **Sum by item, UAT layout (same day):** step 1 "group by" is a multi-select tags box per side (`ChipListInput` with new `restrict`
+  prop = only the offered fields can be picked), stored as `sbiKeysMain` / `sbiKeysRef` (arrays) and mirrored to the old single
+  `sbiKeyMain` / `sbiKeyRef` (first item) — the Job compare page still reads only the first; old cells with one field load as one tag.
+  Copy follows UAT then was rewritten in plain Thai ("หน่วยที่ใช้เปรียบเทียบ" instead of "หน่วยฐาน", step 1 "ดูว่าสินค้าตัวไหนคือสินค้าเดียวกัน", …).
   **Sum by item:** the optional column pickers ("ตั้งค่าเพิ่มเติม") are a folded `<details>` nested under step 4 (tolerance), one picker per row,
   with a "ตั้งไว้ N ช่อง" badge when any is set. **Drawer notes** at the foot of the value-groups drawer were reworded in plain Thai.
   **Placeholder rule:** inside the options drawer, a `<select>` whose selected option is `hidden` is styled as a placeholder (grey,

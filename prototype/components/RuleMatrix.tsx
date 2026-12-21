@@ -19,14 +19,16 @@ const DrawerInfo = ({ title, children }: { title: string; children: React.ReactN
   </div>
 );
 
-const ChipListInput = ({ values, onChange, placeholder, suggestions = [], noMatchText = 'เพิ่ม' }: { values: string[]; onChange: (next: string[]) => void; placeholder: string; tone?: 'green' | 'blue'; suggestions?: string[]; noMatchText?: string }) => {
+const ChipListInput = ({ values, onChange, placeholder, suggestions = [], noMatchText = 'เพิ่ม', restrict = false }: { values: string[]; onChange: (next: string[]) => void; placeholder: string; tone?: 'green' | 'blue'; suggestions?: string[]; noMatchText?: string; restrict?: boolean }) => {
   // multi-value "tags" input like UAT: grey tags, and a list under the box that suggests earlier values and the one being typed
   const [draft, setDraft] = useState('');
   const [open, setOpen] = useState(false);
   const has = (list: string[], v: string) => list.some(x => x.toLowerCase() === v.toLowerCase());
   const commit = (raw: string) => {
-    const parts = raw.split(',').map(x => x.trim()).filter(Boolean);
-    if (parts.length === 0) return;
+    let parts = raw.split(',').map(x => x.trim()).filter(Boolean);
+    // restrict: only the offered values can be picked (use their own spelling)
+    if (restrict) parts = parts.map(x => suggestions.find(o => o.toLowerCase() === x.toLowerCase()) || '').filter(Boolean);
+    if (parts.length === 0) { if (restrict) setDraft(''); return; }
     const next = [...values];
     parts.forEach(part => { if (!has(next, part)) next.push(part); });
     onChange(next);
@@ -36,7 +38,7 @@ const ChipListInput = ({ values, onChange, placeholder, suggestions = [], noMatc
   const typed = draft.trim();
   const pool = Array.from(new Set([...values, ...suggestions]));
   const options = pool.filter(v => typed === '' || v.toLowerCase().includes(typed.toLowerCase()));
-  const canAdd = typed !== '' && !has(pool, typed);
+  const canAdd = !restrict && typed !== '' && !has(pool, typed);
   return (
     <div className="relative w-full">
       <div
@@ -1504,8 +1506,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         case 'SUM_BY_ITEM':
                                           return (
                                             <div className="flex flex-col gap-0.5 mt-1.5 text-[7.5px] font-black text-violet-700 bg-violet-50/70 px-1.5 py-1 rounded border border-violet-200/60 text-left w-full overflow-hidden">
-                                              <div className="font-bold truncate">{language === 'TH' ? 'หน่วยฐาน' : 'Base unit'}: {val.sbiBaseUnit ?? 'PC'}</div>
-                                              <div className="font-bold truncate border-t border-violet-200/40 pt-0.5 mt-0.5">Tolerance: {val.sbiTolerance ?? 0}</div>
+                                              <div className="font-bold truncate">{language === 'TH' ? 'เทียบเป็นหน่วย' : 'Compared in'}: {val.sbiBaseUnit ?? 'PC'}</div>
+                                              <div className="font-bold truncate border-t border-violet-200/40 pt-0.5 mt-0.5">{language === 'TH' ? 'ต่างได้ไม่เกิน' : 'Allowed difference'}: {val.sbiTolerance ?? 0}</div>
                                             </div>
                                           );
                                         default:
@@ -2928,6 +2930,9 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     const sbiAliases: { from: string; to: string }[] = drawerVal.sbiAliases || [{ from: 'ST', to: 'PC' }, { from: 'PCS', to: 'PC' }, { from: 'KAR', to: 'CAR' }];
                     const sbiConv: { unit: string; factor: number }[] = drawerVal.sbiConv || [{ unit: 'DZ', factor: 12 }];
                     const sbiBase: string = drawerVal.sbiBaseUnit ?? 'PC';
+                    // fields that tell two lines are the same item (older cells stored a single field)
+                    const sbiKeysMain: string[] = drawerVal.sbiKeysMain ?? (drawerVal.sbiKeyMain ? [drawerVal.sbiKeyMain] : []);
+                    const sbiKeysRef: string[] = drawerVal.sbiKeysRef ?? (drawerVal.sbiKeyRef ? [drawerVal.sbiKeyRef] : []);
                     const sbiCode: 'EXACT' | 'PREFIX' = drawerVal.sbiCodeMode === 'PREFIX' ? 'PREFIX' : 'EXACT';
                     const setSbi = (patch: any) => {
                       const newValues = [...editFormData.values];
@@ -2939,49 +2944,55 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     const inp = 'w-full h-9 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:ring-1 focus:ring-blue-500 outline-none';
                     const autoOpts = (
                       <>
-                        <option value="">{th ? 'ให้ระบบเดาเอง' : 'Let the system guess'}</option>
+                        <option value="">{th ? 'ให้ระบบเลือกให้' : 'Let the system choose'}</option>
                       </>
                     );
                     const advanced: { key: string; label: string; labelEn: string }[] = [
-                      { key: 'sbiUnitColMain', label: 'คอลัมน์หน่วย (เอกสารหลัก)', labelEn: 'Unit column (main document)' },
-                      { key: 'sbiUnitColRef', label: 'คอลัมน์หน่วย (เอกสารที่เทียบ)', labelEn: 'Unit column (compared document)' },
-                      { key: 'sbiInvColMain', label: 'เลขที่ invoice ของแถว (เอกสารหลัก)', labelEn: 'Row invoice no. (main document)' },
-                      { key: 'sbiInvColRef', label: 'เลขที่ invoice ของแถว (เอกสารที่เทียบ)', labelEn: 'Row invoice no. (compared document)' },
-                      { key: 'sbiConvCol', label: 'คอลัมน์ที่เขียนอัตราแปลงหน่วยไว้', labelEn: 'Column that states the unit conversion' },
-                      { key: 'sbiLineMain', label: 'เลขบรรทัด (เอกสารหลัก)', labelEn: 'Line no. (main document)' },
-                      { key: 'sbiLineRef', label: 'เลขบรรทัด (เอกสารที่เทียบ)', labelEn: 'Line no. (compared document)' },
+                      { key: 'sbiUnitColMain', label: 'ช่องที่เก็บหน่วยนับ (เอกสารหลัก)', labelEn: 'Unit column (main document)' },
+                      { key: 'sbiUnitColRef', label: 'ช่องที่เก็บหน่วยนับ (เอกสารที่เทียบ)', labelEn: 'Unit column (compared document)' },
+                      { key: 'sbiInvColMain', label: 'ช่องเลขที่ Invoice ของแต่ละบรรทัด (เอกสารหลัก)', labelEn: 'Row invoice no. (main document)' },
+                      { key: 'sbiInvColRef', label: 'ช่องเลขที่ Invoice ของแต่ละบรรทัด (เอกสารที่เทียบ)', labelEn: 'Row invoice no. (compared document)' },
+                      { key: 'sbiConvCol', label: 'ช่องที่เขียนอัตราแปลงหน่วยไว้', labelEn: 'Column that states the unit conversion' },
+                      { key: 'sbiLineMain', label: 'ช่องเลขที่บรรทัด (เอกสารหลัก)', labelEn: 'Line no. (main document)' },
+                      { key: 'sbiLineRef', label: 'ช่องเลขที่บรรทัด (เอกสารที่เทียบ)', labelEn: 'Line no. (compared document)' },
                     ];
                     return (
                       <div className="flex flex-col gap-5">
-                        <DrawerInfo title={th ? 'รวมยอดตามรายการ (และแปลงหน่วยให้)' : 'Add up by item (and convert units)'}>
-                          {th ? 'รวมจำนวนของสินค้าชนิดเดียวกันในเอกสารสองใบ แล้วเทียบยอดรวมกับยอดรวม เช่น invoice ลงไว้ 35 PC บรรทัดเดียว แต่ packing list แยกเป็น 20 + 9 + 6 ST' : 'Adds up the same item in both documents, then compares total with total. For example, the invoice lists 35 PC on one line while the packing list splits it into 20 + 9 + 6 ST.'}
+                        <DrawerInfo title={th ? 'รวมยอดตามรายการ และแปลงหน่วยให้' : 'Add up by item and convert units'}>
+                          {th ? 'ระบบรวมจำนวนของสินค้าชนิดเดียวกันในแต่ละเอกสาร แล้วเทียบยอดรวมกัน เช่น Invoice เขียน 35 PC บรรทัดเดียว ส่วน Packing List แยกเป็น 20 + 9 + 6 ST ระบบจะรวมเป็น 35 แล้วเทียบให้' : 'Adds up the same item in both documents, then compares total with total. For example, the invoice lists 35 PC on one line while the packing list splits it into 20 + 9 + 6 ST.'}
                         </DrawerInfo>
 
                         <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? '1. รวมสินค้าชนิดเดียวกันโดยดูจากอะไร' : '1. Which fields tell that two lines are the same item'}</span>
+                          <span className={sec}>{th ? '1. ดูว่าสินค้าตัวไหนคือสินค้าเดียวกัน' : '1. How to tell which lines are the same item'}</span>
                           <div className="flex flex-col gap-1">
-                            <label className={lbl}>{th ? 'ฝั่งเอกสารหลัก' : 'Main document side'}{sbiMainDoc ? ` (${sbiMainDoc})` : ''}</label>
-                            <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyMain || ''} onChange={(e) => setSbi({ sbiKeyMain: e.target.value })}>
-                              <option value="" disabled hidden>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
-                              {sbiOpts(sbiMainDoc, drawerVal.sbiKeyMain || '').map((f) => <option key={f} value={f}>{f}</option>)}
-                            </select>
+                            <label className={lbl}>{th ? 'ฟิลด์ในเอกสารหลัก' : 'Fields in the main document'}</label>
+                            <ChipListInput
+                              restrict
+                              values={sbiKeysMain}
+                              suggestions={sbiOpts(sbiMainDoc, '')}
+                              placeholder={th ? 'เลือกฟิลด์' : 'Choose fields'}
+                              onChange={(next) => setSbi({ sbiKeysMain: next, sbiKeyMain: next[0] || '' })}
+                            />
                           </div>
                           <div className="flex flex-col gap-1">
-                            <label className={lbl}>{th ? 'ฝั่งเอกสารที่เทียบ' : 'Compared document side'} ({openDrawerInfo.docType})</label>
-                            <select className={inp} style={{ borderRadius: '4px' }} value={drawerVal.sbiKeyRef || ''} onChange={(e) => setSbi({ sbiKeyRef: e.target.value })}>
-                              <option value="" disabled hidden>{th ? 'เลือกฟิลด์' : 'Choose a field'}</option>
-                              {sbiOpts(openDrawerInfo.docType, drawerVal.sbiKeyRef || '').map((f) => <option key={f} value={f}>{f}</option>)}
-                            </select>
+                            <label className={lbl}>{th ? 'ฟิลด์ในเอกสารที่เทียบ' : 'Fields in the compared document'}</label>
+                            <ChipListInput
+                              restrict
+                              values={sbiKeysRef}
+                              suggestions={sbiOpts(openDrawerInfo.docType, '')}
+                              placeholder={th ? 'เลือกฟิลด์' : 'Choose fields'}
+                              onChange={(next) => setSbi({ sbiKeysRef: next, sbiKeyRef: next[0] || '' })}
+                            />
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เลือกฟิลด์ให้เหมือนกันทั้งสองฝั่ง เช่น รหัสสินค้า แล้วตามด้วยชื่อสินค้า' : 'Pick matching fields on both sides, e.g. item code, then item name'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เลือกฟิลด์ที่ใช้ระบุสินค้า เช่น รหัสสินค้า แล้วตามด้วยชื่อสินค้า โดยเลือกเรียงลำดับเดียวกันทั้งสองฝั่ง' : 'Pick the fields that identify an item, e.g. item code, then item name, in the same order on both sides'}</span>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                          <span className={sec}>{th ? '2. ถ้ารหัสสินค้าสองใบเขียนไม่เหมือนกัน' : '2. If the item codes are written differently'}</span>
+                          <span className={sec}>{th ? '2. ถ้ารหัสสินค้าในสองเอกสารเขียนไม่เหมือนกัน' : '2. If the item codes are written differently in the two documents'}</span>
                           <div className="flex items-center gap-5">
                             {([
-                              ['EXACT', th ? 'ต้องตรงกันพอดี' : 'Must match exactly'],
-                              ['PREFIX', th ? 'ขึ้นต้นเหมือนกันก็ถือว่าใช่' : 'Same start counts as a match'],
+                              ['EXACT', th ? 'ต้องเหมือนกันทุกตัวอักษร' : 'Must be identical'],
+                              ['PREFIX', th ? 'ขึ้นต้นเหมือนกันก็ถือว่าเป็นสินค้าเดียวกัน' : 'Same beginning counts as the same item'],
                             ] as const).map(([k, text]) => (
                               <label key={k} className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
                                 <input type="radio" name={`sbiCode-${openDrawerInfo.rowId}-${openDrawerInfo.colIdx}`} checked={sbiCode === k} onChange={() => setSbi({ sbiCodeMode: k })} className="w-3.5 h-3.5 accent-blue-600 cursor-pointer" />
@@ -2989,17 +3000,17 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </label>
                             ))}
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'ขึ้นต้นเหมือนกัน: 232026 นับเป็นสินค้าเดียวกับ 232026-U20-11 แต่ 2320 ไม่ใช่' : 'Same start: 232026 counts as the same item as 232026-U20-11, but 2320 does not'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'เช่น 232026 กับ 232026-U20-11 ถือว่าเป็นสินค้าเดียวกัน แต่ 2320 ไม่ใช่' : 'e.g. 232026 and 232026-U20-11 count as the same item, but 2320 does not'}</span>
                         </div>
 
                         <div className="flex flex-col gap-3">
-                          <span className={sec}>{th ? '3. หน่วย' : '3. Units'}</span>
+                          <span className={sec}>{th ? '3. หน่วยนับ' : '3. Units'}</span>
                           <div className="flex flex-col gap-1">
-                            <label className={lbl}>{th ? 'หน่วยหลักที่ใช้เทียบ' : 'Main unit used to compare'}</label>
+                            <label className={lbl}>{th ? 'หน่วยที่ใช้เปรียบเทียบ' : 'Unit to compare in'}</label>
                             <input className={inp} style={{ borderRadius: '4px' }} placeholder="PC" value={sbiBase} onChange={(e) => setSbi({ sbiBaseUnit: e.target.value })} />
                           </div>
                           <div className="flex flex-col gap-1.5">
-                            <label className={lbl}>{th ? 'หน่วยที่เรียกต่างกันแต่เป็นของเดียวกัน' : 'Different names for the same unit'}</label>
+                            <label className={lbl}>{th ? 'หน่วยที่เรียกต่างกันแต่เป็นอย่างเดียวกัน' : 'Different names for the same unit'}</label>
                             {sbiAliases.map((r, i) => (
                               <div key={i} className="flex items-center gap-2">
                                 <input className={inp} style={{ borderRadius: '4px' }} placeholder="ST" value={r.from} onChange={(e) => setSbi({ sbiAliases: sbiAliases.map((x, j) => j === i ? { ...x, from: e.target.value } : x) })} />
@@ -3011,7 +3022,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiAliases: [...sbiAliases, { from: '', to: '' }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
                           <div className="flex flex-col gap-1.5">
-                            <label className={lbl}>{th ? '1 หน่วยเท่ากับกี่หน่วยหลัก' : 'How many main units in 1 unit'}</label>
+                            <label className={lbl}>{th ? 'หน่วยที่ต้องแปลง (1 หน่วยเท่ากับกี่หน่วยที่ใช้เปรียบเทียบ)' : 'Units to convert (how many compare-units in 1 unit)'}</label>
                             {sbiConv.map((r, i) => (
                               <div key={i} className="flex items-center gap-2">
                                 <span className="text-[10px] font-bold text-slate-400 shrink-0">1</span>
@@ -3024,7 +3035,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             ))}
                             <button type="button" className="h-8 border border-dashed border-slate-300 text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer" style={{ borderRadius: '4px' }} onClick={() => setSbi({ sbiConv: [...sbiConv, { unit: '', factor: 1 }] })}>+ {th ? 'เพิ่มแถว' : 'Add row'}</button>
                           </div>
-                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ใส่ไว้ที่นี่ ระบบจะไม่เดาว่าเท่ากับ 1 · ถ้าสองฝั่งใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขตรง ๆ ไม่ต้องแปลง · ถ้าในเอกสารเขียนอัตราแปลงไว้ เช่น (1 CAR = 6 DZ) ระบบจะใช้ค่าในเอกสารก่อนเสมอ' : 'Units not listed here are never guessed as 1 · If both sides already use the same unit, numbers are compared directly · If the document prints a conversion, e.g. (1 CAR = 6 DZ), that value is always used first'}</span>
+                          <span className="text-[10px] font-medium text-slate-400 leading-snug">{th ? 'หน่วยที่ไม่ได้ใส่ไว้ที่นี่ ระบบจะไม่เดาว่าเท่ากับ 1 · ถ้าสองเอกสารใช้หน่วยเดียวกันอยู่แล้ว ระบบเทียบตัวเลขได้เลย ไม่ต้องแปลง · ถ้าในเอกสารเขียนอัตราแปลงไว้เอง เช่น (1 CAR = 6 DZ) ระบบจะใช้ค่านั้นก่อนตารางนี้เสมอ' : 'Units not listed here are never guessed as 1 · If both sides already use the same unit, numbers are compared directly · If the document prints a conversion, e.g. (1 CAR = 6 DZ), that value is always used first'}</span>
                         </div>
 
                         <div className="flex flex-col gap-3">
@@ -3037,7 +3048,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                           <details className="group ml-3 pl-4 border-l-2 border-slate-200">
                             <summary className="flex items-center gap-1.5 cursor-pointer select-none list-none text-xs font-black text-slate-700 [&::-webkit-details-marker]:hidden">
                               <ChevronRight size={14} className="text-slate-400 transition-transform group-open:rotate-90" />
-                              {th ? 'ตั้งค่าเพิ่มเติม (ไม่เลือกก็ได้ ระบบจะเดาให้)' : 'More settings (optional, the system will guess)'}
+                              {th ? 'ตั้งค่าเพิ่มเติม (ไม่ต้องตั้งก็ได้)' : 'More settings (optional)'}
                               {advanced.filter((f) => drawerVal[f.key]).length > 0 && (
                                 <span className="ml-1 text-[10px] font-bold text-[#1f5df9] bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
                                   {th ? `ตั้งไว้ ${advanced.filter((f) => drawerVal[f.key]).length} ช่อง` : `${advanced.filter((f) => drawerVal[f.key]).length} set`}
