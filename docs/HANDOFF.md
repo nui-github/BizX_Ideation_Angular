@@ -349,6 +349,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   with the UAT hint texts. Button "เปลี่ยนเป็นชื่อกลาง" opens a confirm modal that is a **placeholder** (shows the flow, changes no data;
   the real UAT behaviour was not clicked/verified). Row editor has "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" on every column (`selfCmpField`,
   `selfCmpType` limited to none/exact/number/existence/date, no ⚙ drawer); the saved cell shows a "vs field in this doc" chip.
+  **Self-compare is main-document only (2026-12-21):** the "▶ เทียบกับฟิลด์อื่นในเอกสารนี้" option and the cell chip show only on the
+  column ticked "เอกสารหลัก"; un-ticking / moving the main doc clears `selfCmpField` / `selfCmpType` on the other columns.
   `matchField` / `countFrom` are only stored on the rule, the Job compare page does not read them yet. The header bar now wraps so the
   rule title is not squeezed by the extra button.
   **Option drawers aligned with UAT + plain-language copy (2026-12-21):** every type's drawer in `RuleMatrix.tsx` now has the UAT

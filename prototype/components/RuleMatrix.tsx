@@ -813,11 +813,16 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         checked={currentVal?.isMain || false}
                                         onChange={(e) => {
                                           const checked = e.target.checked;
-                                          const newValues = editFormData.values.map((v: any, index: number) => ({
-                                            ...v,
-                                            isMain: index === vIdx ? checked : false,
-                                            type: index === vIdx && checked ? '' : v.type
-                                          }));
+                                          // self-compare belongs to the main document only, so a column that stops being main loses it
+                                          const newValues = editFormData.values.map((v: any, index: number) => {
+                                            const nowMain = index === vIdx ? checked : false;
+                                            const { selfCmpField, selfCmpType, ...rest } = v || {};
+                                            return {
+                                              ...(nowMain ? v : rest),
+                                              isMain: nowMain,
+                                              type: index === vIdx && checked ? '' : v.type
+                                            };
+                                          });
                                           setEditFormData({...editFormData, values: newValues});
                                         }}
                                         className="w-3 h-3 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer accent-blue-600"
@@ -1259,7 +1264,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         )}
                                       </div>
                                     )}
-                                    {!!currentVal?.schemaField && (
+                                    {!!currentVal?.schemaField && !!currentVal?.isMain && (
                                       <div className="flex flex-col gap-1.5 w-full">
                                         <button
                                           type="button"
@@ -1455,7 +1460,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           return null;
                                       }
                                     })()}
-                                    {val?.selfCmpField && val?.selfCmpType && val.selfCmpType !== 'NONE' && (
+                                    {val?.isMain && val?.selfCmpField && val?.selfCmpType && val.selfCmpType !== 'NONE' && (
                                       <div className="flex flex-col items-center gap-0.5 mt-1.5 text-[8px] font-black text-slate-600 bg-slate-50 px-1.5 py-1 rounded border border-slate-200/70 text-center max-w-full">
                                         <div className="opacity-70">{language === 'TH' ? 'เทียบกับฟิลด์ในใบนี้' : 'vs field in this doc'}</div>
                                         <div className="truncate max-w-[110px]">{val.selfCmpField} · {getTypeLabel(val.selfCmpType).replace(/ \(.*\)$/, '')}</div>
