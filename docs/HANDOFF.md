@@ -369,6 +369,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   except re-opening). The "if no case applies" choice (compare normally / reviewer / skip) was **removed**: UAT counts it as a mismatch,
   so the drawer forces `vgElse: 'REVIEW'` when opened and `DataComparison.tsx` falls back to `'REVIEW'` (was `'NORMAL'`) — the Incoterm
   demo job can now show a mismatch where it used to compare normally. "+ เพิ่มกรณี" is a dashed full-width button.
+  **Icons:** no emoji in the drawers — the info-box headings use the lucide `Lightbulb` icon instead of 💡.
   **Placeholder rule:** inside the options drawer, a `<select>` whose selected option is `hidden` is styled as a placeholder (grey,
   regular weight) by a variant on the drawer body in `RuleMatrix.tsx`, and its empty option is `disabled hidden` so it is not a choice.
   **Demo-only extras kept:** Master Lookup "use another document as reference" source. `ignorePunctuation` is stored only, the Job compare

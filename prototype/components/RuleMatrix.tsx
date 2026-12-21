@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Switch } from 'antd';
-import { ArrowLeft, Plus, ShieldCheck, Tag, X, FilePlus, Pencil, Trash2, Check, Copy, ClipboardPaste, ChevronLeft, ChevronRight, AlertCircle, GripVertical, Wand2 } from 'lucide-react';
+import { ArrowLeft, Plus, ShieldCheck, Tag, X, FilePlus, Pencil, Trash2, Check, Copy, ClipboardPaste, ChevronLeft, ChevronRight, AlertCircle, GripVertical, Wand2, Lightbulb } from 'lucide-react';
 import { TRANSLATIONS } from '../translations';
 import { Language } from '../types';
 import { Tooltip } from './Tooltip';
@@ -2181,8 +2181,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         return (
                       <div className="flex flex-col gap-4">
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-1.5" style={{ borderRadius: '12px' }}>
-                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider select-none">
-                            💡 {language === 'TH' ? 'ใช้เมื่อไหร่' : 'When to use'}
+                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none">
+                            <Lightbulb size={13} className="text-amber-500 shrink-0" />{language === 'TH' ? 'ใช้เมื่อไหร่' : 'When to use'}
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {language === 'TH'
@@ -2361,8 +2361,8 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                     return (
                       <div className="flex flex-col gap-4">
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-1.5" style={{ borderRadius: '12px' }}>
-                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider select-none">
-                            💡 {th ? 'ใช้เมื่อไหร่' : 'When to use'}
+                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none">
+                            <Lightbulb size={13} className="text-amber-500 shrink-0" />{th ? 'ใช้เมื่อไหร่' : 'When to use'}
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {th
@@ -2765,7 +2765,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                         {/* Beautiful Informative Explanation Box */}
                         <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200" style={{ borderRadius: '12px' }}>
                           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none direct-heading">
-                            💡 {language === 'TH' ? 'ตัวอย่างการทำงาน' : 'How it works'}
+                            <Lightbulb size={13} className="text-amber-500 shrink-0" />{language === 'TH' ? 'ตัวอย่างการทำงาน' : 'How it works'}
                           </span>
                           <p className="text-xs text-slate-500 leading-relaxed font-medium">
                             {language === 'TH' ? (
