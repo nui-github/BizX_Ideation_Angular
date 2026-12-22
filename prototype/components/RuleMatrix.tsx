@@ -362,7 +362,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
       case 'EXACT': 
         return language === 'TH' ? 'ตรงกันทุกตัวอักษร (Exact)' : 'Exact match';
       case 'BILINGUAL':
-        return language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)';
+        return language === 'TH' ? 'เทียบความหมายด้วย AI (Bilingual AI)' : 'Cross-language match (Bilingual AI)';
       case 'NUMBER_WORD':
         return language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word (NUMBER_WORD)';
       case 'EXISTENCE':
@@ -1333,7 +1333,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                         >
                                           <option value="" disabled hidden>{language === 'TH' ? 'เลือกวิธีการเปรียบเทียบ' : 'Select Style'}</option>
                                           <option value="EXACT">{language === 'TH' ? 'ตรงกันทุกตัวอักษร (Exact)' : 'Exact match'}</option>
-                                          <option value="BILINGUAL">{language === 'TH' ? 'เทียบข้ามภาษา (Bilingual AI)' : 'Cross-language match (Bilingual AI)'}</option>
+                                          <option value="BILINGUAL">{language === 'TH' ? 'เทียบความหมายด้วย AI (Bilingual AI)' : 'Cross-language match (Bilingual AI)'}</option>
                                           <option value="NUMBER_WORD">{language === 'TH' ? 'ตัวเลข / คำอ่าน' : 'Number / Word'}</option>
                                           <option value="EXISTENCE">{language === 'TH' ? 'ตรวจว่ามีค่าหรือไม่' : 'Existence'}</option>
                                           <option value="MASTER_LOOKUP">{language === 'TH' ? 'Master Lookup (ค้นข้อมูลหลัก)' : 'Master lookup'}</option>
@@ -1981,7 +1981,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                             <span className="text-sm font-bold text-[#010136]">{language === 'TH' ? 'ให้ AI เทียบข้ามภาษา' : 'Let AI compare across languages'}</span>
                             <span className="text-xs text-slate-600 leading-relaxed">
                               {language === 'TH'
-                                ? 'AI ช่วยเทียบข้อความไทย-อังกฤษที่มีความหมายเดียวกัน ถ้า AI มั่นใจถึงเกณฑ์ที่ตั้งไว้ จะถือว่าตรงกัน ถ้าต่ำกว่านั้นจะรอให้คนตรวจ'
+                                ? 'ใช้เมื่อข้อมูลเขียนต่างกันแต่หมายถึงสิ่งเดียวกัน เช่น ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก'
                                 : 'AI compares Thai and English text that means the same thing. If AI is confident enough to reach the level you set, it counts as a match. If not, it waits for a person to review.'}
                             </span>
                           </div>

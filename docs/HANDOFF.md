@@ -310,6 +310,11 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   type in each rule, so it may open a drawer of the same type on another field than the original. Each list item has "ดูรูป" (large
   captured picture + "ไปที่หมุด"). Checked on localhost: real older drawer pins; new pins in the create-shipment panel and the rule drawer
   with the POST intercepted (nothing written to Supabase). Not checked: drawers / modals inside the job detail page.
+  **Bilingual drawer copy (2026-12-22, from pin feedback):** the compare type is now "เทียบความหมายด้วย AI (Bilingual AI)" (drawer
+  title, dropdown option, table chip) and the Thai line in its blue box reads "ใช้เมื่อข้อมูลเขียนต่างกันแต่หมายถึงสิ่งเดียวกัน เช่น
+  ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก". The box heading "ให้ AI เทียบข้ามภาษา" and the English text are unchanged. Known limit seen here:
+  a drawer pin is matched by its element's text, so after a copy change the jump no longer finds the spot, and the comment box (with
+  Resolve) only opens when the spot is found.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
