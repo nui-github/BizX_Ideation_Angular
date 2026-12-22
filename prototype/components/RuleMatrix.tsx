@@ -15,7 +15,7 @@ const DrawerInfo = ({ title, children }: { title: string; children: React.ReactN
     <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-blue-500 text-blue-500 text-[11px] font-black shrink-0 mt-0.5">i</span>
     <div className="flex flex-col gap-1">
       <span className="text-sm font-bold text-[#010136]">{title}</span>
-      <span className="text-xs text-slate-600 leading-relaxed">{children}</span>
+      <div className="text-xs text-slate-600 leading-relaxed">{children}</div>
     </div>
   </div>
 );
@@ -2682,6 +2682,28 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
 
                     return (
                       <div className="flex flex-col gap-5">
+                        <DrawerInfo title={language === 'TH' ? 'ตัวอย่างการทำงาน' : 'How it works'}>
+                          {language === 'TH' ? (
+                            <>
+                              <p>ใช้เมื่อ <strong>สิ่งที่ต้องเทียบขึ้นอยู่กับค่าในอีกช่องหนึ่ง</strong> เช่น ถ้าวิธีชำระเงินเป็น L/C ให้เทียบกับเลขที่ L/C ถ้าไม่ใช่ ให้เทียบตามปกติ ระบบทำตามลำดับนี้:</p>
+                              <ul className="list-disc pl-4 mt-1.5 space-y-1">
+                                <li><strong>ตรวจค่าก่อน:</strong> ดูว่าค่าในฟิลด์ที่เลือกไว้ตรงกับค่าที่ใส่หรือไม่</li>
+                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ</li>
+                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่เทียบกับฟิลด์ที่เลือกในขั้นที่ 2 แทน</li>
+                              </ul>
+                            </>
+                          ) : (
+                            <>
+                              <p>Use this when <strong>the field to compare depends on another value</strong>, e.g. if payment is L/C, compare with the L/C number; otherwise compare as usual. The system works in this order:</p>
+                              <ul className="list-disc pl-4 mt-1.5 space-y-1">
+                                <li><strong>Check the condition first:</strong> see whether the chosen field holds the value you set.</li>
+                                <li><strong>If not:</strong> compare this field as usual, character for character.</li>
+                                <li><strong>If it does:</strong> skip this field and compare against the field chosen under "THEN" instead, character for character.</li>
+                              </ul>
+                            </>
+                          )}
+                        </DrawerInfo>
+
                         <div className="text-xs font-black text-[#010136]/60 uppercase tracking-widest mb-1 select-none">
                           {language === 'TH' ? 'เลือกว่าจะเทียบกับค่าไหน ขึ้นอยู่กับข้อมูลในเอกสาร' : 'Choose what to compare with, depending on the data in the document'}
                         </div>
@@ -2943,39 +2965,6 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                               </div>
                             </div>
                           </div>
-                        </div>
-
-                        {/* Beautiful Informative Explanation Box */}
-                        <div className="bg-slate-50 border border-slate-200/80 p-4 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200" style={{ borderRadius: '12px' }}>
-                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 select-none direct-heading">
-                            <Lightbulb size={13} className="text-amber-500 shrink-0" />{language === 'TH' ? 'ตัวอย่างการทำงาน' : 'How it works'}
-                          </span>
-                          <p className="text-xs text-slate-500 leading-relaxed font-medium">
-                            {language === 'TH' ? (
-                              <>
-                                ใช้เมื่อ <strong>สิ่งที่ต้องเทียบขึ้นอยู่กับค่าในอีกช่องหนึ่ง</strong> เช่น ถ้าวิธีชำระเงินเป็น L/C ให้เทียบกับเลขที่ L/C ถ้าไม่ใช่ ให้เทียบตามปกติ ระบบทำตามลำดับนี้:
-                              </>
-                            ) : (
-                              <>
-                                Use this when <strong>the field to compare depends on another value</strong>, e.g. if payment is L/C, compare with the L/C number; otherwise compare as usual. The system works in this order:
-                              </>
-                            )}
-                          </p>
-                          <ul className="text-[11px] text-slate-600 space-y-1.5 list-disc pl-4 font-bold leading-relaxed mt-1">
-                            {language === 'TH' ? (
-                              <>
-                                <li><strong>ตรวจค่าก่อน:</strong> ดูว่าค่าในฟิลด์ที่เลือกไว้ตรงกับค่าที่ใส่หรือไม่</li>
-                                <li><strong>ถ้าไม่ตรง:</strong> เทียบฟิลด์นี้ตามปกติ</li>
-                                <li><strong>ถ้าตรง:</strong> ไม่เทียบฟิลด์นี้ แต่เทียบกับฟิลด์ที่เลือกในขั้นที่ 2 แทน</li>
-                              </>
-                            ) : (
-                              <>
-                                <li><strong>Check the condition first:</strong> see whether the chosen field holds the value you set.</li>
-                                <li><strong>If not:</strong> compare this field as usual, character for character.</li>
-                                <li><strong>If it does:</strong> skip this field and compare against the field chosen under "THEN" instead, character for character.</li>
-                              </>
-                            )}
-                          </ul>
                         </div>
                       </div>
                     );

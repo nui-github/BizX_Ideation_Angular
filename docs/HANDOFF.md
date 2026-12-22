@@ -321,6 +321,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   matched by its element's text, so after a copy change only pins that record their drawer are still placed (see above).
   The blue box also lists two examples that count as a match ("ตัวอย่างที่ถือว่าตรงกัน": ถนนสุขุมวิท กรุงเทพฯ = Sukhumvit Road,
   Bangkok; Dist. 7, Viet Nam = DISTRICT 7, VIETNAM), also from pin feedback. They are static text, shown in both languages.
+  **Conditional drawer (2026-12-22, from pin feedback):** the "ตัวอย่างการทำงาน" explanation moved from the bottom to the top of the
+  drawer and uses the sky-blue `DrawerInfo` box like the other types, so it is read before the settings.
   **Closing off pins whose page changed (2026-12-22):** every list item has a Resolve button ("เปิดอีกครั้ง" in the resolved tab), and
   a jump that cannot find its spot now opens the comment box in the middle of the screen (`lostId`) with a note, the old picture,
   Resolve and delete. The list has a fixed height so it does not move under the pointer when a pin leaves it. Checked on localhost with
