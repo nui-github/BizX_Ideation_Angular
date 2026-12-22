@@ -94,7 +94,6 @@ export const CommentLayer: React.FC = () => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [images, setImages] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
-  const [missing, setMissing] = useState(0);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [all, setAll] = useState<CommentRow[]>([]); // every pin on every screen, for the pin list
   const [listOpen, setListOpen] = useState(false);
@@ -230,7 +229,7 @@ export const CommentLayer: React.FC = () => {
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [modeOn, error, missing, clampBar]);
+  }, [modeOn, error, clampBar]);
   useEffect(() => { localStorage.setItem(BAR_KEY, JSON.stringify(barPos)); }, [barPos]);
 
   /** drag the toolbar from anywhere on it except its buttons; only the switch turns the mode on or off */
@@ -386,7 +385,6 @@ export const CommentLayer: React.FC = () => {
   useEffect(() => {
     if (!modeOn) return;
     let raf = 0;
-    let lastMissing = -1;
     const placePopover = (pop: HTMLElement | null, x: number, y: number) => {
       if (!pop) return;
       const h = pop.offsetHeight || 200;
@@ -403,7 +401,6 @@ export const CommentLayer: React.FC = () => {
     const tick = () => {
       const { list, openId: oid, draft: dr } = frame.current;
       const now = performance.now();
-      let miss = 0;
       for (const c of list) {
         const pin = pinEls.current.get(c.id);
         let el = elCache.current.get(c.id);
@@ -419,7 +416,7 @@ export const CommentLayer: React.FC = () => {
         if (el) {
           const p = anchorPoint(el, c.relX, c.relY);
           vis = p.visible; px = p.x; py = p.y;
-        } else if (!c.resolved) miss++;
+        }
         if (pin) {
           pin.style.display = vis ? 'flex' : 'none';
           if (vis) pin.style.transform = `translate(${px}px, ${py}px)`;
@@ -443,7 +440,6 @@ export const CommentLayer: React.FC = () => {
         }
         placePopover(popRef.current, lastPopPos.current.x, lastPopPos.current.y);
       }
-      if (miss !== lastMissing) { lastMissing = miss; setMissing(miss); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -808,18 +804,13 @@ export const CommentLayer: React.FC = () => {
             </button>
           </div>
         )}
-        {modeOn && (error || notice || commentBackend === 'local' || missing > 0) && (
+        {modeOn && (error || notice || commentBackend === 'local') && (
           <div className="max-w-[340px] flex flex-col gap-1">
             {notice && <div role="status" className="text-[11px] font-bold text-slate-700 bg-white border border-slate-300 shadow rounded-md px-2.5 py-1.5">{notice}</div>}
             {error && <div className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">{error}</div>}
             {commentBackend === 'local' && (
               <div className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
                 ยังไม่ได้ตั้งค่าที่เก็บกลาง คอมเมนต์จะอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น
-              </div>
-            )}
-            {missing > 0 && !hidePins && (
-              <div className="text-[11px] font-medium text-slate-500 bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
-                มี {missing} หมุดที่หา element ไม่เจอในหน้านี้ตอนนี้ (อาจอยู่ใน drawer หรือแท็บอื่น)
               </div>
             )}
           </div>

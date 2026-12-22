@@ -266,7 +266,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   no replies yet. Pins are attached to an element by a CSS selector (`domAnchor.ts`: id, else nth-child path; antd portals under
   `<body>` use their `ant-*` class, wrapper divs use `:has(>div.ant-drawer)`) plus a relative x/y inside the element, and follow it every
   animation frame; a pin hides when its element is gone (drawer closed), covered by a drawer mask or clipped by a scroller. Known limit:
-  rows that reorder or a changed DOM move or lose a pin (the toolbar counts the ones it cannot find).
+  rows that reorder or a changed DOM move or lose a pin (no warning box any more, removed 2026-12-22: the pin list reaches hidden
+  pins, and says so when a spot is not found).
   **Look and feel (same day):** pins are an orange comment bubble (`PinIcon`: round, tail at the bottom-left corner touching the element,
   white number; resolved = grey with a tick; new-comment draft = orange with +). The popover can be dragged by its header (`startDrag`,
   offset kept relative to the pin so it follows scrolling, reset when another popover opens, clamped to the screen); its default spot
