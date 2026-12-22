@@ -102,10 +102,11 @@ const BODY_CHILD = /^body>[a-z]+:nth-child\(\d+\)>(.+)$/;
  * Element a pin is attached to. Inside a drawer / modal the same path can exist in a different panel, so there
  * the element's text has to match as well.
  */
-export function resolvePin(selector: string, elText: string): Element | null {
+/** `anyText`: the right drawer is already open, so take the same spot even if its wording has changed */
+export function resolvePin(selector: string, elText: string, anyText = false): Element | null {
   const { css, steps } = unpackSelector(selector);
   const inBody = BODY_CHILD.exec(css);
-  const same = (el: Element) => (!inBody && !steps.length) || !elText || elementText(el).startsWith(elText.slice(0, 40));
+  const same = (el: Element) => anyText || (!inBody && !steps.length) || !elText || elementText(el).startsWith(elText.slice(0, 40));
   const direct = resolveSelector(css);
   if (direct && same(direct)) return direct;
   if (!inBody) return null;
@@ -119,4 +120,3 @@ export function resolvePin(selector: string, elText: string): Element | null {
   return null;
 }
 
-export const isBodyPanelSelector = (selector: string): boolean => BODY_CHILD.test(unpackSelector(selector).css);

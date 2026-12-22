@@ -2,16 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, Image as ImageIcon, MapPin, RotateCcw, X } from 'lucide-react';
 import { CommentRow, getCommentImage } from './commentStore';
-import { currentPage, describePage, parsePage } from './viewBridge';
-import { isBodyPanelSelector, unpackSelector } from './domAnchor';
+import { currentPage, describePage, pinPage } from './viewBridge';
+import { unpackSelector } from './domAnchor';
 
 /** screen name of a pin, saying when it sits inside a drawer / modal */
 const describePin = (c: CommentRow): { where: string; here: boolean } => {
-  const inDrawerPart = !!parsePage(c.page).parts.drawer;
+  const page = pinPage(c);
   const viaClicks = unpackSelector(c.selector).steps.length > 0;
-  // older pins saved no way to their drawer; only the compare settings ones are body panels
-  if (!inDrawerPart && !viaClicks && isBodyPanelSelector(c.selector)) return { where: 'หน้าต่างตั้งค่ากฎเปรียบเทียบ', here: false };
-  return { where: describePage(c.page) + (viaClicks ? ' › หน้าต่างย่อย' : ''), here: c.page === currentPage() };
+  return { where: describePage(page) + (viaClicks ? ' › หน้าต่างย่อย' : ''), here: page === currentPage() };
 };
 
 // List of every pin on every screen, split into open / resolved and grouped by the day it was posted.

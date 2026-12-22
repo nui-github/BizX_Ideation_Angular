@@ -56,11 +56,17 @@ export const goToView = async (parts: ViewParts) => {
   }
 };
 
-// Pins made before drawers were remembered only say "somewhere in a body panel". The screen that owns such
-// panels lists the places worth trying.
-let panelPlaces: () => ViewParts[] = () => [];
-export const setPanelPlaces = (list: () => ViewParts[]) => { panelPlaces = list; };
-export const getPanelPlaces = () => panelPlaces();
+// Drawer pins made before drawers were recorded only say "somewhere in a body panel". There are four; their
+// places were read from their pictures and are kept here, so the stored pins stay untouched.
+const inDrawer = (type: string) => `/~view=DATA_COMPARISON_RULE&rule=rule-import-dec-1&drawer=${encodeURIComponent(`imp1-h1:0:${type}`)}`;
+const OLD_PIN_PAGES: Record<string, string> = {
+  '544ee682-ccea-4f00-8bd5-acdd17fedf4b': inDrawer('BILINGUAL'),
+  '9a8d8688-f4b1-45d3-a471-d6fc2a79dd5a': inDrawer('BILINGUAL'),
+  '7d1fac3a-110f-43e4-942b-6f0f58f690b3': inDrawer('BILINGUAL'),
+  '0ee6fe52-0bcd-4817-8060-3fd7b4ded43d': inDrawer('CONDITIONAL'),
+};
+/** where to go for a pin */
+export const pinPage = (pin: { id: string; page: string }): string => OLD_PIN_PAGES[pin.id] ?? pin.page;
 
 const VIEW_NAMES: Record<string, string> = {
   DATA_COMPARISON_JOBS: 'รายการงาน (Job)',

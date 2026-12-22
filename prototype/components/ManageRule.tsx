@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { RuleList } from './RuleList';
 import { RuleMatrix } from './RuleMatrix';
-import { setPanelPlaces, useViewPart } from '../comments/viewBridge';
+import { useViewPart } from '../comments/viewBridge';
 import { makeIncotermValueGroups, ensureIncotermValueGroupsSeeded, makeItemMatch, ensureItemMatchSeeded } from './compareRulesSeed';
 import { TRANSLATIONS } from '../translations';
 import { Language } from '../types';
@@ -655,19 +655,6 @@ export const ManageRule: React.FC<ManageRuleProps> = ({ language, comparisonWork
       return [newRule, ...prevRules];
     });
   }, []);
-
-  // where an old comment pin from a compare-setting drawer could be: one cell per compare type in each rule
-  React.useEffect(() => {
-    setPanelPlaces(() => rules.flatMap((rule: any) => {
-      const seen = new Set<string>();
-      return (rule.parts ?? []).flatMap((part: any) => part.rows).flatMap((row: any) =>
-        row.values.flatMap((cell: any, col: number) => {
-          if (!cell?.type || cell.type === 'NONE' || seen.has(cell.type)) return [];
-          seen.add(cell.type);
-          return [{ view: 'DATA_COMPARISON_RULE', rule: rule.id, drawer: `${row.id}:${col}` }];
-        }));
-    }));
-  }, [rules]);
 
   if (selectedRuleId) {
     const activeRule = rules.find(r => r.id === selectedRuleId);

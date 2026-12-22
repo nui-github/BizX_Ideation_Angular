@@ -391,13 +391,52 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
     }
   };
 
-  // comment pins remember which compare-setting drawer is open, and reopen it
-  useViewPart('drawer', openDrawerInfo ? `${openDrawerInfo.rowId}:${openDrawerInfo.colIdx}` : null, place => {
+  // a cell switched to another compare type, with that type's starting settings
+  const withType = (values: any[], vIdx: number, typeVal: string): any[] => {
+    const newValues = [...values];
+    newValues[vIdx] = {
+      ...newValues[vIdx],
+      type: typeVal,
+      ...(typeVal === 'BILINGUAL' && newValues[vIdx].threshold === undefined ? { threshold: 80 } : {}),
+      ...(typeVal === 'VALUE_GROUPS' && !newValues[vIdx].vgCases ? {
+        ...(() => {
+          // read the condition from the row's main document by default
+          const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx);
+          return m !== -1
+            ? { vgRefDefault: true, vgRefDoc: activeRule.docTypes[m] || '', vgRefField: newValues[m].schemaField || '' }
+            : { vgRefDoc: activeRule.docTypes.find((d: string) => /lading|b\/l/i.test(d) && d !== activeRule.docTypes[vIdx]) || '', vgRefField: '' };
+        })(),
+        vgCases: [{ id: `vg_${Date.now()}`, when: [], accept: [] }],
+        vgMatchMode: 'EXACT',
+        vgElse: 'REVIEW'
+      } : {}),
+      ...(typeVal === 'ITEM_MATCH' && !newValues[vIdx].imMatchMode ? {
+        // rows follow the row's main document, when it has one
+        imRefDoc: (() => { const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx); return m === -1 ? '' : activeRule.docTypes[m]; })(),
+        imRefField: (() => { const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx); return m === -1 ? '' : (newValues[m].schemaField || ''); })(),
+        imMatchMode: 'CONTAINS',
+        imUnmatched: 'REVIEW'
+      } : {})
+    };
+    return newValues;
+  };
+
+  // comment pins remember which compare-setting drawer is open (row, column, compare type), and reopen it
+  const drawerType = !openDrawerInfo ? '' : (
+    editingFieldId === openDrawerInfo.rowId
+      ? editFormData?.values[openDrawerInfo.colIdx]?.type
+      : activeRule.parts.flatMap((p: any) => p.rows).find((r: any) => r.id === openDrawerInfo.rowId)?.values[openDrawerInfo.colIdx]?.type
+  ) || '';
+  useViewPart('drawer', openDrawerInfo ? `${openDrawerInfo.rowId}:${openDrawerInfo.colIdx}:${drawerType}` : null, place => {
     if (!place) { setOpenDrawerInfo(null); return; }
-    const [rowId, col] = place.split(':');
+    const [rowId, col, type] = place.split(':');
     const row = activeRule.parts.flatMap((p: any) => p.rows).find((r: any) => r.id === rowId);
     if (!row) return;
     startEdit(row);
+    // the pin may sit on a type that was picked but not saved: pick it again (still unsaved, Cancel drops it)
+    if (type && row.values[Number(col)]?.type !== type) {
+      setEditFormData((form: any) => ({ ...form, values: withType(form.values, Number(col), type) }));
+    }
     setOpenDrawerInfo({ colIdx: Number(col), rowId, fieldName: row.detail, docType: activeRule.docTypes[Number(col)] });
   });
 
@@ -1289,32 +1328,7 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                           value={currentVal?.type || ''}
                                           onChange={(e) => {
                                              const typeVal = e.target.value;
-                                             const newValues = [...editFormData.values];
-                                             newValues[vIdx] = {
-                                               ...newValues[vIdx],
-                                               type: typeVal,
-                                               ...(typeVal === 'BILINGUAL' && newValues[vIdx].threshold === undefined ? { threshold: 80 } : {}),
-                                               ...(typeVal === 'VALUE_GROUPS' && !newValues[vIdx].vgCases ? {
-                                                 ...(() => {
-                                                   // read the condition from the row's main document by default
-                                                   const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx);
-                                                   return m !== -1
-                                                     ? { vgRefDefault: true, vgRefDoc: activeRule.docTypes[m] || '', vgRefField: newValues[m].schemaField || '' }
-                                                     : { vgRefDoc: activeRule.docTypes.find((d: string) => /lading|b\/l/i.test(d) && d !== activeRule.docTypes[vIdx]) || '', vgRefField: '' };
-                                                 })(),
-                                                 vgCases: [{ id: `vg_${Date.now()}`, when: [], accept: [] }],
-                                                 vgMatchMode: 'EXACT',
-                                                 vgElse: 'REVIEW'
-                                               } : {}),
-                                               ...(typeVal === 'ITEM_MATCH' && !newValues[vIdx].imMatchMode ? {
-                                                 // rows follow the row's main document, when it has one
-                                                 imRefDoc: (() => { const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx); return m === -1 ? '' : activeRule.docTypes[m]; })(),
-                                                 imRefField: (() => { const m = newValues.findIndex((v: any, i: number) => v?.isMain && i !== vIdx); return m === -1 ? '' : (newValues[m].schemaField || ''); })(),
-                                                 imMatchMode: 'CONTAINS',
-                                                 imUnmatched: 'REVIEW'
-                                               } : {})
-                                             };
-                                             setEditFormData({...editFormData, values: newValues});
+                                             setEditFormData({...editFormData, values: withType(editFormData.values, vIdx, typeVal)});
                                              
                                              // Auto open the drawer when a compare type is newly selected
                                              if (typeVal && typeVal !== 'NONE') {

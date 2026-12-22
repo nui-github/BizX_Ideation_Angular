@@ -297,23 +297,28 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   the element and opens the pin (the toast's "ดู" uses the same path). Showing resolved pins on the page is now a checkbox at the foot
   of the panel. The app changes screens with React state, so `viewBridge.ts` holds "where am I": screens publish a part with
   `useViewPart` (`view` in `App.tsx`, `tab` in `DocTypeMaster`, `job` in `DataComparison`, `rule` in `ManageRule`) and a pin's `page`
-  is `pathname + hash [~view=..&tab=..&job=..&rule=..]` (default screen parts left out, so older pins "/" still mean the job list; no
+  is `pathname + hash [~view=..&tab=..&job=..&rule=..&drawer=..]` (default screen parts left out, so older pins "/" still mean the job list; no
   table change). `Layout.tsx` follows the `change-view` event to keep the sidebar highlight right. A new screen or sub-screen needs its
   own `useViewPart`, otherwise its pins are saved as its parent screen. Extraction, agent form and builder screens fall back to their
   list. Moving to or from /docs and /design-process reloads the page.
   **Drawers, modals and pictures (2026-12-22):** jumping also reopens hidden panels. (1) The compare-setting drawer of the rule editor is
-  a `drawer` part (`rowId:column`, `RuleMatrix`), so it returns to the same cell (the row opens in edit mode; nothing is saved).
+  a `drawer` part (`rowId:column:compareType`, `RuleMatrix`), so it returns to the same cell; a type that was picked but not saved
+  when the pin was made is picked again through `withType` (the row opens in edit mode; nothing is saved).
   (2) Every other drawer / modal / panel: `openTrail.ts` notes which clicks (and `<select>` changes) built which part of the page; a new
   pin stores that chain as a JSON line in front of its CSS selector (`packSelector`) and jumping plays it back. Commit buttons (บันทึก,
   ลบ, ยืนยัน, ส่ง, ...) are never played. Panels opened by a timer, or reusing DOM that was already there, are not restored.
-  (3) Older drawer pins stored no way back: `resolvePin` finds the body panel by path + text and the jump tries one drawer per compare
-  type in each rule, so it may open a drawer of the same type on another field than the original. Each list item has "ดูรูป" (large
+  (3) Four drawer pins were made before the `drawer` part existed. Their places were read from their pictures and are listed by pin
+  id in `OLD_PIN_PAGES` (`viewBridge.ts`, used through `pinPage`), so the stored pins stay untouched. Only one picture shows the
+  field (Reference / Document No., ใบขนสินค้า); the other three are assumed to be on it, and the rule (Import Declaration
+  Matching#1) is an assumption. The earlier try-every-drawer search (`setPanelPlaces`) was removed. When the drawer is known and the
+  wording under a pin has changed, `resolvePin(.., anyText)` takes the same spot. Measured on localhost: 0.1-0.8 s for those four.
+  Each list item has "ดูรูป" (large
   captured picture + "ไปที่หมุด"). Checked on localhost: real older drawer pins; new pins in the create-shipment panel and the rule drawer
   with the POST intercepted (nothing written to Supabase). Not checked: drawers / modals inside the job detail page.
   **Bilingual drawer copy (2026-12-22, from pin feedback):** the compare type is now "เทียบความหมายด้วย AI (Bilingual AI)" (drawer
   title, dropdown option, table chip) and the Thai line in its blue box reads "ใช้เมื่อข้อมูลเขียนต่างกันแต่หมายถึงสิ่งเดียวกัน เช่น
-  ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก". The box heading "ให้ AI เทียบข้ามภาษา" and the English text are unchanged. Known limit seen here:
-  a drawer pin is matched by its element's text, so after a copy change the jump no longer finds the spot.
+  ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก". The box heading "ให้ AI เทียบข้ามภาษา" and the English text are unchanged. Note: a pin is
+  matched by its element's text, so after a copy change only pins that record their drawer are still placed (see above).
   **Closing off pins whose page changed (2026-12-22):** every list item has a Resolve button ("เปิดอีกครั้ง" in the resolved tab), and
   a jump that cannot find its spot now opens the comment box in the middle of the screen (`lostId`) with a note, the old picture,
   Resolve and delete. The list has a fixed height so it does not move under the pointer when a pin leaves it. Checked on localhost with

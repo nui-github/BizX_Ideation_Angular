@@ -5,10 +5,10 @@ import {
   CommentRole, CommentRow, ROLES, commentBackend,
   createComment, deleteComment, getCommentImage, listAllComments, listComments, setCommentResolved,
 } from './commentStore';
-import { UI_ATTR, anchorPoint, buildSelector, elementText, isBodyPanelSelector, isCommentUi, packSelector, resolvePin, unpackSelector } from './domAnchor';
+import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, packSelector, resolvePin, unpackSelector } from './domAnchor';
 import { Step, findStep, playStep, startTrail, trailFor } from './openTrail';
 import { captureAround } from './capture';
-import { currentPage, getPanelPlaces, goToView, parsePage } from './viewBridge';
+import { currentPage, goToView, parsePage, pinPage } from './viewBridge';
 import { PinListPanel } from './PinListPanel';
 
 // Comment mode for the shared demo link: anyone can switch it on, pin a comment on any element
@@ -516,14 +516,16 @@ export const CommentLayer: React.FC = () => {
   const jump = useCallback(async (c: CommentRow) => {
     const run = ++jumpRun.current;
     const stale = () => run !== jumpRun.current;
-    const target = parsePage(c.page);
+    const page = pinPage(c);
+    const target = parsePage(page);
+    const exact = !!target.parts.drawer; // the pin says which drawer it sits in
     const { steps } = unpackSelector<Step>(c.selector);
     const find = () => resolvePin(c.selector, c.elText);
     keepOpen.current = c.id;
     if (window.location.hash !== target.hash && STANDALONE.includes(target.path)) window.location.hash = target.hash;
     await goToView(target.parts);
-    await waitFor(() => currentPage() === c.page, 1500);
-    let el = await waitFor(find, steps.length ? 500 : 1500);
+    await waitFor(() => currentPage() === page, 1500);
+    let el = await waitFor(find, steps.length || exact ? 500 : 1500);
 
     // hidden in a drawer / modal / panel: play back the clicks that opened it
     if (!el && steps.length) {
@@ -537,18 +539,10 @@ export const CommentLayer: React.FC = () => {
       el = await waitFor(find, 1500);
     }
 
-    // older pin from a drawer, saved without the way to it: try the drawers one by one
-    if (!el && !steps.length && !target.parts.drawer && isBodyPanelSelector(c.selector)) {
-      setNotice('กำลังค้นหาจุดที่ปักหมุด...');
-      await goToView({ view: 'DATA_COMPARISON_RULE' });
-      await pause(150);
-      for (const place of getPanelPlaces()) {
-        if (stale()) return;
-        await goToView(place);
-        el = await waitFor(find, 100);
-        if (el) break;
-      }
-      if (!el) await goToView(target.parts);
+    // right drawer, but the wording there has changed since: take the same spot
+    if (!el && exact && !stale()) {
+      await goToView(target.parts);
+      el = await waitFor(() => (currentPage() === page ? resolvePin(c.selector, c.elText, true) : null), 500);
     }
 
     if (stale()) return;
@@ -571,7 +565,7 @@ export const CommentLayer: React.FC = () => {
     markSeen([c.id]);
     setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null); setGuest(null); setLostId(null);
     toggleMode(true);
-    const target = parsePage(c.page);
+    const target = parsePage(pinPage(c));
     const herePath = window.location.pathname.replace(/\/+$/, '') || '/';
     // /docs and /design-process are separate pages: moving to or from them needs a page load
     if (target.path !== herePath && (STANDALONE.includes(target.path) || STANDALONE.includes(herePath))) {
