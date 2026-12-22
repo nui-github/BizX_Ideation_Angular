@@ -250,20 +250,23 @@ const DEFAULT_ITEM_MATCH: ItemMatchConfig = {
   imUnmatched: 'REVIEW'
 };
 
-// Names are compared as whole words, case and spacing ignored — so "Mens S/S Polo Shirt" is found
-// in "MENS S/S POLO SHIRT / WHITE / L" but is not found in "Womens S/S Polo Shirt / Navy / M".
+// Names are compared as whole words, case and spacing ignored — so "Mens S/S Polo Shirt" pairs with
+// "MENS S/S POLO SHIRT / WHITE / L" but not with "Womens S/S Polo Shirt / Navy / M".
 const matchItemName = (mode: ItemMatchConfig['imMatchMode'], refName: string, lineName: string): boolean => {
   const clean = (v: string) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
   const ref = clean(refName);
   const line = clean(lineName);
   if (!ref || !line) return false;
   if (mode === 'EXACT') return ref === line;
-  const escaped = line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const edge = '[^a-z0-9ก-๙]';
-  const re = mode === 'STARTS'
-    ? new RegExp(`^${escaped}(?=$|${edge})`)
-    : new RegExp(`(^|${edge})${escaped}(?=$|${edge})`);
-  return re.test(ref);
+  if (mode === 'STARTS') {
+    const escaped = line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${escaped}(?=$|[^a-z0-9ก-๙])`).test(ref);
+  }
+  // default: every word of the shorter name is in the other one, in any order
+  const words = (v: string) => v.split(/[\s,;()|]+/).filter(w => /[a-z0-9ก-๙]/.test(w));
+  const [short, long] = [words(ref), words(line)].sort((x, y) => x.length - y.length);
+  const inLong = new Set(long);
+  return short.length > 0 && short.every(w => inLong.has(w));
 };
 
 // Reads the ITEM_MATCH cell saved on the Import Declaration Matching#1 compare rule (Manage rule page).

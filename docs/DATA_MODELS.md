@@ -143,8 +143,11 @@ serve several items.
   type: 'ITEM_MATCH';
   imRefDoc: string;       // reference document whose items set the table rows (defaults to the row's main document)
   imRefField: string;     // item-name field in that document, e.g. "Product Description"
-  imMatchMode: 'CONTAINS' | 'STARTS' | 'EXACT'; // this document's name is found in / at the start of / identical to the reference name — whole words, case and spacing ignored
+  imMatchMode: 'CONTAINS' | 'STARTS' | 'EXACT'; // all words of the shorter name in the longer (any order) / reference name starts with this one / identical — whole words, case and spacing ignored
   imUnmatched: 'REVIEW' | 'SKIP';               // no line pairs: mismatch for a reviewer / leave blank
+  imQtyRefField?: string; // optional total-quantity check: quantity field in the reference document…
+  imQtyField?: string;    // …and in this document (both needed). Stored only, not used by the Job page yet
+  imCodeField?: string;   // optional item-code field in the reference document, for pairing when names differ. Stored only
 }
 ```
 
