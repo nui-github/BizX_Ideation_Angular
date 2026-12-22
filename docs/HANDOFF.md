@@ -394,6 +394,12 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "Big Item A" now pairs with "Item A"). New step 4 total-quantity check (`imQtyRefField` + `imQtyField`, both needed) and step 5
   pair by item code (`imCodeField`), both optional with an X to clear; **stored only, the Job compare page does not use them yet**.
   The summary lines for the "starts with" / "identical" modes were not compared with UAT.
+  **ITEM MATCH copy, plain Thai again (same day):** the drawer's Thai wording was then simplified for non-technical users (match modes
+  "มีคำเหมือนกันครบ สลับลำดับได้" / "ขึ้นต้นเหมือนกัน" / "เหมือนกันทุกตัวอักษร"), so it now **differs from UAT** on purpose.
+  **ITEM MATCH only for list fields:** the option shows only when the row's main document has a line-item field selected
+  (`isLineItemField`: `items.` path or a schema label in the "Description" section / array); changing or unticking the main
+  document clears a chosen ITEM MATCH. Also fixed: the "PO/PI" column was read as a Purchase Order (`PO`) so its field list was
+  empty (now `POPI`), and a saved field not in the schema list (e.g. `items.description`) is kept visible in the select.
   **Still missing vs UAT:** Array Item Matching Auto / Key + order and "ระดับแถวที่เทียบ" (matrix cell, not the drawer).
 - **Flow stepper** — the bar above the compare table in a job (`DataComparison.tsx`, `shipmentSteps`) shows
   every flow of the shipment: green = READY (done), blue = reachable but not done (all earlier flows
