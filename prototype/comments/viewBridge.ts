@@ -4,10 +4,11 @@ import { useEffect, useRef } from 'react';
 // Each screen publishes its part here (useViewPart); a pin stores those parts in its `page` value and the
 // pin list uses them to jump back (goToView).
 //
-// page = pathname + hash [ "~" + "view=...&tab=...&job=...&rule=..." ]
+// page = pathname + hash [ "~" + "view=...&tab=...&job=...&rule=...&drawer=..." ]
 // Only parts that differ from the default screen are written, so older pins (plain "/") still mean the job list.
 
-const KEYS = ['view', 'tab', 'job', 'rule'] as const;
+// order matters: each part belongs to a screen that only exists once the parts before it have rendered
+const KEYS = ['view', 'tab', 'job', 'rule', 'drawer'] as const;
 export type ViewKey = (typeof KEYS)[number];
 export type ViewParts = Partial<Record<ViewKey, string>>;
 
@@ -46,11 +47,20 @@ export const parsePage = (page: string): { path: string; hash: string; parts: Vi
 };
 
 /** switch the app to the screen described by `parts` */
-export const goToView = (parts: ViewParts) => {
-  restorers.view?.(parts.view ?? null);
-  // the other parts belong to screens that only exist once the view above has rendered
-  window.setTimeout(() => KEYS.slice(1).forEach(k => restorers[k]?.(parts[k] ?? null)), 80);
+export const goToView = async (parts: ViewParts) => {
+  for (const key of KEYS) {
+    const want = parts[key] ?? null;
+    if ((current[key] ?? DEFAULTS[key] ?? null) === (want ?? DEFAULTS[key] ?? null)) continue;
+    restorers[key]?.(want);
+    await new Promise(done => window.setTimeout(done, 80));
+  }
 };
+
+// Pins made before drawers were remembered only say "somewhere in a body panel". The screen that owns such
+// panels lists the places worth trying.
+let panelPlaces: () => ViewParts[] = () => [];
+export const setPanelPlaces = (list: () => ViewParts[]) => { panelPlaces = list; };
+export const getPanelPlaces = () => panelPlaces();
 
 const VIEW_NAMES: Record<string, string> = {
   DATA_COMPARISON_JOBS: 'รายการงาน (Job)',
@@ -73,11 +83,17 @@ const VIEW_NAMES: Record<string, string> = {
 };
 const TAB_NAMES: Record<string, string> = { dataset: 'Dataset', schema: 'Label Schema' };
 
-const ruleName = (id: string): string => {
+const findRule = (id: string): any => {
   try {
-    const rules = JSON.parse(localStorage.getItem('bizx_compare_rules_v12') || '[]');
-    return rules.find((r: any) => r.id === id)?.name ?? id;
-  } catch { return id; }
+    return JSON.parse(localStorage.getItem('bizx_compare_rules_v12') || '[]').find((r: any) => r.id === id);
+  } catch { return undefined; }
+};
+/** "rowId:column" of the open compare-setting drawer */
+const drawerName = (ruleId: string | undefined, drawer: string): string => {
+  const [rowId, col] = drawer.split(':');
+  const rule = ruleId ? findRule(ruleId) : undefined;
+  const row = rule?.parts?.flatMap((p: any) => p.rows).find((r: any) => r.id === rowId);
+  return row ? `ตั้งค่า ${row.detailTh || row.detail} (${rule.docTypes[Number(col)]})` : 'หน้าต่างตั้งค่า';
 };
 
 /** short screen name shown in the pin list */
@@ -90,6 +106,7 @@ export const describePage = (page: string): string => {
   const names = [VIEW_NAMES[view] ?? view];
   if (parts.tab && TAB_NAMES[parts.tab]) names.push(TAB_NAMES[parts.tab]);
   if (parts.job) names.push(parts.job);
-  if (parts.rule) names.push(ruleName(parts.rule));
+  if (parts.rule) names.push(findRule(parts.rule)?.name ?? parts.rule);
+  if (parts.drawer) names.push(drawerName(parts.rule, parts.drawer));
   return names.join(' › ');
 };

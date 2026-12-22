@@ -1,7 +1,18 @@
-import React, { useState } from 'react';
-import { Check, ChevronRight, MapPin, X } from 'lucide-react';
-import { CommentRow } from './commentStore';
-import { currentPage, describePage } from './viewBridge';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronRight, Image as ImageIcon, MapPin, X } from 'lucide-react';
+import { CommentRow, getCommentImage } from './commentStore';
+import { currentPage, describePage, parsePage } from './viewBridge';
+import { isBodyPanelSelector, unpackSelector } from './domAnchor';
+
+/** screen name of a pin, saying when it sits inside a drawer / modal */
+const describePin = (c: CommentRow): { where: string; here: boolean } => {
+  const inDrawerPart = !!parsePage(c.page).parts.drawer;
+  const viaClicks = unpackSelector(c.selector).steps.length > 0;
+  // older pins saved no way to their drawer; only the compare settings ones are body panels
+  if (!inDrawerPart && !viaClicks && isBodyPanelSelector(c.selector)) return { where: 'หน้าต่างตั้งค่ากฎเปรียบเทียบ', here: false };
+  return { where: describePage(c.page) + (viaClicks ? ' › หน้าต่างย่อย' : ''), here: c.page === currentPage() };
+};
 
 // List of every pin on every screen, split into open / resolved and grouped by the day it was posted.
 
@@ -30,6 +41,19 @@ const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { h
 
 export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, onShowResolved, onPick, onClose, style }) => {
   const [tab, setTab] = useState<'open' | 'resolved'>('open');
+  // picture viewer: undefined = still loading, '' = this pin has no picture
+  const [viewing, setViewing] = useState<CommentRow | null>(null);
+  const [picture, setPicture] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!viewing) return;
+    let alive = true;
+    setPicture(undefined);
+    getCommentImage(viewing.id).then(img => { if (alive) setPicture(img); }).catch(() => { if (alive) setPicture(''); });
+    // Escape closes the picture first, not the list behind it
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setViewing(null); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => { alive = false; window.removeEventListener('keydown', onKey, true); };
+  }, [viewing]);
   const openCount = rows.filter(r => !r.resolved).length;
   const list = rows
     .filter(r => r.resolved === (tab === 'resolved'))
@@ -43,7 +67,6 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
     else days.push({ key, label: dayLabel(c.createdAt), items: [c] });
   });
 
-  const here = currentPage();
   const tabCls = (on: boolean) => `flex-1 h-8 rounded-md text-xs font-bold transition-colors ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
 
   return (
@@ -81,11 +104,11 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
               {day.label}
             </h3>
             {day.items.map(c => (
+              <div key={c.id} className="relative border-0 border-b border-solid border-slate-100">
               <button
-                key={c.id}
                 type="button"
                 onClick={() => onPick(c)}
-                className="w-full text-left flex items-start gap-2.5 px-3 py-2.5 border-0 border-b border-solid border-slate-100 bg-white hover:bg-blue-50 transition-colors cursor-pointer"
+                className="w-full text-left flex items-start gap-2.5 px-3 pt-2.5 pb-9 border-0 bg-white hover:bg-blue-50 transition-colors cursor-pointer"
                 style={{ borderRadius: 0 }}
               >
                 <span className={`mt-0.5 w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-white ${c.resolved ? 'bg-slate-400' : 'bg-orange-500'}`}>
@@ -100,11 +123,19 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
                   </span>
                   <span className="text-[12px] leading-snug text-slate-700 break-words line-clamp-2">{c.body}</span>
                   <span className="text-[11px] font-medium text-slate-400 truncate">
-                    {describePage(c.page)}{c.page === here ? ' · หน้านี้' : ''}
+                    {describePin(c).where}{describePin(c).here ? ' · หน้านี้' : ''}
                   </span>
                 </span>
                 <ChevronRight size={14} className="mt-1 shrink-0 text-slate-300" />
               </button>
+              <button
+                type="button"
+                onClick={() => setViewing(c)}
+                className="absolute left-[46px] bottom-2 h-6 px-2 rounded-md inline-flex items-center gap-1 text-[11px] font-bold border border-solid border-slate-300 bg-white text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] cursor-pointer"
+              >
+                <ImageIcon size={12} /> ดูรูป
+              </button>
+              </div>
             ))}
           </section>
         ))}
@@ -114,6 +145,51 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
         <input type="checkbox" checked={showResolved} onChange={e => onShowResolved(e.target.checked)} />
         แสดงหมุดที่ Resolve แล้วบนหน้าจอด้วย
       </label>
+
+      {viewing && createPortal(
+        <div
+          data-cm-ui=""
+          onClick={() => setViewing(null)}
+          onPointerDown={e => e.stopPropagation()}
+          className="fixed inset-0 flex items-center justify-center p-6 bg-slate-900/70"
+          style={{ zIndex: 2147483001, pointerEvents: 'auto' }}
+        >
+          <div
+            role="dialog"
+            aria-label="ภาพที่แคปไว้"
+            onClick={e => e.stopPropagation()}
+            className="w-full max-w-[760px] max-h-full flex flex-col bg-white rounded-xl shadow-2xl overflow-hidden text-slate-800"
+          >
+            <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-slate-100">
+              <div className="min-w-0">
+                <div className="text-[13px] font-black truncate">{viewing.author} ({viewing.role})</div>
+                <div className="text-[11px] font-medium text-slate-400 truncate">{describePin(viewing).where}</div>
+              </div>
+              <button type="button" onClick={() => setViewing(null)} className="text-slate-400 hover:text-slate-700 shrink-0" aria-label="ปิดรูป"><X size={18} /></button>
+            </div>
+            <div className="flex-1 min-h-[160px] overflow-auto bg-slate-50 flex items-center justify-center p-3">
+              {picture === undefined ? (
+                <span className="text-xs font-medium text-slate-400">กำลังโหลดรูป...</span>
+              ) : picture ? (
+                <img src={picture} alt="ภาพของส่วนที่คอมเมนต์" className="block w-full h-auto max-h-[62vh] object-contain" />
+              ) : (
+                <span className="text-xs font-medium text-slate-400">หมุดนี้ไม่มีรูป</span>
+              )}
+            </div>
+            <div className="px-4 py-3 border-t border-slate-100 flex items-start gap-3">
+              <p className="m-0 flex-1 min-w-0 text-[13px] leading-relaxed whitespace-pre-wrap break-words max-h-[96px] overflow-y-auto">{viewing.body}</p>
+              <button
+                type="button"
+                onClick={() => { const c = viewing; setViewing(null); onPick(c); }}
+                className="shrink-0 h-8 px-3 rounded-md text-xs font-bold border-0 bg-[#1f5df9] text-white hover:bg-[#064bf9] cursor-pointer"
+              >
+                ไปที่หมุด
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };

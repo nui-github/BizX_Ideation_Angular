@@ -5,9 +5,10 @@ import {
   CommentRole, CommentRow, ROLES, commentBackend,
   createComment, deleteComment, getCommentImage, listAllComments, listComments, setCommentResolved,
 } from './commentStore';
-import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, resolveSelector } from './domAnchor';
+import { UI_ATTR, anchorPoint, buildSelector, elementText, isBodyPanelSelector, isCommentUi, packSelector, resolvePin, unpackSelector } from './domAnchor';
+import { Step, findStep, playStep, startTrail, trailFor } from './openTrail';
 import { captureAround } from './capture';
-import { currentPage, goToView, parsePage } from './viewBridge';
+import { currentPage, getPanelPlaces, goToView, parsePage } from './viewBridge';
 import { PinListPanel } from './PinListPanel';
 
 // Comment mode for the shared demo link: anyone can switch it on, pin a comment on any element
@@ -25,6 +26,15 @@ const SEEN_KEY = 'bizx-comment-seen'; // ids of comments the visitor has already
 const TOAST_MS = 9000;
 const GOTO_KEY = 'bizx-comment-goto'; // pin to open after a full page load
 const STANDALONE = ['/docs', '/design-process'];
+
+const pause = (ms: number) => new Promise<void>(done => window.setTimeout(done, ms));
+/** check again and again until `get` returns something or time is up */
+async function waitFor<T>(get: () => T, ms: number): Promise<T> {
+  const end = performance.now() + ms;
+  let value = get();
+  while (!value && performance.now() < end) { await pause(100); value = get(); }
+  return value;
+}
 
 interface Draft {
   el: Element;
@@ -90,7 +100,9 @@ export const CommentLayer: React.FC = () => {
   const [listOpen, setListOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const keepOpen = useRef<string | null>(null); // pin that stays open across the screen change of a jump
-  const jumpTimer = useRef(0);
+  const jumpRun = useRef(0); // a newer jump cancels the one still running
+  const [guest, setGuest] = useState<CommentRow | null>(null); // old pin shown on the screen where it was found
+  useEffect(() => startTrail(), []);
 
   const saved = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(AUTHOR_KEY) || '{}'); } catch { return {}; }
@@ -187,6 +199,7 @@ export const CommentLayer: React.FC = () => {
   }, []);
   useEffect(() => {
     setOpenId(o => (o && o === keepOpen.current ? o : null));
+    setGuest(g => (g && g.id === keepOpen.current ? g : null));
     setDraft(null); setPicking(false); setComments([]);
     elCache.current.clear(); lastTry.current.clear();
   }, [page]);
@@ -315,7 +328,7 @@ export const CommentLayer: React.FC = () => {
       const r = t.getBoundingClientRect();
       const relX = r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0.5;
       const relY = r.height ? Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) : 0.5;
-      const d: Draft = { el: t, selector: buildSelector(t), elText: elementText(t), relX, relY, image: undefined };
+      const d: Draft = { el: t, selector: packSelector(buildSelector(t), trailFor(t)), elText: elementText(t), relX, relY, image: undefined };
       setDraft(d); setOpenId(null); setPicking(false); setText('');
       captureAround(t).then(img => setDraft(cur => (cur && cur.el === t ? { ...cur, image: img } : cur)));
     };
@@ -357,11 +370,15 @@ export const CommentLayer: React.FC = () => {
   }, [modeOn, picking]);
 
   // ---- keep pins and popovers glued to their elements (scroll, resize, drawers opening...) ----
-  const visibleComments = useMemo(
-    () => (hidePins ? [] : comments.filter(c => showResolved || !c.resolved || c.id === openId)),
-    [comments, hidePins, showResolved, openId],
+  const shown = useMemo(
+    () => (guest && !comments.some(c => c.id === guest.id) ? [...comments, guest] : comments),
+    [comments, guest],
   );
-  const numberOf = useMemo(() => new Map(comments.map((c, i) => [c.id, i + 1])), [comments]);
+  const visibleComments = useMemo(
+    () => (hidePins ? [] : shown.filter(c => showResolved || !c.resolved || c.id === openId)),
+    [shown, hidePins, showResolved, openId],
+  );
+  const numberOf = useMemo(() => new Map(shown.map((c, i) => [c.id, i + 1])), [shown]);
 
   const frame = useRef<{ list: CommentRow[]; openId: string | null; draft: Draft | null }>({ list: [], openId: null, draft: null });
   frame.current = { list: visibleComments, openId, draft };
@@ -394,7 +411,7 @@ export const CommentLayer: React.FC = () => {
           el = undefined;
           if (now - (lastTry.current.get(c.id) ?? 0) > 400) {
             lastTry.current.set(c.id, now);
-            const found = resolveSelector(c.selector);
+            const found = resolvePin(c.selector, c.elText);
             if (found) { elCache.current.set(c.id, found); el = found; }
           }
         }
@@ -469,9 +486,9 @@ export const CommentLayer: React.FC = () => {
   const toggleResolved = async (c: CommentRow) => {
     const next = !c.resolved;
     const apply = (resolved: boolean) => (list: CommentRow[]) => list.map(x => (x.id === c.id ? { ...x, resolved } : x));
-    setComments(apply(next)); setAll(apply(next));
+    setComments(apply(next)); setAll(apply(next)); setGuest(g => (g && g.id === c.id ? { ...g, resolved: next } : g));
     try { await setCommentResolved(c.id, next); } catch {
-      setComments(apply(c.resolved)); setAll(apply(c.resolved));
+      setComments(apply(c.resolved)); setAll(apply(c.resolved)); setGuest(g => (g && g.id === c.id ? { ...g, resolved: c.resolved } : g));
       setError('อัปเดตสถานะไม่สำเร็จ');
     }
   };
@@ -482,6 +499,7 @@ export const CommentLayer: React.FC = () => {
     pendingDeleted.current.add(c.id);
     setComments(list => list.filter(x => x.id !== c.id));
     setAll(list => list.filter(x => x.id !== c.id));
+    setGuest(null);
     setOpenId(null);
     try { await deleteComment(c.id); } catch {
       setComments(list => [...list, c].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
@@ -489,32 +507,57 @@ export const CommentLayer: React.FC = () => {
     } finally { pendingDeleted.current.delete(c.id); }
   };
 
-  // ---- jump to a pin: go to its screen, scroll to its element, open it ----
-  const jump = useCallback((c: CommentRow) => {
+  // ---- jump to a pin: go to its screen, reopen its drawer / modal, scroll to its element, open it ----
+  const jump = useCallback(async (c: CommentRow) => {
+    const run = ++jumpRun.current;
+    const stale = () => run !== jumpRun.current;
     const target = parsePage(c.page);
+    const { steps } = unpackSelector<Step>(c.selector);
+    const find = () => resolvePin(c.selector, c.elText);
     keepOpen.current = c.id;
     if (window.location.hash !== target.hash && STANDALONE.includes(target.path)) window.location.hash = target.hash;
-    goToView(target.parts);
-    window.clearInterval(jumpTimer.current);
-    let tries = 0;
-    jumpTimer.current = window.setInterval(() => {
-      tries += 1;
-      const here = currentPage();
-      const el = here === c.page ? resolveSelector(c.selector) : null;
-      if (!el && tries < 20) return;
-      window.clearInterval(jumpTimer.current);
-      setPage(here);
-      if (!el) { setNotice('ไปที่หน้านั้นแล้ว แต่ไม่พบจุดที่ปักหมุด (อาจอยู่ในหน้าต่างย่อยหรือแท็บ)'); return; }
-      el.scrollIntoView({ block: 'center', inline: 'nearest' });
-      elCache.current.set(c.id, el);
-      setOpenId(c.id);
-    }, 200);
+    await goToView(target.parts);
+    await waitFor(() => currentPage() === c.page, 1500);
+    let el = await waitFor(find, steps.length ? 500 : 1500);
+
+    // hidden in a drawer / modal / panel: play back the clicks that opened it
+    if (!el && steps.length) {
+      for (const step of steps) {
+        if (stale() || find()) break;
+        const at = await waitFor(() => findStep(step), 1500);
+        if (!at) break;
+        playStep(at, step);
+        await pause(200);
+      }
+      el = await waitFor(find, 1500);
+    }
+
+    // older pin from a drawer, saved without the way to it: try the drawers one by one
+    if (!el && !steps.length && !target.parts.drawer && isBodyPanelSelector(c.selector)) {
+      await goToView({ view: 'DATA_COMPARISON_RULE' });
+      await pause(150);
+      for (const place of getPanelPlaces()) {
+        if (stale()) return;
+        await goToView(place);
+        el = await waitFor(find, 250);
+        if (el) break;
+      }
+      if (!el) await goToView(target.parts);
+    }
+
+    if (stale()) return;
+    setPage(currentPage());
+    if (!el) { setNotice('ไปที่หน้านั้นแล้ว แต่ไม่พบจุดที่ปักหมุด (เนื้อหาตรงนั้นอาจเปลี่ยนไปแล้ว)'); return; }
+    if (currentPage() !== c.page) setGuest(c);
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    elCache.current.set(c.id, el);
+    setOpenId(c.id);
   }, []);
 
   /** used by the pin list and the "new comment" toast */
   const goTo = (c: CommentRow) => {
     markSeen([c.id]);
-    setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null);
+    setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null); setGuest(null);
     toggleMode(true);
     const target = parsePage(c.page);
     const herePath = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -563,8 +606,8 @@ export const CommentLayer: React.FC = () => {
     ? { bottom: '100%', marginBottom: 8, maxHeight: Math.min(520, roomAbove) }
     : { top: '100%', marginTop: 8, maxHeight: Math.min(520, roomBelow) };
 
-  const open = comments.filter(c => !c.resolved).length;
-  const opened = openId ? comments.find(c => c.id === openId) ?? null : null;
+  const open = shown.filter(c => !c.resolved).length;
+  const opened = openId ? shown.find(c => c.id === openId) ?? null : null;
   useEffect(() => { if (openId) markSeen([openId]); }, [openId, markSeen]);
 
   // ---- render ----

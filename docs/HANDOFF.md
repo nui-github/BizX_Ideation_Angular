@@ -298,9 +298,17 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   `useViewPart` (`view` in `App.tsx`, `tab` in `DocTypeMaster`, `job` in `DataComparison`, `rule` in `ManageRule`) and a pin's `page`
   is `pathname + hash [~view=..&tab=..&job=..&rule=..]` (default screen parts left out, so older pins "/" still mean the job list; no
   table change). `Layout.tsx` follows the `change-view` event to keep the sidebar highlight right. A new screen or sub-screen needs its
-  own `useViewPart`, otherwise its pins are saved as its parent screen. Not restored: open drawers / modals (a notice says the spot was
-  not found); extraction, agent form and builder screens fall back to their list. Moving to or from /docs and /design-process reloads
-  the page. Checked on localhost: real pins from Compare rules and /docs; rule, job and Dataset-tab pins with a faked `fetch`.
+  own `useViewPart`, otherwise its pins are saved as its parent screen. Extraction, agent form and builder screens fall back to their
+  list. Moving to or from /docs and /design-process reloads the page.
+  **Drawers, modals and pictures (2026-12-22):** jumping also reopens hidden panels. (1) The compare-setting drawer of the rule editor is
+  a `drawer` part (`rowId:column`, `RuleMatrix`), so it returns to the same cell (the row opens in edit mode; nothing is saved).
+  (2) Every other drawer / modal / panel: `openTrail.ts` notes which clicks (and `<select>` changes) built which part of the page; a new
+  pin stores that chain as a JSON line in front of its CSS selector (`packSelector`) and jumping plays it back. Commit buttons (บันทึก,
+  ลบ, ยืนยัน, ส่ง, ...) are never played. Panels opened by a timer, or reusing DOM that was already there, are not restored.
+  (3) Older drawer pins stored no way back: `resolvePin` finds the body panel by path + text and the jump tries one drawer per compare
+  type in each rule, so it may open a drawer of the same type on another field than the original. Each list item has "ดูรูป" (large
+  captured picture + "ไปที่หมุด"). Checked on localhost: real older drawer pins; new pins in the create-shipment panel and the rule drawer
+  with the POST intercepted (nothing written to Supabase). Not checked: drawers / modals inside the job detail page.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useViewPart } from '../comments/viewBridge';
 import { Switch } from 'antd';
 import { ArrowLeft, Plus, ShieldCheck, Tag, X, FilePlus, Pencil, Trash2, Check, Copy, ClipboardPaste, ChevronLeft, ChevronRight, AlertCircle, GripVertical, Wand2, Lightbulb } from 'lucide-react';
 import { TRANSLATIONS } from '../translations';
@@ -389,6 +390,16 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
         return type;
     }
   };
+
+  // comment pins remember which compare-setting drawer is open, and reopen it
+  useViewPart('drawer', openDrawerInfo ? `${openDrawerInfo.rowId}:${openDrawerInfo.colIdx}` : null, place => {
+    if (!place) { setOpenDrawerInfo(null); return; }
+    const [rowId, col] = place.split(':');
+    const row = activeRule.parts.flatMap((p: any) => p.rows).find((r: any) => r.id === rowId);
+    if (!row) return;
+    startEdit(row);
+    setOpenDrawerInfo({ colIdx: Number(col), rowId, fieldName: row.detail, docType: activeRule.docTypes[Number(col)] });
+  });
 
   const startEdit = (row: any) => {
     setEditingFieldId(row.id);

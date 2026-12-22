@@ -83,3 +83,40 @@ export function anchorPoint(el: Element, relX: number, relY: number): { x: numbe
   const visible = !hit || isCommentUi(hit) || el.contains(hit) || hit.contains(el);
   return { x, y, visible };
 }
+
+// The stored `selector` of a pin is the CSS selector, optionally preceded by one line of JSON: the clicks that
+// open the drawer / modal the element lives in (see openTrail.ts).
+
+export const packSelector = (css: string, steps: unknown[]): string => (steps.length ? `${JSON.stringify(steps)}\n${css}` : css);
+
+export const unpackSelector = <T,>(selector: string): { css: string; steps: T[] } => {
+  const at = selector.indexOf('\n');
+  if (at < 0) return { css: selector, steps: [] };
+  try { return { css: selector.slice(at + 1), steps: JSON.parse(selector.slice(0, at)) }; } catch { return { css: selector.slice(at + 1), steps: [] }; }
+};
+
+/** panels appended to <body> without an "ant-*" class: their position among the body children differs per visit */
+const BODY_CHILD = /^body>[a-z]+:nth-child\(\d+\)>(.+)$/;
+
+/**
+ * Element a pin is attached to. Inside a drawer / modal the same path can exist in a different panel, so there
+ * the element's text has to match as well.
+ */
+export function resolvePin(selector: string, elText: string): Element | null {
+  const { css, steps } = unpackSelector(selector);
+  const inBody = BODY_CHILD.exec(css);
+  const same = (el: Element) => (!inBody && !steps.length) || !elText || elementText(el).startsWith(elText.slice(0, 40));
+  const direct = resolveSelector(css);
+  if (direct && same(direct)) return direct;
+  if (!inBody) return null;
+  for (const panel of Array.from(document.body.children)) {
+    if (isCommentUi(panel)) continue;
+    try {
+      const el = panel.querySelector(`:scope>${inBody[1]}`);
+      if (el && same(el)) return el;
+    } catch { return null; }
+  }
+  return null;
+}
+
+export const isBodyPanelSelector = (selector: string): boolean => BODY_CHILD.test(unpackSelector(selector).css);
