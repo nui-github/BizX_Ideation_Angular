@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronRight, Image as ImageIcon, MapPin, X } from 'lucide-react';
+import { Check, ChevronRight, Image as ImageIcon, MapPin, RotateCcw, X } from 'lucide-react';
 import { CommentRow, getCommentImage } from './commentStore';
 import { currentPage, describePage, parsePage } from './viewBridge';
 import { isBodyPanelSelector, unpackSelector } from './domAnchor';
@@ -22,6 +22,7 @@ interface Props {
   showResolved: boolean;
   onShowResolved: (on: boolean) => void;
   onPick: (c: CommentRow) => void;
+  onToggleResolved: (c: CommentRow) => void;
   onClose: () => void;
   style: React.CSSProperties;
 }
@@ -39,7 +40,7 @@ const dayLabel = (iso: string) => {
 
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
-export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, onShowResolved, onPick, onClose, style }) => {
+export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, onShowResolved, onPick, onToggleResolved, onClose, style }) => {
   const [tab, setTab] = useState<'open' | 'resolved'>('open');
   // picture viewer: undefined = still loading, '' = this pin has no picture
   const [viewing, setViewing] = useState<CommentRow | null>(null);
@@ -67,6 +68,7 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
     else days.push({ key, label: dayLabel(c.createdAt), items: [c] });
   });
 
+  const itemBtn = 'h-6 px-2 rounded-md inline-flex items-center gap-1 text-[11px] font-bold border border-solid cursor-pointer transition-colors';
   const tabCls = (on: boolean) => `flex-1 h-8 rounded-md text-xs font-bold transition-colors ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
 
   return (
@@ -128,13 +130,18 @@ export const PinListPanel: React.FC<Props> = ({ rows, unreadIds, showResolved, o
                 </span>
                 <ChevronRight size={14} className="mt-1 shrink-0 text-slate-300" />
               </button>
-              <button
-                type="button"
-                onClick={() => setViewing(c)}
-                className="absolute left-[46px] bottom-2 h-6 px-2 rounded-md inline-flex items-center gap-1 text-[11px] font-bold border border-solid border-slate-300 bg-white text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9] cursor-pointer"
-              >
-                <ImageIcon size={12} /> ดูรูป
-              </button>
+              <div className="absolute left-[46px] bottom-2 flex gap-1.5">
+                <button type="button" onClick={() => setViewing(c)} className={`${itemBtn} border-slate-300 bg-white text-slate-600 hover:border-[#1f5df9] hover:text-[#1f5df9]`}>
+                  <ImageIcon size={12} /> ดูรูป
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleResolved(c)}
+                  className={`${itemBtn} ${c.resolved ? 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50' : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-500 hover:border-emerald-500 hover:text-white'}`}
+                >
+                  {c.resolved ? <><RotateCcw size={12} /> เปิดอีกครั้ง</> : <><Check size={12} strokeWidth={3} /> Resolve</>}
+                </button>
+              </div>
               </div>
             ))}
           </section>

@@ -313,8 +313,11 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   **Bilingual drawer copy (2026-12-22, from pin feedback):** the compare type is now "เทียบความหมายด้วย AI (Bilingual AI)" (drawer
   title, dropdown option, table chip) and the Thai line in its blue box reads "ใช้เมื่อข้อมูลเขียนต่างกันแต่หมายถึงสิ่งเดียวกัน เช่น
   ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก". The box heading "ให้ AI เทียบข้ามภาษา" and the English text are unchanged. Known limit seen here:
-  a drawer pin is matched by its element's text, so after a copy change the jump no longer finds the spot, and the comment box (with
-  Resolve) only opens when the spot is found.
+  a drawer pin is matched by its element's text, so after a copy change the jump no longer finds the spot.
+  **Closing off pins whose page changed (2026-12-22):** every list item has a Resolve button ("เปิดอีกครั้ง" in the resolved tab), and
+  a jump that cannot find its spot now opens the comment box in the middle of the screen (`lostId`) with a note, the old picture,
+  Resolve and delete. The list has a fixed height so it does not move under the pointer when a pin leaves it. Checked on localhost with
+  PATCH intercepted (no real pin changed).
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),

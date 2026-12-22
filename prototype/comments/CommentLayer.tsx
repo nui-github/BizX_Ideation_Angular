@@ -101,6 +101,9 @@ export const CommentLayer: React.FC = () => {
   const keepOpen = useRef<string | null>(null); // pin that stays open across the screen change of a jump
   const jumpRun = useRef(0); // a newer jump cancels the one still running
   const [guest, setGuest] = useState<CommentRow | null>(null); // old pin shown on the screen where it was found
+  const [lostId, setLostId] = useState<string | null>(null); // opened pin whose spot no longer exists
+  const lostRef = useRef<string | null>(null);
+  lostRef.current = lostId;
   useEffect(() => startTrail(), []);
 
   const saved = useMemo(() => {
@@ -423,9 +426,15 @@ export const CommentLayer: React.FC = () => {
         }
         if (c.id === oid) {
           if (vis) { lastPopPos.current = { x: px, y: py }; }
-          if (popRef.current) {
-            popRef.current.style.display = vis ? 'block' : 'none';
-            if (vis) placePopover(popRef.current, px, py);
+          const pop = popRef.current;
+          if (pop) {
+            const lost = !el && lostRef.current === c.id;
+            pop.style.display = vis || lost ? 'block' : 'none';
+            if (vis) placePopover(pop, px, py);
+            else if (lost) {
+              pop.style.left = `${Math.max(8, (window.innerWidth - POPOVER_W) / 2)}px`;
+              pop.style.top = `${Math.max(8, (window.innerHeight - BOTTOM_RESERVE - pop.offsetHeight) / 2)}px`;
+            }
           }
         }
       }
@@ -530,30 +539,37 @@ export const CommentLayer: React.FC = () => {
 
     // older pin from a drawer, saved without the way to it: try the drawers one by one
     if (!el && !steps.length && !target.parts.drawer && isBodyPanelSelector(c.selector)) {
+      setNotice('กำลังค้นหาจุดที่ปักหมุด...');
       await goToView({ view: 'DATA_COMPARISON_RULE' });
       await pause(150);
       for (const place of getPanelPlaces()) {
         if (stale()) return;
         await goToView(place);
-        el = await waitFor(find, 250);
+        el = await waitFor(find, 100);
         if (el) break;
       }
       if (!el) await goToView(target.parts);
     }
 
     if (stale()) return;
+    setNotice('');
     setPage(currentPage());
-    if (!el) { setNotice('ไปที่หน้านั้นแล้ว แต่ไม่พบจุดที่ปักหมุด (เนื้อหาตรงนั้นอาจเปลี่ยนไปแล้ว)'); return; }
     if (currentPage() !== c.page) setGuest(c);
-    el.scrollIntoView({ block: 'center', inline: 'nearest' });
-    elCache.current.set(c.id, el);
+    if (el) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      elCache.current.set(c.id, el);
+    } else {
+      setLostId(c.id); // the page has changed since: show the comment on its own so it can still be closed off
+    }
     setOpenId(c.id);
+    // the pin may only survive the screen change of this jump, not later ones
+    window.setTimeout(() => { if (!stale()) keepOpen.current = null; }, 600);
   }, []);
 
   /** used by the pin list and the "new comment" toast */
   const goTo = (c: CommentRow) => {
     markSeen([c.id]);
-    setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null); setGuest(null);
+    setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null); setGuest(null); setLostId(null);
     toggleMode(true);
     const target = parsePage(c.page);
     const herePath = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -594,13 +610,14 @@ export const CommentLayer: React.FC = () => {
     };
   }, [listOpen]);
 
-  // the list opens towards the side of the toolbar that has more room
+  // the list opens towards the side of the toolbar that has more room; its height is fixed so the tabs and
+  // buttons do not move under the pointer when a pin leaves the list
   const barHeight = barRef.current?.offsetHeight ?? 50;
   const roomAbove = window.innerHeight - barPos.bottom - barHeight - 16;
   const roomBelow = barPos.bottom - 16;
   const listStyle: React.CSSProperties = roomAbove >= roomBelow
-    ? { bottom: '100%', marginBottom: 8, maxHeight: Math.min(520, roomAbove) }
-    : { top: '100%', marginTop: 8, maxHeight: Math.min(520, roomBelow) };
+    ? { bottom: '100%', marginBottom: 8, height: Math.min(520, roomAbove) }
+    : { top: '100%', marginTop: 8, height: Math.min(520, roomBelow) };
 
   const open = shown.filter(c => !c.resolved).length;
   const opened = openId ? shown.find(c => c.id === openId) ?? null : null;
@@ -738,6 +755,11 @@ export const CommentLayer: React.FC = () => {
             </div>
             <button type="button" onClick={() => setOpenId(null)} className="text-slate-400 hover:text-slate-700 shrink-0" aria-label="ปิด"><X size={16} /></button>
           </div>
+          {lostId === opened.id && (
+            <div role="status" className="text-[11px] font-bold leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+              ไม่พบจุดที่ปักไว้ หน้านี้อาจถูกแก้ไปแล้ว ดูรูปเดิมด้านล่างเทียบกับปัจจุบัน ถ้าแก้ครบแล้วกด Resolve ได้เลย
+            </div>
+          )}
           {images[opened.id] === undefined ? (
             <div className="text-xs font-medium text-slate-400 bg-slate-50 border border-slate-200 rounded-lg py-6 text-center">กำลังโหลดรูป...</div>
           ) : images[opened.id] ? (
@@ -869,6 +891,7 @@ export const CommentLayer: React.FC = () => {
             showResolved={showResolved}
             onShowResolved={setShowResolved}
             onPick={goTo}
+            onToggleResolved={toggleResolved}
             onClose={() => setListOpen(false)}
             style={listStyle}
           />
