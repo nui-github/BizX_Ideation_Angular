@@ -1998,6 +1998,11 @@ export const RuleMatrix = ({ rule, onBack, onUpdate, language }: any) => {
                                 ? 'ใช้เมื่อข้อมูลเขียนต่างกันแต่หมายถึงสิ่งเดียวกัน เช่น ภาษาต่างกัน คำย่อ หรือตัวพิมพ์ใหญ่เล็ก'
                                 : 'AI compares Thai and English text that means the same thing. If AI is confident enough to reach the level you set, it counts as a match. If not, it waits for a person to review.'}
                             </span>
+                            <div className="mt-1 flex flex-col gap-0.5 text-xs text-slate-600 leading-relaxed">
+                              <span className="font-bold text-[#010136]">{language === 'TH' ? 'ตัวอย่างที่ถือว่าตรงกัน' : 'Examples that count as a match'}</span>
+                              <span>ถนนสุขุมวิท กรุงเทพฯ = Sukhumvit Road, Bangkok</span>
+                              <span>Dist. 7, Viet Nam = DISTRICT 7, VIETNAM</span>
+                            </div>
                           </div>
                         </div>
 
