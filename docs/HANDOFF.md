@@ -256,7 +256,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   NO invoice uploaded (Invoice column MISSING), 1 PL unread, BL read — same modal, and the Invoice No. field shows the amber "no invoice uploaded in this
   flow" hint with nothing to pick ("has an invoice" = a doc whose name contains "invoice", not freight/insurance, with status not MISSING).
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
-  a floating switch "Comment mode" (bottom right). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
+  a floating switch "Comment mode" (bottom right; only the switch itself turns the mode on / off — pressing anywhere else on the bar
+  drags it, position remembered, 2026-12-22). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
   (`capture.ts`, html-to-image, cropped from the smallest ancestor covering the area), a name field, a role dropdown (PO, Designer, BA,
   QA, BD, Customer) and a text area. Pins can be resolved / reopened, deleted (second click confirms), hidden all at once ("ซ่อนหมุด")

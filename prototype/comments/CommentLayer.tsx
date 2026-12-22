@@ -208,21 +208,19 @@ export const CommentLayer: React.FC = () => {
   }, [modeOn, error, missing, clampBar]);
   useEffect(() => { localStorage.setItem(BAR_KEY, JSON.stringify(barPos)); }, [barPos]);
 
-  /** drag the toolbar by a handle; a press that barely moves counts as a click (opens the mode when `clickToOpen`) */
-  const startBarDrag = (e: React.PointerEvent, clickToOpen = false) => {
+  /** drag the toolbar from anywhere on it except its buttons; only the switch turns the mode on or off */
+  const startBarDrag = (e: React.PointerEvent) => {
+    if (e.button !== 0 || (e.target as Element).closest('button')) return;
     e.preventDefault();
     setTip(null);
     const start = { x: e.clientX, y: e.clientY, right: barPos.right, bottom: barPos.bottom };
-    let moved = false;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - start.x; const dy = ev.clientY - start.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
       setBarPos(clampBar({ right: start.right - dx, bottom: start.bottom - dy }));
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      if (!moved && clickToOpen) toggleMode(true);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -712,13 +710,13 @@ export const CommentLayer: React.FC = () => {
             onPointerEnter={() => { const t = barRef.current?.getBoundingClientRect().top ?? 999; setTip(t < 120 ? 'below' : 'above'); }}
             onPointerLeave={() => setTip(null)}
           >
-            <div className="bg-white border border-slate-200 shadow-xl rounded-full p-1.5 flex items-center gap-2.5 pr-2.5">
-              <span
-                onPointerDown={e => startBarDrag(e, true)}
-                className="relative w-9 h-9 rounded-full bg-blue-50 text-[#1f5df9] flex items-center justify-center touch-none select-none"
-                style={{ cursor: 'grab' }}
-                aria-label="Comment mode (ลากเพื่อย้าย คลิกเพื่อเปิด)"
-              >
+            <div
+              onPointerDown={startBarDrag}
+              className="bg-white border border-slate-200 shadow-xl rounded-full p-1.5 flex items-center gap-2.5 pr-2.5 touch-none select-none"
+              style={{ cursor: 'grab' }}
+              title="ลากเพื่อย้าย"
+            >
+              <span className="relative w-9 h-9 rounded-full bg-blue-50 text-[#1f5df9] flex items-center justify-center">
                 <MessageSquare size={18} />
                 {unread.length > 0 && (
                   <span
@@ -735,7 +733,7 @@ export const CommentLayer: React.FC = () => {
                 aria-checked={false}
                 aria-label="เปิด Comment mode"
                 onClick={() => toggleMode(true)}
-                className="relative inline-block w-9 h-5 rounded-full bg-slate-300 transition-colors"
+                className="relative inline-block w-9 h-5 rounded-full bg-slate-300 transition-colors cursor-pointer"
               >
                 <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" />
               </button>
@@ -747,34 +745,34 @@ export const CommentLayer: React.FC = () => {
               >
                 <div className="text-xs font-black mb-1">Comment mode</div>
                 <div className="text-[11px] font-medium leading-snug text-slate-200">แจ้งปัญหา (issue) หรือข้อเสนอแนะให้ Designer รับทราบ เปิดแล้วคลิกส่วนของหน้าที่ต้องการเพื่อปักคอมเมนต์ และดูคอมเมนต์ที่ทีมฝากไว้</div>
-                <div className="text-[10px] font-medium text-slate-400 mt-1.5">ลากไอคอนเพื่อย้ายตำแหน่ง</div>
+                <div className="text-[10px] font-medium text-slate-400 mt-1.5">กดสวิตช์เพื่อเปิด · ลากส่วนอื่นเพื่อย้ายตำแหน่ง</div>
               </div>
             )}
           </div>
         ) : (
-        <div className="bg-white border border-slate-200 shadow-xl rounded-xl p-2 flex items-center gap-2">
-          <span
-            onPointerDown={e => startBarDrag(e)}
-            className="h-8 w-5 -ml-1 flex items-center justify-center text-slate-300 hover:text-slate-500 touch-none select-none"
-            style={{ cursor: 'grab' }}
-            title="ลากเพื่อย้ายแถบนี้"
-            aria-label="ลากเพื่อย้ายแถบนี้"
-          >
+        <div
+          onPointerDown={startBarDrag}
+          className="bg-white border border-slate-200 shadow-xl rounded-xl p-2 flex items-center gap-2 touch-none select-none"
+          style={{ cursor: 'grab' }}
+          title="ลากเพื่อย้ายแถบนี้"
+        >
+          <span className="h-8 w-5 -ml-1 flex items-center justify-center text-slate-300">
             <GripVertical size={16} />
           </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={modeOn}
-            onClick={() => toggleMode(false)}
-            className="inline-flex items-center gap-2 h-8 pl-1.5 pr-2 rounded-md text-xs font-black text-slate-700 hover:bg-slate-50"
-          >
+          <span className="inline-flex items-center gap-2 h-8 pl-1.5 pr-2 text-xs font-black text-slate-700">
             <MessageSquare size={15} className="text-[#1f5df9]" />
             Comment mode
-            <span className="relative inline-block w-9 h-5 rounded-full transition-colors bg-[#1f5df9]">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={modeOn}
+              aria-label="ปิด Comment mode"
+              onClick={() => toggleMode(false)}
+              className="relative inline-block w-9 h-5 rounded-full transition-colors bg-[#1f5df9] cursor-pointer"
+            >
               <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all left-[18px]" />
-            </span>
-          </button>
+            </button>
+          </span>
           {modeOn && (
             <>
               <span className="w-px h-6 bg-slate-200" />
