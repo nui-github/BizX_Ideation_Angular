@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { DocType, Language, DocTypeSchemaField, Workflow } from '../types';
 import { LabelSchemaSettings, DEFAULT_SCHEMAS, LabelSchema } from './LabelSchemaSettings';
 import { DatasetSettings } from './DatasetSettings';
+import { useViewPart } from '../comments/viewBridge';
 
 const getFieldTypeLabel = (type: string, masterData?: string, lang: Language = 'TH'): string => {
   switch (type) {
@@ -74,6 +75,7 @@ export const DocTypeMaster: React.FC<DocTypeMasterProps> = ({
   onBack
 }) => {
   const [activeTab, setActiveTab] = useState<'doctype' | 'dataset' | 'schema'>(initialTab);
+  useViewPart('tab', activeTab, tab => setActiveTab((tab as 'dataset' | 'schema' | null) ?? 'doctype'));
 
   React.useEffect(() => {
     if (initialTab) {

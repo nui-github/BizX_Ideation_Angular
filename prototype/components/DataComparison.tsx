@@ -19,6 +19,7 @@ import 'dayjs/locale/th';
 import { CreateJobModal } from './CreateJobModal';
 import { GenerateReportModal } from './GenerateReportModal';
 import { Tooltip } from './Tooltip';
+import { useViewPart } from '../comments/viewBridge';
 import { ensureIncotermValueGroupsSeeded, ensureItemMatchSeeded } from './compareRulesSeed';
 import {
   Language, ComparisonFile, FieldMapping, TrackingItem, ReviewStatus,
@@ -4617,6 +4618,13 @@ const mockWorkflows: Workflow[] = [
       }
     } catch {}
     return seedJobs;
+  });
+
+  // comment pins remember which job is open
+  useViewPart('job', step === 1 ? selectedJob?.id : null, id => {
+    const job = id ? jobs.find(j => j.id === id) : null;
+    setSelectedJob(job ?? null);
+    setStep(job ? 1 : 0);
   });
 
   // Jump straight into a job from a notification bell click (see Layout.tsx).

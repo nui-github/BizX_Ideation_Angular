@@ -261,7 +261,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   frame, click selects an element, Esc cancels), a popover shows a JPEG of the element and its surroundings with the element outlined
   (`capture.ts`, html-to-image, cropped from the smallest ancestor covering the area), a name field, a role dropdown (PO, Designer, BA,
   QA, BD, Customer) and a text area. Pins can be resolved / reopened, deleted (second click confirms), hidden all at once ("ซ่อนหมุด")
-  and the resolved ones shown through "Resolve แล้ว (N)". Off: the page is back to normal. Name and role are remembered in
+  and listed with "หมุดทั้งหมด (N)" (see **Pin list** below). Off: the page is back to normal. Name and role are remembered in
   localStorage; the mode itself in sessionStorage. No login: anyone with the link can add, resolve and delete (decided with the user),
   no replies yet. Pins are attached to an element by a CSS selector (`domAnchor.ts`: id, else nth-child path; antd portals under
   `<body>` use their `ant-*` class, wrapper divs use `:has(>div.ant-drawer)`) plus a relative x/y inside the element, and follow it every
@@ -291,6 +291,16 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   the mode switched on. Seen ids live in localStorage `bizx-comment-seen` (per browser, not per user); the first ever load just records
   what exists. Own comments are skipped by matching the author name saved in the comment box. Checked on localhost with a faked
   `fetch` (nothing written to Supabase).
+  **Pin list and jump (2026-12-22):** "หมุดทั้งหมด (N)" replaces the "Resolve แล้ว (N)" toggle and opens `PinListPanel.tsx`: pins of
+  every screen, tabs ยังไม่ Resolve / Resolve แล้ว, grouped by posting day (newest first). Clicking one goes to its screen, scrolls to
+  the element and opens the pin (the toast's "ดู" uses the same path). Showing resolved pins on the page is now a checkbox at the foot
+  of the panel. The app changes screens with React state, so `viewBridge.ts` holds "where am I": screens publish a part with
+  `useViewPart` (`view` in `App.tsx`, `tab` in `DocTypeMaster`, `job` in `DataComparison`, `rule` in `ManageRule`) and a pin's `page`
+  is `pathname + hash [~view=..&tab=..&job=..&rule=..]` (default screen parts left out, so older pins "/" still mean the job list; no
+  table change). `Layout.tsx` follows the `change-view` event to keep the sidebar highlight right. A new screen or sub-screen needs its
+  own `useViewPart`, otherwise its pins are saved as its parent screen. Not restored: open drawers / modals (a notice says the spot was
+  not found); extraction, agent form and builder screens fall back to their list. Moving to or from /docs and /design-process reloads
+  the page. Checked on localhost: real pins from Compare rules and /docs; rule, job and Dataset-tab pins with a faked `fetch`.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),

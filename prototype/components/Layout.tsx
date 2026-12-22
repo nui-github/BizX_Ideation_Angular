@@ -79,6 +79,19 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentUserRole, onTog
   const [activeMenu, setActiveMenu] = useState(
     () => (typeof window !== 'undefined' && window.location.pathname === '/ocr-turning' ? 'settings_ocr_tuning' : 'comparison_jobs')
   );
+  // keep the sidebar highlight right when the view is changed from outside (e.g. jumping to a comment pin)
+  useEffect(() => {
+    const menuOf: Record<string, string> = {
+      TRACKING: 'tracking', UPLOAD: 'upload', AGENT_LIST: 'agent', WORKFLOW_LIST: 'workflow',
+      DATA_COMPARISON_JOBS: 'comparison_jobs', DATA_COMPARISON_WORKFLOW: 'comparison_workflow', DATA_COMPARISON_RULE: 'comparison_rule',
+      SETTINGS_DOC_TYPE_MASTER: 'settings_doc_type', SETTINGS_LABEL_SCHEMA: 'settings_doc_type',
+      SETTINGS_MASTER_DATA: 'settings_master_data', SETTINGS_JOB_PRESET: 'settings_job_preset',
+      SETTINGS_OCR_TUNING_TRACKING: 'settings_ocr_tuning',
+    };
+    const sync = (e: Event) => { const menu = menuOf[(e as CustomEvent).detail]; if (menu) setActiveMenu(menu); };
+    window.addEventListener('change-view', sync);
+    return () => window.removeEventListener('change-view', sync);
+  }, []);
   const t = TRANSLATIONS[language];
   const unreadCount = notifications.filter(n => !n.read).length;
 

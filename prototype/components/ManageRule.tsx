@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { RuleList } from './RuleList';
 import { RuleMatrix } from './RuleMatrix';
+import { useViewPart } from '../comments/viewBridge';
 import { makeIncotermValueGroups, ensureIncotermValueGroupsSeeded, makeItemMatch, ensureItemMatchSeeded } from './compareRulesSeed';
 import { TRANSLATIONS } from '../translations';
 import { Language } from '../types';
@@ -17,6 +18,7 @@ export const ManageRule: React.FC<ManageRuleProps> = ({ language, comparisonWork
   const t = TRANSLATIONS[language];
   const isTh = language === 'TH';
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  useViewPart('rule', selectedRuleId, setSelectedRuleId);
   
   // Create Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);

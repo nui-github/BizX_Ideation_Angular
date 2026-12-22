@@ -19,6 +19,7 @@ import { OcrTuningSettings } from './components/OcrTuningSettings';
 import { OcrTuningTrackingPage } from './components/OcrTuningTrackingPage';
 import { Agent, AgentStatus, AgentType, AuditLog, UserRole, Language, TrackingItem, TrackingSource, ReviewStatus, SendStatus, Workflow, DocType, JobPreset } from './types';
 import { TRANSLATIONS } from './translations';
+import { useViewPart } from './comments/viewBridge';
 import { MOCK_PRESETS } from './mock-data/preset.mock';
 import { CheckCircle2, AlertCircle, Trash2, Power } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -515,6 +516,15 @@ function App() {
       return 'DATA_COMPARISON_JOBS';
     }
   );
+  // comment pins remember the screen they are on; screens that need a selected item fall back to their list
+  useViewPart('view', currentView, view => {
+    const listOf: Record<string, string> = {
+      EXTRACTION: 'TRACKING', AGENT_FORM: 'AGENT_LIST', WORKFLOW_BUILDER: 'WORKFLOW_LIST',
+      DATA_COMPARISON_WORKFLOW_BUILDER: 'DATA_COMPARISON_WORKFLOW', SETTINGS_OCR_TUNING: 'SETTINGS_OCR_TUNING_TRACKING',
+    };
+    const target = view ? (view === currentView ? view : listOf[view] ?? view) : 'DATA_COMPARISON_JOBS';
+    window.dispatchEvent(new CustomEvent('change-view', { detail: target }));
+  });
   const [ocrTuningEditKey, setOcrTuningEditKey] = useState<string | undefined>(undefined);
   const [docTypes, setDocTypes] = useState<DocType[]>([
     { 

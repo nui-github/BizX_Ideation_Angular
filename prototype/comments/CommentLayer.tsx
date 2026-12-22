@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Check, Eye, EyeOff, GripVertical, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Bell, Check, Eye, EyeOff, GripVertical, List, MessageSquare, MousePointerClick, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import {
   CommentRole, CommentRow, ROLES, commentBackend,
   createComment, deleteComment, getCommentImage, listAllComments, listComments, setCommentResolved,
 } from './commentStore';
 import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, resolveSelector } from './domAnchor';
 import { captureAround } from './capture';
+import { currentPage, goToView, parsePage } from './viewBridge';
+import { PinListPanel } from './PinListPanel';
 
 // Comment mode for the shared demo link: anyone can switch it on, pin a comment on any element
 // (with a picture of that element and its surroundings), resolve or delete pins, or hide them all.
@@ -21,8 +23,8 @@ const AUTHOR_KEY = 'bizx-comment-author';
 const BAR_KEY = 'bizx-comment-toolbar';
 const SEEN_KEY = 'bizx-comment-seen'; // ids of comments the visitor has already looked at (for the "new comment" notice)
 const TOAST_MS = 9000;
-
-const currentPage = () => (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
+const GOTO_KEY = 'bizx-comment-goto'; // pin to open after a full page load
+const STANDALONE = ['/docs', '/design-process'];
 
 interface Draft {
   el: Element;
@@ -84,6 +86,11 @@ export const CommentLayer: React.FC = () => {
   const [error, setError] = useState('');
   const [missing, setMissing] = useState(0);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [all, setAll] = useState<CommentRow[]>([]); // every pin on every screen, for the pin list
+  const [listOpen, setListOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const keepOpen = useRef<string | null>(null); // pin that stays open across the screen change of a jump
+  const jumpTimer = useRef(0);
 
   const saved = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(AUTHOR_KEY) || '{}'); } catch { return {}; }
@@ -125,6 +132,7 @@ export const CommentLayer: React.FC = () => {
       try {
         const rows = await listAllComments();
         if (!alive) return;
+        setAll(rows.filter(r => !pendingDeleted.current.has(r.id)));
         if (!baselined.current) {
           rows.forEach(r => seenIds.current.add(r.id));
           baselined.current = true;
@@ -169,15 +177,19 @@ export const CommentLayer: React.FC = () => {
     setModeOn(on);
     if (on) markSeen(unread.map(c => c.id));
     sessionStorage.setItem(MODE_KEY, on ? '1' : '0');
-    if (!on) { setPicking(false); setDraft(null); setOpenId(null); setError(''); }
+    if (!on) { setPicking(false); setDraft(null); setOpenId(null); setError(''); setListOpen(false); setNotice(''); }
   };
 
-  // ---- current page (the app routes with pushState / hash) ----
+  // ---- current screen (URL plus what the app publishes through viewBridge) ----
   useEffect(() => {
     const t = window.setInterval(() => setPage(p => (currentPage() === p ? p : currentPage())), 400);
     return () => window.clearInterval(t);
   }, []);
-  useEffect(() => { setOpenId(null); setDraft(null); setPicking(false); elCache.current.clear(); }, [page]);
+  useEffect(() => {
+    setOpenId(o => (o && o === keepOpen.current ? o : null));
+    setDraft(null); setPicking(false); setComments([]);
+    elCache.current.clear(); lastTry.current.clear();
+  }, [page]);
 
   const hasDraft = !!draft;
   useEffect(() => { popOffset.current = { dx: 0, dy: 0 }; }, [openId, hasDraft]);
@@ -436,6 +448,7 @@ export const CommentLayer: React.FC = () => {
     elCache.current.set(id, draft.el);
     pendingCreated.current.set(id, row);
     setComments(c => [...c, row]);
+    setAll(c => [...c, row]);
     setImages(m => ({ ...m, [id]: draft.image ?? '' }));
     const image = draft.image ?? '';
     closeDraft();
@@ -445,6 +458,7 @@ export const CommentLayer: React.FC = () => {
     } catch (err) {
       console.warn('[comments] save failed', err);
       setComments(c => c.filter(x => x.id !== id));
+      setAll(c => c.filter(x => x.id !== id));
       setOpenId(o => (o === id ? null : o));
       setError('บันทึกคอมเมนต์ไม่สำเร็จ ลองใหม่อีกครั้ง');
     } finally {
@@ -454,9 +468,10 @@ export const CommentLayer: React.FC = () => {
 
   const toggleResolved = async (c: CommentRow) => {
     const next = !c.resolved;
-    setComments(list => list.map(x => (x.id === c.id ? { ...x, resolved: next } : x)));
+    const apply = (resolved: boolean) => (list: CommentRow[]) => list.map(x => (x.id === c.id ? { ...x, resolved } : x));
+    setComments(apply(next)); setAll(apply(next));
     try { await setCommentResolved(c.id, next); } catch {
-      setComments(list => list.map(x => (x.id === c.id ? { ...x, resolved: c.resolved } : x)));
+      setComments(apply(c.resolved)); setAll(apply(c.resolved));
       setError('อัปเดตสถานะไม่สำเร็จ');
     }
   };
@@ -466,6 +481,7 @@ export const CommentLayer: React.FC = () => {
     setConfirmDeleteId(null);
     pendingDeleted.current.add(c.id);
     setComments(list => list.filter(x => x.id !== c.id));
+    setAll(list => list.filter(x => x.id !== c.id));
     setOpenId(null);
     try { await deleteComment(c.id); } catch {
       setComments(list => [...list, c].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
@@ -473,21 +489,81 @@ export const CommentLayer: React.FC = () => {
     } finally { pendingDeleted.current.delete(c.id); }
   };
 
-  /** toast "ดู": switch comment mode on and go to the comment (same page: open its pin; other page: navigate there) */
-  const viewNew = (c: CommentRow) => {
+  // ---- jump to a pin: go to its screen, scroll to its element, open it ----
+  const jump = useCallback((c: CommentRow) => {
+    const target = parsePage(c.page);
+    keepOpen.current = c.id;
+    if (window.location.hash !== target.hash && STANDALONE.includes(target.path)) window.location.hash = target.hash;
+    goToView(target.parts);
+    window.clearInterval(jumpTimer.current);
+    let tries = 0;
+    jumpTimer.current = window.setInterval(() => {
+      tries += 1;
+      const here = currentPage();
+      const el = here === c.page ? resolveSelector(c.selector) : null;
+      if (!el && tries < 20) return;
+      window.clearInterval(jumpTimer.current);
+      setPage(here);
+      if (!el) { setNotice('ไปที่หน้านั้นแล้ว แต่ไม่พบจุดที่ปักหมุด (อาจอยู่ในหน้าต่างย่อยหรือแท็บ)'); return; }
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      elCache.current.set(c.id, el);
+      setOpenId(c.id);
+    }, 200);
+  }, []);
+
+  /** used by the pin list and the "new comment" toast */
+  const goTo = (c: CommentRow) => {
     markSeen([c.id]);
-    setToast(null);
+    setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null);
     toggleMode(true);
-    if (c.page === currentPage()) { setOpenId(c.id); return; }
-    if (c.page.split('#')[0] === window.location.pathname.replace(/\/+$/, '') || (c.page.split('#')[0] || '/') === (window.location.pathname.replace(/\/+$/, '') || '/')) {
-      window.location.hash = c.page.includes('#') ? c.page.slice(c.page.indexOf('#')) : '';
-    } else {
-      window.location.assign(c.page);
+    const target = parsePage(c.page);
+    const herePath = window.location.pathname.replace(/\/+$/, '') || '/';
+    // /docs and /design-process are separate pages: moving to or from them needs a page load
+    if (target.path !== herePath && (STANDALONE.includes(target.path) || STANDALONE.includes(herePath))) {
+      sessionStorage.setItem(GOTO_KEY, JSON.stringify(c));
+      window.location.assign(target.path + target.hash);
+      return;
     }
+    jump(c);
   };
 
+  useEffect(() => {
+    const raw = sessionStorage.getItem(GOTO_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(GOTO_KEY);
+    try { jump(JSON.parse(raw)); } catch { /* ignore */ }
+  }, [jump]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(''), TOAST_MS);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  // the pin list closes on Escape or a press outside the comment layer, and reloads when opened
+  useEffect(() => {
+    if (!listOpen) return;
+    listAllComments().then(rows => setAll(rows.filter(r => !pendingDeleted.current.has(r.id))))
+      .catch(() => setError('โหลดคอมเมนต์ไม่สำเร็จ'));
+    const onDown = (e: PointerEvent) => { if (!isCommentUi(e.target as Element)) setListOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setListOpen(false); };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [listOpen]);
+
+  // the list opens towards the side of the toolbar that has more room
+  const barHeight = barRef.current?.offsetHeight ?? 50;
+  const roomAbove = window.innerHeight - barPos.bottom - barHeight - 16;
+  const roomBelow = barPos.bottom - 16;
+  const listStyle: React.CSSProperties = roomAbove >= roomBelow
+    ? { bottom: '100%', marginBottom: 8, maxHeight: Math.min(520, roomAbove) }
+    : { top: '100%', marginTop: 8, maxHeight: Math.min(520, roomBelow) };
+
   const open = comments.filter(c => !c.resolved).length;
-  const done = comments.length - open;
   const opened = openId ? comments.find(c => c.id === openId) ?? null : null;
   useEffect(() => { if (openId) markSeen([openId]); }, [openId, markSeen]);
 
@@ -670,7 +746,7 @@ export const CommentLayer: React.FC = () => {
               <div className="flex gap-2 mt-2">
                 <button
                   type="button"
-                  onClick={() => viewNew(toast[toast.length - 1])}
+                  onClick={() => goTo(toast[toast.length - 1])}
                   className="h-7 px-3 rounded-md text-[11px] font-bold bg-[#1f5df9] text-white hover:bg-[#064bf9]"
                 >
                   ดู
@@ -689,8 +765,9 @@ export const CommentLayer: React.FC = () => {
             </button>
           </div>
         )}
-        {modeOn && (error || commentBackend === 'local' || missing > 0) && (
+        {modeOn && (error || notice || commentBackend === 'local' || missing > 0) && (
           <div className="max-w-[340px] flex flex-col gap-1">
+            {notice && <div role="status" className="text-[11px] font-bold text-slate-700 bg-white border border-slate-300 shadow rounded-md px-2.5 py-1.5">{notice}</div>}
             {error && <div className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">{error}</div>}
             {commentBackend === 'local' && (
               <div className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
@@ -750,6 +827,18 @@ export const CommentLayer: React.FC = () => {
             )}
           </div>
         ) : (
+        <div className="relative">
+        {listOpen && (
+          <PinListPanel
+            rows={all}
+            unreadIds={unread.map(c => c.id)}
+            showResolved={showResolved}
+            onShowResolved={setShowResolved}
+            onPick={goTo}
+            onClose={() => setListOpen(false)}
+            style={listStyle}
+          />
+        )}
         <div
           onPointerDown={startBarDrag}
           className="bg-white border border-slate-200 shadow-xl rounded-xl p-2 flex items-center gap-2 touch-none select-none"
@@ -793,11 +882,12 @@ export const CommentLayer: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setShowResolved(s => !s)}
-                className={`${toolbarBtn} ${showResolved ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}`}
-                title="แสดงหมุดที่ Resolve แล้ว"
+                onClick={() => { setListOpen(o => !o); setPicking(false); setOpenId(null); }}
+                aria-expanded={listOpen}
+                className={`${toolbarBtn} ${listOpen ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                title="ดูรายการหมุดจากทุกหน้า"
               >
-                <Check size={14} strokeWidth={3} /> Resolve แล้ว ({done})
+                <List size={14} strokeWidth={2.5} /> หมุดทั้งหมด ({all.length})
               </button>
               {unread.length > 0 && (
                 <span className="text-[11px] font-black text-white bg-red-500 rounded-full px-2 py-0.5 whitespace-nowrap">ใหม่ {unread.length}</span>
@@ -805,6 +895,7 @@ export const CommentLayer: React.FC = () => {
               <span className="text-[11px] font-bold text-slate-400 pr-1 whitespace-nowrap">เปิดอยู่ {open}</span>
             </>
           )}
+        </div>
         </div>
         )}
       </div>

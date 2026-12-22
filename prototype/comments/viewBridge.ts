@@ -1,0 +1,95 @@
+import { useEffect, useRef } from 'react';
+
+// The app switches screens with React state, so the URL alone does not say which screen a pin is on.
+// Each screen publishes its part here (useViewPart); a pin stores those parts in its `page` value and the
+// pin list uses them to jump back (goToView).
+//
+// page = pathname + hash [ "~" + "view=...&tab=...&job=...&rule=..." ]
+// Only parts that differ from the default screen are written, so older pins (plain "/") still mean the job list.
+
+const KEYS = ['view', 'tab', 'job', 'rule'] as const;
+export type ViewKey = (typeof KEYS)[number];
+export type ViewParts = Partial<Record<ViewKey, string>>;
+
+const DEFAULTS: ViewParts = { view: 'DATA_COMPARISON_JOBS', tab: 'doctype' };
+
+const current: ViewParts = {};
+const restorers: Partial<Record<ViewKey, (value: string | null) => void>> = {};
+
+/** publish where this screen is, and say how to go back there (`null` = this screen's default) */
+export function useViewPart(key: ViewKey, value: string | null | undefined, restore: (value: string | null) => void) {
+  const restoreRef = useRef(restore);
+  restoreRef.current = restore;
+  useEffect(() => {
+    restorers[key] = v => restoreRef.current(v);
+    return () => { delete restorers[key]; delete current[key]; };
+  }, [key]);
+  useEffect(() => {
+    if (value) current[key] = value; else delete current[key];
+  }, [key, value]);
+}
+
+export const currentPage = (): string => {
+  const path = (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
+  const parts = KEYS
+    .filter(k => current[k] && current[k] !== DEFAULTS[k])
+    .map(k => `${k}=${encodeURIComponent(current[k]!)}`);
+  return parts.length ? `${path}~${parts.join('&')}` : path;
+};
+
+export const parsePage = (page: string): { path: string; hash: string; parts: ViewParts } => {
+  const [url, query = ''] = page.split('~');
+  const at = url.indexOf('#');
+  const parts: ViewParts = {};
+  new URLSearchParams(query).forEach((v, k) => { if ((KEYS as readonly string[]).includes(k)) parts[k as ViewKey] = v; });
+  return { path: (at < 0 ? url : url.slice(0, at)) || '/', hash: at < 0 ? '' : url.slice(at), parts };
+};
+
+/** switch the app to the screen described by `parts` */
+export const goToView = (parts: ViewParts) => {
+  restorers.view?.(parts.view ?? null);
+  // the other parts belong to screens that only exist once the view above has rendered
+  window.setTimeout(() => KEYS.slice(1).forEach(k => restorers[k]?.(parts[k] ?? null)), 80);
+};
+
+const VIEW_NAMES: Record<string, string> = {
+  DATA_COMPARISON_JOBS: 'รายการงาน (Job)',
+  DATA_COMPARISON_WORKFLOW: 'จัดการเวิร์กโฟลว์',
+  DATA_COMPARISON_WORKFLOW_BUILDER: 'สร้างเวิร์กโฟลว์',
+  DATA_COMPARISON_RULE: 'จัดการกฎเปรียบเทียบ',
+  SETTINGS_DOC_TYPE_MASTER: 'ตั้งค่าประเภทเอกสาร',
+  SETTINGS_LABEL_SCHEMA: 'ตั้งค่าประเภทเอกสาร',
+  SETTINGS_MASTER_DATA: 'ข้อมูลหลัก',
+  SETTINGS_JOB_PRESET: 'ชุดค่าเริ่มต้นของงาน',
+  SETTINGS_OCR_TUNING_TRACKING: 'OCR Tuning',
+  SETTINGS_OCR_TUNING: 'OCR Tuning',
+  TRACKING: 'ติดตามเอกสาร',
+  UPLOAD: 'อัปโหลดเอกสาร',
+  EXTRACTION: 'ผลการอ่านเอกสาร',
+  AGENT_LIST: 'Agent',
+  AGENT_FORM: 'Agent',
+  WORKFLOW_LIST: 'Dataset Builder',
+  WORKFLOW_BUILDER: 'Dataset Builder',
+};
+const TAB_NAMES: Record<string, string> = { dataset: 'Dataset', schema: 'Label Schema' };
+
+const ruleName = (id: string): string => {
+  try {
+    const rules = JSON.parse(localStorage.getItem('bizx_compare_rules_v12') || '[]');
+    return rules.find((r: any) => r.id === id)?.name ?? id;
+  } catch { return id; }
+};
+
+/** short screen name shown in the pin list */
+export const describePage = (page: string): string => {
+  const { path, parts } = parsePage(page);
+  if (path === '/docs') return 'หน้า Docs';
+  if (path === '/design-process') return 'หน้า Design process';
+  const view = parts.view
+    ?? (path === '/ocr-turning' ? 'SETTINGS_OCR_TUNING_TRACKING' : path === '/doc-type-settings' ? 'SETTINGS_DOC_TYPE_MASTER' : DEFAULTS.view!);
+  const names = [VIEW_NAMES[view] ?? view];
+  if (parts.tab && TAB_NAMES[parts.tab]) names.push(TAB_NAMES[parts.tab]);
+  if (parts.job) names.push(parts.job);
+  if (parts.rule) names.push(ruleName(parts.rule));
+  return names.join(' › ');
+};
