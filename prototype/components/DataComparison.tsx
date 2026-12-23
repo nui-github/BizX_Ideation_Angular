@@ -8147,7 +8147,8 @@ const mockWorkflows: Workflow[] = [
       if (noRule.has(noRuleCellKey(res.fieldName, tg.fileName))) return false;
       if (tg.missingInMain || tg.notInDoc) return false;
       if (isCellSkipped(selectedJob.id, tg.fileName, res.part, res.fieldName)) return false;
-      return true;
+      // waiting for comparison, or N/A: nothing was compared
+      return tg.status === 'MATCH' || tg.status === 'SYNONYM' || tg.status === 'MISMATCH';
     });
     // A row that only has its Main value (nothing else to compare with) counts as matched, so it is green too.
     if (cells.length < 1) return null;
@@ -13822,12 +13823,16 @@ const mockWorkflows: Workflow[] = [
 
                                  {comparedDocs.map(docName => {
                                     const target = res.targets.find(t => t.fileName === docName);
-                                    // A cell with no value (document not uploaded yet, no rule, not in the document, not in
-                                    // main, skipped) still takes the row colour.
+                                    // A judged row is one colour all the way across: cells with no value and cells that were
+                                    // not compared take it too. In a row with no verdict, not-compared cells stay white.
                                     // Summary rows keep their own purple, never the green / yellow row colour.
+                                    const docState = selectedJob?.docs[docName];
+                                    const notCompared = docState === ComparisonDocStatus.MISSING || docState === ComparisonDocStatus.RECEIVED
+                                      || docState === ComparisonDocStatus.EXTRACTING || docState === ComparisonDocStatus.ERROR
+                                      || target?.status === ('WAITING' as any) || target?.status === ('NA' as any);
                                     const rowTint = (res as any).part === 'Summary'
                                       ? 'bg-purple-50'
-                                      : rowInfo ? (rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50') : null;
+                                      : !rowInfo ? null : rowInfo.state === 'green' ? 'bg-emerald-50' : 'bg-amber-50';
                                     // Summary rows are computed sums, not per-document compare rules — the
                                     // random "no rule configured" simulation below is keyed on field name
                                     // alone, so it must not apply here (it would otherwise blank out this
@@ -13852,7 +13857,7 @@ const mockWorkflows: Workflow[] = [
                                     }
                                     if (!target) {
                                       return (
-                                        <td key={docName} className="p-0 border-r border-r-slate-100 border-t border-t-slate-200 bg-slate-50/5">
+                                        <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 ${rowTint ?? 'bg-slate-50/5'}`}>
                                           <div className="px-4 py-4 text-[10px] font-black text-slate-300 text-center flex items-center justify-center gap-1.5 min-h-full">
                                              <Loader2 size={10} className="animate-spin opacity-40" />
                                              <span className="uppercase tracking-widest opacity-40">WAITING</span>
@@ -13936,8 +13941,8 @@ const mockWorkflows: Workflow[] = [
                                     return (
                                       <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 transition-all align-top h-px ${
                                          isSummary ? 'bg-purple-50' :
-                                         rowInfo?.state === 'green' ? 'bg-emerald-50' :
-                                         rowInfo?.state === 'yellow' ? 'bg-amber-50' :
+                                         rowTint ? rowTint :
+                                         notCompared ? 'bg-white' :
                                          (target as any).isPrimary ? 'bg-blue-50' :
                                          isUserConfirmed ? 'bg-emerald-50/10' :
                                          (target.status === 'MATCH' || target.status === 'SYNONYM') ? 'bg-emerald-50' :

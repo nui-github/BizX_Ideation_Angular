@@ -331,15 +331,21 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   in the compare table keep their default text colour on hover. The row background highlight and the fold chevron's hover are
   unchanged.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
-  every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
+  every compared row (at least one really compared cell; not missing or unread doc / no rule / not-in-doc / skipped; Summary rows
+  excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
   yellow otherwise. The sticky first cell shows "ยืนยันใช้ค่านี้ทั้งแถว" on yellow rows that have mismatches, "ยกเลิกการยืนยัน
   ทั้งแถว" on green rows that hold confirmed cells, or a plain "ตรงกันทั้งแถว" on naturally matched rows; hidden when the job is
   READY. The button just sets the same per-cell `confirmedMismatches` keys as the single-cell button (one audit log per doc), so
   cancelling one cell afterwards turns the row yellow again with no extra state. Legend got a yellow dot. Known limit (pre-existing):
   the confirm key is `job_doc_field` without the item group, so same-named fields in different ITEMs confirm together.
-  Cells of a document that was read but holds no value here ("ไม่มีฟิลด์นี้ในเอกสาร", "ไม่มีในเอกสารหลัก", no rule, skipped) take the
-  row colour too (`rowTint`); a document that is not uploaded yet ("-") keeps its own look.
+  **Verdict vs colour (2026-12-23):** only cells with status MATCH / SYNONYM / MISMATCH count toward the verdict. Cells waiting for
+  comparison (`WAITING`) and N/A (`NA`) are ignored; before, they counted as not matching, so whole jobs that had not been compared
+  showed yellow. A row that gets a colour is painted edge to edge (`rowTint` on every value cell, including "-", waiting and no-value
+  cells); the sticky field-name column stays grey. A row with nothing compared has no colour and its not-compared cells are white.
+  Checked on localhost by opening all 22 shipments (42 sub-jobs, 11,707 rows): no mixed-colour row, every yellow row has a
+  mismatch, no green row has one. Sub-jobs whose files are not read yet have an empty table and were not checked. Known, not fixed:
+  the group header's matched count can show on a job that is still waiting for comparison (seen: PL without Invoice No, SDM-0002).
 - **Merge drawer aligned with UAT** (2026-12-15, `DataComparison.tsx`, `showRulesDrawer`) — title "รวมค่าของรายการสินค้า" (was
   "กฎจับคู่ฟิลด์"); top card with the "รวมแถวอัตโนมัติ" switch (`autoMergeRows`, screen-only, does not merge anything yet); the blue
   info text and the "สร้างรายการรวมค่าใหม่" button as in the UAT screenshot the user gave (the UAT page itself was not reachable:
