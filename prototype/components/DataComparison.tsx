@@ -13645,7 +13645,7 @@ const mockWorkflows: Workflow[] = [
                                                   </div>
                                                 ) : (
                                                 <div className="flex items-center gap-2">
-                                                  <span className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-800 group-hover:text-blue-600 transition-colors uppercase">{part}</span>
+                                                  <span className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-800 uppercase">{part}</span>
                                                   <span className="text-[10px] font-black text-slate-400">:</span>
                                                   <span className="text-[10px] font-black text-slate-600">
                                                     {totalLabel} {part === 'Description' ? t.itemsList : t.itemsDataset}
@@ -13783,7 +13783,7 @@ const mockWorkflows: Workflow[] = [
                                               const rowInfo = getRowCompareInfo(res);
                                               return (
                                               <tr key={res.fieldName} className={`hover:bg-slate-50/80 transition-colors group/row ${i === groupFields.length - 1 ? (part === 'Unmatched' ? 'border-b border-amber-200/80' : 'border-b-2 border-slate-200/80') : ''}`}>
-                                                 <td className={`sticky left-0 z-20 ${part === 'Unmatched' ? 'bg-amber-50' : 'bg-slate-50'} border-r border-r-slate-100 border-t border-t-slate-200 p-4 font-black text-slate-700 group-hover/row:text-[#1f5df9] shadow-[2px_0_10px_rgba(0,0,0,0.02)] transition-colors relative`}>
+                                                 <td className={`sticky left-0 z-20 ${part === 'Unmatched' ? 'bg-amber-50' : 'bg-slate-50'} border-r border-r-slate-100 border-t border-t-slate-200 p-4 font-black text-slate-700 shadow-[2px_0_10px_rgba(0,0,0,0.02)] transition-colors relative`}>
                                                   {group !== 'no-group' && <div className={`absolute left-0 top-0 bottom-0 w-[3px] ${part === 'Unmatched' ? 'bg-amber-200' : 'bg-slate-100'}`}></div>}
                                                   <div className="flex flex-col ml-1">
                                                      <span className="text-[11px] tracking-wide">{res.fieldName}</span>

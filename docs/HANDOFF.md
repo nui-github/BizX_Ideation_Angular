@@ -327,6 +327,9 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   a jump that cannot find its spot now opens the comment box in the middle of the screen (`lostId`) with a note, the old picture,
   Resolve and delete. The list has a fixed height so it does not move under the pointer when a pin leaves it. Checked on localhost with
   PATCH intercepted (no real pin changed).
+- **No hover colour on the first column (2026-12-23, `DataComparison.tsx`)** — field names and the group header label ("HEADER")
+  in the compare table keep their default text colour on hover. The row background highlight and the fold chevron's hover are
+  unchanged.
 - **Row-level confirm in the compare table** (2026-12-15, `DataComparison.tsx`: `getRowCompareInfo`, `setRowConfirmed`) —
   every compared row (>= 2 real compare cells; not missing doc / no rule / not-in-doc / skipped; Summary rows excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
