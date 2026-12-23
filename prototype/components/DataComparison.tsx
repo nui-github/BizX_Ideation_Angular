@@ -3204,7 +3204,7 @@ const mockWorkflows: Workflow[] = [
       totalFieldsCount: 220,
       accuracyScore: 85.0,
       docs: {
-        'CONTROL SHEET': ComparisonDocStatus.OCR_DONE,
+        'CONTROL SHEET': ComparisonDocStatus.MATCHED,
         'DRAFT FORM E': ComparisonDocStatus.RECEIVED,
         'HS CODE LIST': ComparisonDocStatus.MISMATCHED
       },
@@ -3968,10 +3968,13 @@ const mockWorkflows: Workflow[] = [
       docs: {
         'Invoice': ComparisonDocStatus.LOCKED,
         'Packing List': ComparisonDocStatus.LOCKED,
-        'Bill of Lading': ComparisonDocStatus.LOCKED
+        'Bill of Lading': ComparisonDocStatus.LOCKED,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA (Draft version)': ComparisonDocStatus.MISSING
       },
-      progress: 100,
-      totalDocs: 3,
+      progress: 50,
+      totalDocs: 6,
       foundDocs: 3,
       matchedCount: 3,
       mismatchedCount: 0
@@ -4065,20 +4068,23 @@ const mockWorkflows: Workflow[] = [
       workflowName: 'Shipping Doc Matching',
       assignedTeam: 'cds',
       assignee: 'Somchai T.',
-      status: JobStatus.NEW,
+      status: JobStatus.PENDING,
       totalFieldsCount: 0,
       accuracyScore: 0.0,
       docs: {
-        'Invoice': ComparisonDocStatus.OCR_DONE,
+        'Invoice': ComparisonDocStatus.MATCHED,
         'Packing List': ComparisonDocStatus.RECEIVED,
-        'Bill of Lading': ComparisonDocStatus.OCR_DONE
+        'Bill of Lading': ComparisonDocStatus.MATCHED,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA (Draft version)': ComparisonDocStatus.MISSING
       },
       // The Invoice column holds two invoice files, so the dataset selector lets the user look at each one.
       datasets: SUMMARY_DEMO_INVOICES['job-plinv-b'].map(inv => ({ key: inv.key, label: inv.key })),
-      progress: 66,
-      totalDocs: 3,
+      progress: 50,
+      totalDocs: 6,
       foundDocs: 3,
-      matchedCount: 0,
+      matchedCount: 2,
       mismatchedCount: 0
     },
     {
@@ -4093,10 +4099,16 @@ const mockWorkflows: Workflow[] = [
       accuracyScore: 0.0,
       docs: {
         'ใบขนสินค้า': ComparisonDocStatus.MISSING,
-        'Bill of Lading': ComparisonDocStatus.MISSING
+        'Invoice': ComparisonDocStatus.MISSING,
+        'Packing List': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'Insurance Sheet': ComparisonDocStatus.MISSING
       },
       progress: 0,
-      totalDocs: 2,
+      totalDocs: 8,
       foundDocs: 0,
       matchedCount: 0,
       mismatchedCount: 0
@@ -4164,10 +4176,13 @@ const mockWorkflows: Workflow[] = [
       docs: {
         'Invoice': ComparisonDocStatus.MISSING,
         'Packing List': ComparisonDocStatus.RECEIVED,
-        'Bill of Lading': ComparisonDocStatus.OCR_DONE
+        'Bill of Lading': ComparisonDocStatus.OCR_DONE,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA (Draft version)': ComparisonDocStatus.MISSING
       },
       progress: 33,
-      totalDocs: 3,
+      totalDocs: 6,
       foundDocs: 2,
       matchedCount: 0,
       mismatchedCount: 0
@@ -4184,10 +4199,16 @@ const mockWorkflows: Workflow[] = [
       accuracyScore: 0.0,
       docs: {
         'ใบขนสินค้า': ComparisonDocStatus.MISSING,
-        'Bill of Lading': ComparisonDocStatus.MISSING
+        'Invoice': ComparisonDocStatus.MISSING,
+        'Packing List': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'Insurance Sheet': ComparisonDocStatus.MISSING
       },
       progress: 0,
-      totalDocs: 2,
+      totalDocs: 8,
       foundDocs: 0,
       matchedCount: 0,
       mismatchedCount: 0
@@ -4277,9 +4298,12 @@ const mockWorkflows: Workflow[] = [
         // LOCKED..." below), which would silently swallow the two fields above that are
         // meant to demo a conditional substitution ending in a genuine mismatch.
         'Invoice': ComparisonDocStatus.MISMATCHED,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA (Draft version)': ComparisonDocStatus.MISSING
       },
-      progress: 100,
-      totalDocs: 3,
+      progress: 50,
+      totalDocs: 6,
       foundDocs: 3,
       matchedCount: 2,
       mismatchedCount: 1
@@ -4360,11 +4384,13 @@ const mockWorkflows: Workflow[] = [
         'Invoice': ComparisonDocStatus.MISSING,
         'Packing List': ComparisonDocStatus.MISSING,
         'Bill of Lading': ComparisonDocStatus.MISSING,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
         'HS Code Master File': ComparisonDocStatus.MISSING,
-        'Form FTA': ComparisonDocStatus.MISSING
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'Insurance Sheet': ComparisonDocStatus.MISSING
       },
       progress: 0,
-      totalDocs: 6,
+      totalDocs: 8,
       foundDocs: 0,
       matchedCount: 0,
       mismatchedCount: 0
@@ -4572,10 +4598,16 @@ const mockWorkflows: Workflow[] = [
       accuracyScore: 0.0,
       docs: {
         'ใบขนสินค้า': ComparisonDocStatus.MISSING,
-        'Bill of Lading': ComparisonDocStatus.MISSING
+        'Invoice': ComparisonDocStatus.MISSING,
+        'Packing List': ComparisonDocStatus.MISSING,
+        'Bill of Lading': ComparisonDocStatus.MISSING,
+        'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
+        'HS Code Master File': ComparisonDocStatus.MISSING,
+        'Form FTA': ComparisonDocStatus.MISSING,
+        'Insurance Sheet': ComparisonDocStatus.MISSING
       },
       progress: 0,
-      totalDocs: 2,
+      totalDocs: 8,
       foundDocs: 0,
       matchedCount: 0,
       mismatchedCount: 0

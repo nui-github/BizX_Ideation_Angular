@@ -255,6 +255,13 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   Packing List column to see the modal. Second demo shipment **"PL with no Invoice file"** (`job-plnoinv-a..d`) is the other case: flow 2 has
   NO invoice uploaded (Invoice column MISSING), 1 PL unread, BL read — same modal, and the Invoice No. field shows the amber "no invoice uploaded in this
   flow" hint with nothing to pick ("has an invoice" = a doc whose name contains "invoice", not freight/insurance, with status not MISSING).
+- **Demo seed: document columns per flow** (2026-12-23, `DataComparison.tsx`): every job on the four chained workflows now carries the
+  full `docTypes` list of its workflow definition, extra ones seeded `MISSING` (they do not block "Done"): PO/PI Matching 2, Shipping
+  Doc Matching 6, Import Declaration Matching#1 8 (`ใบขนสินค้า` stands for "Import Dec."), Import Declaration Matching#2 5. Deliberately
+  unchanged: "Combine all flow2 into 1column in flow3" keeps 3 columns in flow 3 (the demo is the combined column), and "Multi-dataset
+  Demo" keeps Invoice + Packing List on its PO/PI Matching job. Also seeded as already compared (not `OCR_DONE`), because the seed
+  never triggers the comparison that two read files start at runtime: `job-plinv-b` Invoice + BL, and `job-003b` CONTROL SHEET.
+  When adding a demo job, seed two or more read files as `MATCHED` / `MISMATCHED`.
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right; only the switch itself turns the mode on / off — pressing anywhere else on the bar
   drags it, position remembered, 2026-12-22). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
