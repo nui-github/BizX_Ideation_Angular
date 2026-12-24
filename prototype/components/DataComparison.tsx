@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { diffChars } from 'diff';
 import * as XLSX from 'xlsx';
 import { 
-  FileText, Upload, ArrowRight, Check, AlertCircle,
+  FileText, Upload, ArrowRight, Check, AlertCircle, ExternalLink,
   Search, Download, Columns, ChevronLeft, ChevronRight,
   Plus, Trash2, ArrowLeftRight, FileSpreadsheet, File as FileIcon, FileCode,
   CheckCircle2, XCircle, Info, Eye, Send, Filter, ArrowLeft, Save, RotateCcw,
@@ -1046,8 +1046,32 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
   const [activeSubFileId, setActiveSubFileId] = useState<string | null>(null);
 
+  // Document preview now opens in its own browser tab (see openDocPreviewInNewTab
+  // below) rather than as an in-page modal. That new tab is a fresh load of this
+  // same app with ?docPreview=1&jobId=&doc= in the URL — pick the job out of the
+  // (static, mock) jobs list and jump straight into the fullscreen preview.
+  const [standaloneDocPreview] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('docPreview') !== '1') return null;
+    // file = 1-based position in the column's file list, set when a file was picked there
+    return { jobId: params.get('jobId') || '', docName: params.get('doc') || '', focus: params.get('focus') || '', file: Number(params.get('file')) || 0 };
+  });
   const getSubFilesForDoc = (docName: string) => {
     if (!docName) return [];
+    // Show the same files as the column's file list when its names are real, or when the tab was opened from that list.
+    const fromList = !!standaloneDocPreview?.file && docName === standaloneDocPreview.docName;
+    if (fromList || (selectedJob && SUMMARY_DEMO_DOC_FILES[selectedJob.id]?.[docName])) {
+      const files = getDemoColumnFiles(selectedJob?.id, docName);
+      return files.map((name, i) => ({
+        // "_file_", not "_sub_": getSubFileFieldValue makes up different values for _sub_2 / _sub_3
+        id: files.length === 1 ? docName : `${docName}_file_${i + 1}`,
+        listed: true,
+        label: language === 'TH' ? `ใบที่ ${i + 1} (${name})` : `File ${i + 1} (${name})`,
+        fileName: name,
+        suffix: '',
+      }));
+    }
     const docUpper = docName.toUpperCase();
     if (docUpper.includes('B / L') || docUpper.includes('B/L') || docUpper.includes('LADING')) {
       return [
@@ -1102,7 +1126,8 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
     if (pdfPreviewUrl) {
       const subs = getSubFilesForDoc(pdfPreviewUrl);
       if (subs.length > 0) {
-        setActiveSubFileId(subs[0].id);
+        const picked = standaloneDocPreview && standaloneDocPreview.docName === pdfPreviewUrl ? subs[standaloneDocPreview.file - 1] : undefined;
+        setActiveSubFileId((picked ?? subs[0]).id);
       } else {
         setActiveSubFileId(null);
       }
@@ -2987,7 +3012,8 @@ const mockWorkflows: Workflow[] = [
 
   useEffect(() => {
     if (pdfPreviewUrl && selectedJob && activeSubFileId) {
-      const results = getMockComparisonResults(selectedJob);
+      const fileStem = getSubFilesForDoc(pdfPreviewUrl).find(f => f.id === activeSubFileId)?.fileName.replace(/\.[a-z]+$/i, '');
+      const results = getMockComparisonResults(selectedJob, selectedJob.datasets?.find(d => d.key === fileStem)?.key);
       const initialData: Record<string, string> = {};
       results.forEach(res => {
         // First check manual edits for this specific subfile
@@ -3674,12 +3700,12 @@ const mockWorkflows: Workflow[] = [
       docs: {
         'Commercial Invoice': ComparisonDocStatus.MISMATCHED,
         'Cert of Origin': ComparisonDocStatus.MATCHED,
-        'Packing List': ComparisonDocStatus.RECEIVED
+        'Packing List': ComparisonDocStatus.MATCHED
       },
       progress: 50,
       totalDocs: 3,
       foundDocs: 3,
-      matchedCount: 1,
+      matchedCount: 2,
       mismatchedCount: 1
     },
     {
@@ -4073,7 +4099,7 @@ const mockWorkflows: Workflow[] = [
       accuracyScore: 0.0,
       docs: {
         'Invoice': ComparisonDocStatus.MATCHED,
-        'Packing List': ComparisonDocStatus.RECEIVED,
+        'Packing List': ComparisonDocStatus.MATCHED,
         'Bill of Lading': ComparisonDocStatus.MATCHED,
         'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
         'HS Code Master File': ComparisonDocStatus.MISSING,
@@ -4084,7 +4110,7 @@ const mockWorkflows: Workflow[] = [
       progress: 50,
       totalDocs: 6,
       foundDocs: 3,
-      matchedCount: 2,
+      matchedCount: 3,
       mismatchedCount: 0
     },
     {
@@ -4170,13 +4196,13 @@ const mockWorkflows: Workflow[] = [
       workflowName: 'Shipping Doc Matching',
       assignedTeam: 'cds',
       assignee: 'Somchai T.',
-      status: JobStatus.NEW,
+      status: JobStatus.PENDING,
       totalFieldsCount: 0,
       accuracyScore: 0.0,
       docs: {
         'Invoice': ComparisonDocStatus.MISSING,
-        'Packing List': ComparisonDocStatus.RECEIVED,
-        'Bill of Lading': ComparisonDocStatus.OCR_DONE,
+        'Packing List': ComparisonDocStatus.MATCHED,
+        'Bill of Lading': ComparisonDocStatus.MATCHED,
         'FREIGHT INVOICE': ComparisonDocStatus.MISSING,
         'HS Code Master File': ComparisonDocStatus.MISSING,
         'Form FTA (Draft version)': ComparisonDocStatus.MISSING
@@ -4184,7 +4210,7 @@ const mockWorkflows: Workflow[] = [
       progress: 33,
       totalDocs: 6,
       foundDocs: 2,
-      matchedCount: 0,
+      matchedCount: 2,
       mismatchedCount: 0
     },
     {
@@ -4670,16 +4696,6 @@ const mockWorkflows: Workflow[] = [
     onConsumeTargetJobId?.();
   }, [targetJobId]);
 
-  // Document preview now opens in its own browser tab (see openDocPreviewInNewTab
-  // below) rather than as an in-page modal. That new tab is a fresh load of this
-  // same app with ?docPreview=1&jobId=&doc= in the URL — pick the job out of the
-  // (static, mock) jobs list and jump straight into the fullscreen preview.
-  const [standaloneDocPreview] = useState(() => {
-    if (typeof window === 'undefined') return null;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('docPreview') !== '1') return null;
-    return { jobId: params.get('jobId') || '', docName: params.get('doc') || '', focus: params.get('focus') || '' };
-  });
   // In the standalone preview tab the viewer is the main attraction — let the
   // OCR fields panel on the right be toggled away so the document can go full width.
   const [showOcrPanel, setShowOcrPanel] = useState(true);
@@ -4738,7 +4754,7 @@ const mockWorkflows: Workflow[] = [
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdfPreviewUrl, activeSubFileId]);
 
-  const openDocPreviewInNewTab = (jobId: string, docName: string, focus?: 'invoiceNo') => {
+  const openDocPreviewInNewTab = (jobId: string, docName: string, focus?: 'invoiceNo', file?: number) => {
     const url = new URL(window.location.href);
     url.search = '';
     url.searchParams.set('docPreview', '1');
@@ -4746,6 +4762,7 @@ const mockWorkflows: Workflow[] = [
     url.searchParams.set('doc', docName);
     // focus=invoiceNo: the preview tab scrolls to the packing list's Invoice No. field and focuses it.
     if (focus) url.searchParams.set('focus', focus);
+    if (file) url.searchParams.set('file', String(file));
     const newTab = window.open(url.toString(), '_blank');
     // A blocked popup (browser popup-blocker, or a sandboxed embedding context with no
     // window.open access) returns null/undefined instead of throwing — fall back to
@@ -6011,6 +6028,11 @@ const mockWorkflows: Workflow[] = [
       // for every field — it already represents matched data from the prior flow. Checked
       // ahead of the loop below so it isn't shadowed by the index-0 fallback case.
       let primaryTargetIdx = docNames.indexOf('รวมข้อมูลทั้งหมด (Flow ก่อนหน้า)');
+      // The Main column is what the others are compared against, so it has to be a file that was read.
+      const hasBeenRead = (d: string) => job.docs[d] !== ComparisonDocStatus.MISSING
+        && job.docs[d] !== ComparisonDocStatus.RECEIVED
+        && job.docs[d] !== ComparisonDocStatus.EXTRACTING
+        && job.docs[d] !== ComparisonDocStatus.ERROR;
       for (let i = 0; primaryTargetIdx === -1 && i < docNames.length; i++) {
         const dName = docNames[i];
         let isPrimaryCandidate = false;
@@ -6023,11 +6045,14 @@ const mockWorkflows: Workflow[] = [
         } else if (i === 0 && !Object.keys(job.docs).some(d => d.toUpperCase().includes('INVOICE') || d.toUpperCase().includes('PACKING'))) {
           isPrimaryCandidate = true;
         }
-        if (isPrimaryCandidate) {
+        if (isPrimaryCandidate && hasBeenRead(dName)) {
           primaryTargetIdx = i;
           break;
         }
       }
+      // The usual Main file is not there (e.g. "PL with no Invoice"): use the Packing List, else any read file.
+      if (primaryTargetIdx === -1) primaryTargetIdx = docNames.findIndex(d => d.toUpperCase().includes('PACKING') && hasBeenRead(d));
+      if (primaryTargetIdx === -1) primaryTargetIdx = docNames.findIndex(hasBeenRead);
       
       const targets = docNames.map((docName, tIdx) => {
         const docStatus = job.docs[docName];
@@ -8176,7 +8201,7 @@ const mockWorkflows: Workflow[] = [
       if (selectedJob.docs[tg.fileName] === ComparisonDocStatus.RECEIVED
         || selectedJob.docs[tg.fileName] === ComparisonDocStatus.EXTRACTING
         || selectedJob.docs[tg.fileName] === ComparisonDocStatus.ERROR) return false;
-      if (noRule.has(noRuleCellKey(res.fieldName, tg.fileName))) return false;
+      if (!tg.isPrimary && noRule.has(noRuleCellKey(res.fieldName, tg.fileName))) return false;
       if (tg.missingInMain || tg.notInDoc) return false;
       if (isCellSkipped(selectedJob.id, tg.fileName, res.part, res.fieldName)) return false;
       // waiting for comparison, or N/A: nothing was compared
@@ -8253,12 +8278,21 @@ const mockWorkflows: Workflow[] = [
                 </div>
                 <div className="py-1 max-h-[260px] overflow-y-auto">
                   {files.map((name, i) => (
-                    <div key={name} className="flex items-center justify-between gap-3 px-4 py-2 text-[12px] text-slate-700 hover:bg-slate-50">
-                      <span className="truncate" title={name}>
+                    <button
+                      key={name}
+                      type="button"
+                      title={language === 'TH' ? `เปิดข้อมูล OCR ของ ${name} ในแท็บใหม่` : `Open the OCR data of ${name} in a new tab`}
+                      onClick={() => {
+                        setColFilesPopover(null);
+                        openDocPreviewInNewTab(selectedJob.id, colFilesPopover.docName, undefined, i + 1);
+                      }}
+                      className="group/file w-full flex items-center justify-between gap-3 px-4 py-2 text-left text-[12px] text-slate-700 cursor-pointer hover:bg-blue-50 hover:text-[#1f5df9]"
+                    >
+                      <span className="truncate">
                         [{label} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`}] {name}
                       </span>
-                      <FileText size={13} className="text-slate-400 shrink-0" />
-                    </div>
+                      <ExternalLink size={13} className="text-slate-400 shrink-0 group-hover/file:text-[#1f5df9]" />
+                    </button>
                   ))}
                 </div>
               </>
@@ -9714,7 +9748,10 @@ const mockWorkflows: Workflow[] = [
                         <Menu size={16} />
                       </button>
                       <span className="text-[11px] font-mono font-bold tracking-tight text-slate-300 max-w-[150px] truncate">
-                        {withPreviewExtension(pdfPreviewUrl, true)}
+                        {(() => {
+                          const open = getSubFilesForDoc(pdfPreviewUrl).find(f => f.id === activeSubFileId);
+                          return open && 'listed' in open ? open.fileName : withPreviewExtension(pdfPreviewUrl, true);
+                        })()}
                       </span>
                     </div>
 
@@ -13843,7 +13880,7 @@ const mockWorkflows: Workflow[] = [
                                                          >
                                                            <span>{language === 'TH' ? 'ยกเลิกการยืนยันทั้งแถว' : 'Undo row confirm'}</span>
                                                          </button>
-                                                       ) : rowInfo.state === 'green' && rowInfo.compared >= 2 ? (
+                                                       ) : rowInfo.state === 'green' ? (
                                                          <span className="mt-2 text-[9px] font-extrabold tracking-wide text-emerald-600 flex items-center gap-1 w-fit">
                                                            <Check size={9} strokeWidth={4} className="shrink-0" />
                                                            {language === 'TH' ? 'ตรงกันทั้งแถว' : 'Row matched'}
@@ -13870,7 +13907,7 @@ const mockWorkflows: Workflow[] = [
                                     // alone, so it must not apply here (it would otherwise blank out this
                                     // row wherever its name coincidentally matches a Footer field, e.g.
                                     // "Total Quantity").
-                                    if ((res as any).part !== 'Summary' && selectedJob && getNoRuleCellsForJob(selectedJob.id, comparedDocs).has(noRuleCellKey(res.fieldName, docName))) {
+                                    if ((res as any).part !== 'Summary' && !(target as any)?.isPrimary && selectedJob && getNoRuleCellsForJob(selectedJob.id, comparedDocs).has(noRuleCellKey(res.fieldName, docName))) {
                                       return (
                                         <td key={docName} className={`p-0 border-r border-r-slate-100 border-t border-t-slate-200 ${rowTint ?? 'bg-slate-100/60'}`}>
                                           <div className="min-h-full py-4" />

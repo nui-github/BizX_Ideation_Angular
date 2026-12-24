@@ -251,9 +251,10 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   (`${jobId}::${doc}::${subFileId|'upload'}`, also set when every PL file got an Invoice No. in the upload modal) so the warning is not repeated.
   Demo limits: state is per tab (the new tab starts fresh), the new tab is blocked inside the Browser pane (falls back to same-tab navigation),
   and "no invoice no." means "nobody gave one", not read from the file. (4) New demo shipment **"PL without Invoice No"** (`job-plinv-a..d`): flow 2
-  (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL read and 2 PL files unread (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`) — press "อ่านไฟล์" on the
-  Packing List column to see the modal. Second demo shipment **"PL with no Invoice file"** (`job-plnoinv-a..d`) is the other case: flow 2 has
-  NO invoice uploaded (Invoice column MISSING), 1 PL unread, BL read — same modal, and the Invoice No. field shows the amber "no invoice uploaded in this
+  (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL + 2 PL files, all read and compared (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`;
+  since 2026-12-24, see "Main column must be a read file"). To see the modal, upload a Packing List with the column's upload button
+  (read from the code, not re-tested by uploading). Second demo shipment **"PL with no Invoice file"** (`job-plnoinv-a..d`) is the other case: flow 2 has
+  NO invoice uploaded (Invoice column MISSING), 1 PL + BL read and compared — same modal (by uploading a PL), and the Invoice No. field shows the amber "no invoice uploaded in this
   flow" hint with nothing to pick ("has an invoice" = a doc whose name contains "invoice", not freight/insurance, with status not MISSING).
 - **Demo seed: document columns per flow** (2026-12-23, `DataComparison.tsx`): every job on the four chained workflows now carries the
   full `docTypes` list of its workflow definition, extra ones seeded `MISSING` (they do not block "Done"): PO/PI Matching 2, Shipping
@@ -262,6 +263,18 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   Demo" keeps Invoice + Packing List on its PO/PI Matching job. Also seeded as already compared (not `OCR_DONE`), because the seed
   never triggers the comparison that two read files start at runtime: `job-plinv-b` Invoice + BL, and `job-003b` CONTROL SHEET.
   When adding a demo job, seed two or more read files as `MATCHED` / `MISMATCHED`.
+- **Main column must be a read file** (2026-12-24, `DataComparison.tsx`) — (1) the generic mock builder picks the Main document
+  only among read files (not `MISSING` / `RECEIVED` / `EXTRACTING` / `ERROR`); when the usual one is not there (PL with no Invoice)
+  it takes the Packing List, else any read file. (2) The random "no compare rule" blanks never hit the Main cell. (3) Seed fixes,
+  where an unread Packing List was showing values: `job-plinv-b` PL read; `job-plnoinv-b` PL + BL read and compared (status `NEW`
+  to `PENDING`); `job-010a` PL read. Swept all 42 openable sub-jobs (11,707 rows): no values under unread columns, no judged row
+  without a Main cell on open jobs (finished jobs do not show the MAIN chip).
+- **Column file list opens the OCR preview** (2026-12-24, `DataComparison.tsx`) — each row of the "ไฟล์ในคอลัมน์นี้ N ไฟล์"
+  popover opens `?docPreview=1&jobId=&doc=&file=N` in a new tab (N = 1-based position in the list) on that file. There
+  `getSubFilesForDoc` mirrors the column's file list (ids `<doc>_file_N`, on purpose not `_sub_N`, which makes up different values),
+  the toolbar shows the file name, and a file named after a dataset (INV-26-0302.pdf) shows that dataset's values. Demo limits: the
+  new tab starts from the seed data (a file read in the old tab is not read there), the drawn document picture does not change per
+  file, and the Browser pane blocks popups (same-tab navigation).
 - **Comment mode** (2026-12-17, `prototype/comments/`, mounted once in `prototype/index.tsx` so it covers the app, /docs and /design-process) —
   a floating switch "Comment mode" (bottom right; only the switch itself turns the mode on / off — pressing anywhere else on the bar
   drags it, position remembered, 2026-12-22). On: pins left by others show up; "เพิ่มคอมเมนต์" enters pick mode (blue hover
@@ -342,7 +355,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   excluded) gets
   one colour across ALL its cells incl. Main: green when every compared cell matches (user-confirmed counts as matched),
   yellow otherwise. The sticky first cell shows "ยืนยันใช้ค่านี้ทั้งแถว" on yellow rows that have mismatches, "ยกเลิกการยืนยัน
-  ทั้งแถว" on green rows that hold confirmed cells, or a plain "ตรงกันทั้งแถว" on naturally matched rows; hidden when the job is
+  ทั้งแถว" on green rows that hold confirmed cells, or a plain "ตรงกันทั้งแถว" on every other green row (since 2026-12-24 also
+  when only one cell counts, so the label follows the same rule as the colour); hidden when the job is
   READY. The button just sets the same per-cell `confirmedMismatches` keys as the single-cell button (one audit log per doc), so
   cancelling one cell afterwards turns the row yellow again with no extra state. Legend got a yellow dot. Known limit (pre-existing):
   the confirm key is `job_doc_field` without the item group, so same-named fields in different ITEMs confirm together.
@@ -352,7 +366,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   cells); the sticky field-name column stays grey. A row with nothing compared has no colour and its not-compared cells are white.
   Checked on localhost by opening all 22 shipments (42 sub-jobs, 11,707 rows): no mixed-colour row, every yellow row has a
   mismatch, no green row has one. Sub-jobs whose files are not read yet have an empty table and were not checked. Known, not fixed:
-  the group header's matched count can show on a job that is still waiting for comparison (seen: PL without Invoice No, SDM-0002).
+  the group header's matched count can show on a job that is still waiting for comparison (seen on SDM-0002 before its seed changed).
 - **Merge drawer aligned with UAT** (2026-12-15, `DataComparison.tsx`, `showRulesDrawer`) — title "รวมค่าของรายการสินค้า" (was
   "กฎจับคู่ฟิลด์"); top card with the "รวมแถวอัตโนมัติ" switch (`autoMergeRows`, screen-only, does not merge anything yet); the blue
   info text and the "สร้างรายการรวมค่าใหม่" button as in the UAT screenshot the user gave (the UAT page itself was not reachable:
