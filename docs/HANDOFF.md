@@ -251,7 +251,7 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   (`${jobId}::${doc}::${subFileId|'upload'}`, also set when every PL file got an Invoice No. in the upload modal) so the warning is not repeated.
   Demo limits: state is per tab (the new tab starts fresh), the new tab is blocked inside the Browser pane (falls back to same-tab navigation),
   and "no invoice no." means "nobody gave one", not read from the file. (4) New demo shipment **"PL without Invoice No"** (`job-plinv-a..d`): flow 2
-  (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL + 2 PL files, all read and compared (file names in `SUMMARY_DEMO_DOC_FILES['job-plinv-b']`;
+  (SDM-0002) has Invoice (2 files, with the dataset selector INV-26-0301 / INV-26-0302: `SUMMARY_DEMO_INVOICES['job-plinv-b']` splits the 50 mock items 28 / 22, `DATASET_FIELD_OVERRIDES['job-plinv-b']` gives the 2nd invoice another consignee / route) + BL + 2 PL files, all read and compared (file names now come from `getFooterSumFiles`, see "Where a footer total came from";
   since 2026-12-24, see "Main column must be a read file"). To see the modal, upload a Packing List with the column's upload button
   (read from the code, not re-tested by uploading). Second demo shipment **"PL with no Invoice file"** (`job-plnoinv-a..d`) is the other case: flow 2 has
   NO invoice uploaded (Invoice column MISSING), 1 PL + BL read and compared — same modal (by uploading a PL), and the Invoice No. field shows the amber "no invoice uploaded in this
@@ -269,6 +269,12 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   where an unread Packing List was showing values: `job-plinv-b` PL read; `job-plnoinv-b` PL + BL read and compared (status `NEW`
   to `PENDING`); `job-010a` PL read. Swept all 42 openable sub-jobs (11,707 rows): no values under unread columns, no judged row
   without a Main cell on open jobs (finished jobs do not show the MAIN chip).
+- **Where a footer total came from** (2026-12-24, `DataComparison.tsx`: `getFooterSumFiles`, `splitTotal`, `getFooterSumParts`) —
+  in Shipping Doc Matching (flow 2), numeric footer fields starting with "Total" in the Invoice and Packing List columns have a Σ
+  icon beside the value: hover shows the files of the shown invoice no., each value and the sum; click opens the file list (the
+  "N ไฟล์" popover, `colFilesPopover.sum`), where a file opens its OCR preview with that file's own share. Demo only: both columns
+  hold 2 files per invoice no. (`<invoice no.>_1.pdf` / `_2`, packing list `PL-...`; this replaces the old PL_SZX names on
+  `job-plinv-b`, so header counts read 2 / 4 / 6) and each total is split 60 / 40; nothing is really added up from file contents.
 - **Column header upload tooltip** (2026-12-24, `DataComparison.tsx`) — now "อัปโหลดไฟล์" / "Upload file" (was
   "อัปโหลดไฟล์ใหม่ (Replace)"); the modal it opens is unchanged and still offers replace or add.
 - **Column file list opens the OCR preview** (2026-12-24, `DataComparison.tsx`) — each row of the "ไฟล์ในคอลัมน์นี้ N ไฟล์"

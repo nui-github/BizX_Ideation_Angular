@@ -9,7 +9,7 @@ import {
   CheckCircle2, XCircle, Info, Eye, Send, Filter, ArrowLeft, Save, RotateCcw,
   LayoutGrid, List, ScanEye, Bot, ChevronDown, Lock, Unlock, HelpCircle, X, Loader2, ShieldCheck, ArrowUpRight, ScanSearch, History, Edit3, UploadCloud, AlertTriangle,
   Printer, RotateCw, ZoomIn, ZoomOut, Menu, Copy, Star, CheckCheck, StickyNote, SkipForward, Undo2, Bug,
-  FileBarChart2, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, GripVertical, MoreVertical, Redo2, Merge, ClipboardList, Hourglass, PlayCircle
+  FileBarChart2, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, GripVertical, MoreVertical, Redo2, Merge, ClipboardList, Hourglass, PlayCircle, Sigma
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Tabs, Tag, Badge, Empty, Button, message, DatePicker, Select, Radio, Drawer, AutoComplete, Popconfirm, Checkbox } from 'antd';
@@ -536,11 +536,48 @@ const SUMMARY_DEMO_DOC_FILES: Record<string, Record<string, SummaryDemoFile[]>> 
   },
 };
 
+// Flow 2 (Shipping Doc Matching): one invoice no. can arrive as several invoice files and several packing
+// list files, and the footer totals add them up per document type and invoice no. Demo: two files each.
+interface FooterSumFile { name: string; group?: string }
+interface FooterSumPart { name: string; value: string; fileNo: number }
+const getFooterSumFiles = (job: ComparisonJob | null | undefined, docName: string): FooterSumFile[] | null => {
+  if (!job || job.workflowName !== 'Shipping Doc Matching' || !/^(invoice|packing list)$/i.test(docName)) return null;
+  if (job.docs[docName] === ComparisonDocStatus.MISSING) return null;
+  const isInvoice = /^invoice$/i.test(docName);
+  const groups: (string | undefined)[] = job.datasets?.length ? job.datasets.map(d => d.key) : [undefined];
+  return groups.flatMap(group => [1, 2].map(n => ({
+    group,
+    name: `${group ? (isInvoice ? group : group.replace(/^INV/, 'PL')) : docLabel(docName)}_${n}.pdf`,
+  })));
+};
+// Demo split of a total into the two files it was added up from (60 / 40). Null when not a number.
+const splitTotal = (total: string): [string, string] | null => {
+  const m = String(total ?? '').trim().match(/^(\d[\d,]*(?:\.(\d+))?)(\s*\D*)$/);
+  if (!m) return null;
+  const decimals = m[2]?.length ?? 0;
+  const whole = Number(m[1].replace(/,/g, ''));
+  const first = Number((whole * 0.6).toFixed(decimals));
+  const format = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + m[3];
+  return [format(first), format(whole - first)];
+};
+// The files (of the shown invoice no.) behind one footer total, or null when the cell is not a sum.
+const getFooterSumParts = (job: ComparisonJob | null | undefined, docName: string, fieldName: string, total: string, group?: string | null): FooterSumPart[] | null => {
+  const files = getFooterSumFiles(job, docName);
+  const split = files && /^total\b/i.test(fieldName) ? splitTotal(total) : null;
+  if (!files || !split) return null;
+  const shownGroup = job?.datasets?.length ? (group ?? job.datasets[0].key) : undefined;
+  return files
+    .map((f, i) => ({ ...f, fileNo: i + 1 }))
+    .filter(f => f.group === shownGroup)
+    .map((f, i) => ({ name: f.name, fileNo: f.fileNo, value: split[i] }));
+};
+
 // Column header info (like the UAT site): how many files were uploaded into a document-type column and
 // which label schema (OCR template) read it. Only the "Summary section" demo has real file names; every
 // other column counts as one file named after its document type. The schema names are demo values.
-const getDemoColumnFiles = (jobId: string | undefined, docName: string): string[] =>
-  (jobId && SUMMARY_DEMO_DOC_FILES[jobId]?.[docName]?.map(f => f.name)) || [`${docLabel(docName)}.pdf`];
+const getDemoColumnFiles = (job: ComparisonJob | null | undefined, docName: string): string[] =>
+  getFooterSumFiles(job, docName)?.map(f => f.name)
+  ?? ((job && SUMMARY_DEMO_DOC_FILES[job.id]?.[docName]?.map(f => f.name)) || [`${docLabel(docName)}.pdf`]);
 const getDemoSchemaName = (docName: string): string => {
   const u = docName.toUpperCase();
   if (u.includes('FREIGHT')) return 'Freight Invoice Layout L05 Schema';
@@ -1061,8 +1098,8 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
     if (!docName) return [];
     // Show the same files as the column's file list when its names are real, or when the tab was opened from that list.
     const fromList = !!standaloneDocPreview?.file && docName === standaloneDocPreview.docName;
-    if (fromList || (selectedJob && SUMMARY_DEMO_DOC_FILES[selectedJob.id]?.[docName])) {
-      const files = getDemoColumnFiles(selectedJob?.id, docName);
+    if (fromList || (selectedJob && (getFooterSumFiles(selectedJob, docName) || SUMMARY_DEMO_DOC_FILES[selectedJob.id]?.[docName]))) {
+      const files = getDemoColumnFiles(selectedJob, docName);
       return files.map((name, i) => ({
         // "_file_", not "_sub_": getSubFileFieldValue makes up different values for _sub_2 / _sub_3
         id: files.length === 1 ? docName : `${docName}_file_${i + 1}`,
@@ -1175,7 +1212,8 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
   const [docComments, setDocComments] = useState<Record<string, DocComment[]>>({});
   const [noteEditorDocName, setNoteEditorDocName] = useState<string | null>(null);
   // Column header "N files" popover (which column, and where to draw it on screen).
-  const [colFilesPopover, setColFilesPopover] = useState<{ docName: string; x: number; y: number } | null>(null);
+  // `sum` is set when it was opened from a footer total: then it lists only the files added up into that value.
+  const [colFilesPopover, setColFilesPopover] = useState<{ docName: string; x: number; y: number; above?: boolean; sum?: { fieldName: string; total: string; group?: string; parts: FooterSumPart[] } } | null>(null);
   // Invoice no. given to each packing list, keyed `${jobId}::${docName}::${subFileId|'upload'}`. Kept in a
   // ref too because the OCR-done timer reads it long after the render that scheduled it.
   const [plInvoiceNos, setPlInvoiceNos] = useState<Record<string, string>>({});
@@ -3012,8 +3050,12 @@ const mockWorkflows: Workflow[] = [
 
   useEffect(() => {
     if (pdfPreviewUrl && selectedJob && activeSubFileId) {
-      const fileStem = getSubFilesForDoc(pdfPreviewUrl).find(f => f.id === activeSubFileId)?.fileName.replace(/\.[a-z]+$/i, '');
-      const results = getMockComparisonResults(selectedJob, selectedJob.datasets?.find(d => d.key === fileStem)?.key);
+      const fileName = getSubFilesForDoc(pdfPreviewUrl).find(f => f.id === activeSubFileId)?.fileName;
+      const previewDoc = resolveDocNameFromPreviewUrl(pdfPreviewUrl, selectedJob?.id) || pdfPreviewUrl;
+      const fileStem = fileName?.replace(/\.[a-z]+$/i, '');
+      const fileGroup = getFooterSumFiles(selectedJob, previewDoc)?.find(f => f.name === fileName)?.group;
+      const datasetKey = fileGroup ?? selectedJob.datasets?.find(d => d.key === fileStem)?.key;
+      const results = getMockComparisonResults(selectedJob, datasetKey);
       const initialData: Record<string, string> = {};
       results.forEach(res => {
         // First check manual edits for this specific subfile
@@ -3027,7 +3069,11 @@ const mockWorkflows: Workflow[] = [
             // placeholder value here — but the OCR field panel should still show what would've
             // been extracted, so fall back to the field's reference source value in that case.
             const rawValue = target.status === 'NA' ? (res as any).sourceValue ?? target.value : target.value;
-            initialData[res.fieldName] = getSubFileFieldValue(res.fieldName, activeSubFileId, rawValue);
+            // A footer total that was added up from several files: show this file's own share of it.
+            const share = (res as any).part === 'Footer'
+              ? getFooterSumParts(selectedJob, previewDoc, res.fieldName, String(rawValue), datasetKey)?.find(p => p.name === fileName)?.value
+              : undefined;
+            initialData[res.fieldName] = share ?? getSubFileFieldValue(res.fieldName, activeSubFileId, rawValue);
           }
         }
       });
@@ -8266,35 +8312,49 @@ const mockWorkflows: Workflow[] = [
         <div
           data-colfiles
           className="fixed z-[2000] w-[300px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white shadow-xl"
-          style={{ left: Math.max(160, Math.min(colFilesPopover.x, window.innerWidth - 160)), top: colFilesPopover.y }}
+          style={{ left: Math.max(160, Math.min(colFilesPopover.x, window.innerWidth - 160)), top: colFilesPopover.y, transform: colFilesPopover.above ? 'translate(-50%, -100%)' : undefined }}
         >
           {(() => {
-            const files = getDemoColumnFiles(selectedJob.id, colFilesPopover.docName);
+            const sum = colFilesPopover.sum;
+            const files = sum ? sum.parts : getDemoColumnFiles(selectedJob, colFilesPopover.docName).map((name, i) => ({ name, fileNo: i + 1, value: '' }));
             const label = docLabel(colFilesPopover.docName);
             return (
               <>
                 <div className="px-4 py-2.5 border-b border-slate-100 text-[13px] font-bold text-slate-800">
-                  {language === 'TH' ? `ไฟล์ในคอลัมน์นี้ ${files.length} ไฟล์` : `${files.length} ${files.length === 1 ? 'file' : 'files'} in this column`}
+                  {sum
+                    ? (language === 'TH' ? `ค่านี้รวมจาก ${files.length} ไฟล์` : `Added up from ${files.length} files`)
+                    : (language === 'TH' ? `ไฟล์ในคอลัมน์นี้ ${files.length} ไฟล์` : `${files.length} ${files.length === 1 ? 'file' : 'files'} in this column`)}
+                  {sum && (
+                    <span className="block text-[11px] font-medium text-slate-500 mt-0.5">
+                      {sum.fieldName} · {label}{sum.group ? ` · ${sum.group}` : ''}
+                    </span>
+                  )}
                 </div>
                 <div className="py-1 max-h-[260px] overflow-y-auto">
-                  {files.map((name, i) => (
+                  {files.map(({ name, fileNo, value }) => (
                     <button
                       key={name}
                       type="button"
                       title={language === 'TH' ? `เปิดข้อมูล OCR ของ ${name} ในแท็บใหม่` : `Open the OCR data of ${name} in a new tab`}
                       onClick={() => {
                         setColFilesPopover(null);
-                        openDocPreviewInNewTab(selectedJob.id, colFilesPopover.docName, undefined, i + 1);
+                        openDocPreviewInNewTab(selectedJob.id, colFilesPopover.docName, undefined, fileNo);
                       }}
                       className="group/file w-full flex items-center justify-between gap-3 px-4 py-2 text-left text-[12px] text-slate-700 cursor-pointer hover:bg-blue-50 hover:text-[#1f5df9]"
                     >
                       <span className="truncate">
-                        [{label} {language === 'TH' ? `ไฟล์ที่ ${i + 1}` : `file ${i + 1}`}] {name}
+                        {sum ? name : `[${label} ${language === 'TH' ? `ไฟล์ที่ ${fileNo}` : `file ${fileNo}`}] ${name}`}
                       </span>
+                      {sum && <span className="ml-auto font-mono font-bold shrink-0">{value}</span>}
                       <ExternalLink size={13} className="text-slate-400 shrink-0 group-hover/file:text-[#1f5df9]" />
                     </button>
                   ))}
                 </div>
+                {sum && (
+                  <div className="px-4 py-2.5 border-t border-slate-100 text-[12px] font-mono font-bold text-slate-800 text-right">
+                    {sum.parts.map(p => p.value).join(' + ')} = {sum.total}
+                  </div>
+                )}
               </>
             );
           })()}
@@ -10539,7 +10599,7 @@ const mockWorkflows: Workflow[] = [
                           const invoiceUploaded = jobDocs.some(([n, st]) => /invoice/i.test(n) && !/freight|insurance/i.test(n) && st !== ComparisonDocStatus.MISSING);
                           const invoiceOptions = !invoiceUploaded ? [] : (selectedJob?.datasets?.length
                             ? selectedJob.datasets.map(ds => ds.key)
-                            : getDemoColumnFiles(selectedJob?.id, 'Invoice').map(f => f.replace(/\.[a-z]+$/i, '')));
+                            : [...new Set(getDemoColumnFiles(selectedJob, 'Invoice').map(f => f.replace(/(_\d)?\.[a-z]+$/i, '')))]);
                           const value = String(tempOCRData[PL_INVOICE_NO_FIELD] || '');
                           const isFilled = value.trim() !== '';
                           const notInFlow = invoiceUploaded && isFilled && !invoiceOptions.some(o => o.toLowerCase() === value.trim().toLowerCase());
@@ -13294,7 +13354,7 @@ const mockWorkflows: Workflow[] = [
 
                                  // "N files" button of the column header (opens the file-list popover). Shown in both the
                                  // expanded header and, smaller, next to the name once the header collapses on scroll.
-                                 const colFiles = getDemoColumnFiles(selectedJob.id, docName);
+                                 const colFiles = getDemoColumnFiles(selectedJob, docName);
                                  const renderColFilesBtn = (compact: boolean) => (
                                    <button
                                      type="button"
@@ -14112,6 +14172,47 @@ const mockWorkflows: Workflow[] = [
                                                       </div>
                                                     }>
                                                       <Info size={13} className="text-purple-600 shrink-0 cursor-help" />
+                                                    </Tooltip>
+                                                  );
+                                                })()}
+                                                {(res as any).part === 'Footer' && target.status !== 'WAITING' && target.status !== 'NA' && (() => {
+                                                  const group = selectedJob?.datasets?.length ? (selectedDatasetKey ?? selectedJob.datasets[0].key) : undefined;
+                                                  const parts = getFooterSumParts(selectedJob, docName, res.fieldName, String(target.value ?? ''), group);
+                                                  if (!parts) return null;
+                                                  const isOpen = colFilesPopover?.docName === docName && colFilesPopover?.sum?.fieldName === res.fieldName;
+                                                  return (
+                                                    // no tooltip while the file list is open, the two would sit on top of each other
+                                                    <Tooltip content={isOpen ? null : (
+                                                      <div className="p-0.5 text-left text-[11px] font-sans max-w-[300px]">
+                                                        <span className="font-bold text-sky-300 block">
+                                                          {language === 'TH' ? `ค่านี้รวมจาก ${parts.length} ไฟล์` : `Added up from ${parts.length} files`}
+                                                        </span>
+                                                        {parts.map(p => (
+                                                          <span key={p.name} className="text-slate-200 font-medium block mt-0.5">{p.name}: {p.value}</span>
+                                                        ))}
+                                                        <span className="text-white font-mono font-bold block mt-1.5">
+                                                          {parts.map(p => p.value).join(' + ')} = {String(target.value)}
+                                                        </span>
+                                                        <span className="text-slate-400 font-medium block mt-1">
+                                                          {language === 'TH' ? 'กดเพื่อเปิดดูแต่ละไฟล์' : 'Click to open each file'}
+                                                        </span>
+                                                      </div>
+                                                    )}>
+                                                      <button
+                                                        type="button"
+                                                        data-colfiles
+                                                        aria-label={language === 'TH' ? `ค่านี้รวมจาก ${parts.length} ไฟล์` : `Added up from ${parts.length} files`}
+                                                        onDoubleClick={(e) => e.stopPropagation()}
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          const r = e.currentTarget.getBoundingClientRect();
+                                                          const above = r.bottom + 220 > window.innerHeight;
+                                                          setColFilesPopover({ docName, x: r.left + r.width / 2, y: above ? r.top - 6 : r.bottom + 6, above, sum: { fieldName: res.fieldName, total: String(target.value), group, parts } });
+                                                        }}
+                                                        className="w-4 h-4 flex items-center justify-center rounded-[4px] text-[#1f5df9] shrink-0 cursor-pointer hover:bg-blue-100 transition-colors"
+                                                      >
+                                                        <Sigma size={12} strokeWidth={2.5} />
+                                                      </button>
                                                     </Tooltip>
                                                   );
                                                 })()}
