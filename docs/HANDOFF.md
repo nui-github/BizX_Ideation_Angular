@@ -275,6 +275,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   "N ไฟล์" popover, `colFilesPopover.sum`), where a file opens its OCR preview with that file's own share. Demo only: both columns
   hold 2 files per invoice no. (`<invoice no.>_1.pdf` / `_2`, packing list `PL-...`; this replaces the old PL_SZX names on
   `job-plinv-b`, so header counts read 2 / 4 / 6) and each total is split 60 / 40; nothing is really added up from file contents.
+  Clicking the Σ again closes the list, and the tooltip is off while it is open. `Tooltip.tsx` now forgets the hover when a
+  caller empties `content`; before, the tooltip came back unpositioned in the top-left corner after the list closed.
 - **Column header upload tooltip** (2026-12-24, `DataComparison.tsx`) — now "อัปโหลดไฟล์" / "Upload file" (was
   "อัปโหลดไฟล์ใหม่ (Replace)"); the modal it opens is unchanged and still offers replace or add.
 - **Column file list opens the OCR preview** (2026-12-24, `DataComparison.tsx`) — each row of the "ไฟล์ในคอลัมน์นี้ N ไฟล์"

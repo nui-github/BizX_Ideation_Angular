@@ -109,6 +109,13 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const showTooltip = () => setIsVisible(true);
   const hideTooltip = () => setIsVisible(false);
 
+  // A caller may empty `content` to switch the tooltip off while the pointer is still on it (no mouseleave
+  // follows). Forget the hover then, or it comes back unpositioned in the top-left corner.
+  const hasContent = !!content;
+  useEffect(() => {
+    if (!hasContent) setIsVisible(false);
+  }, [hasContent]);
+
   const getArrowClasses = () => {
     switch (position) {
       case 'bottom': return 'bottom-full border-transparent border-b-slate-900 border-4';

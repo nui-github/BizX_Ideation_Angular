@@ -14205,6 +14205,7 @@ const mockWorkflows: Workflow[] = [
                                                         onDoubleClick={(e) => e.stopPropagation()}
                                                         onClick={(e) => {
                                                           e.stopPropagation();
+                                                          if (isOpen) { setColFilesPopover(null); return; }
                                                           const r = e.currentTarget.getBoundingClientRect();
                                                           const above = r.bottom + 220 > window.innerHeight;
                                                           setColFilesPopover({ docName, x: r.left + r.width / 2, y: above ? r.top - 6 : r.bottom + 6, above, sum: { fieldName: res.fieldName, total: String(target.value), group, parts } });
