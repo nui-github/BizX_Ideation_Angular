@@ -13476,7 +13476,7 @@ const mockWorkflows: Workflow[] = [
                                                  </button>
                                                </Tooltip>
                                                {(displayStatus === ComparisonDocStatus.MISMATCHED || displayStatus === ComparisonDocStatus.MATCHED) && (
-                                                    <Tooltip content={language === 'TH' ? 'อัปโหลดไฟล์ใหม่ (Replace)' : 'Replace File'}>
+                                                    <Tooltip content={language === 'TH' ? 'อัปโหลดไฟล์' : 'Upload file'}>
                                                       <button
                                                         disabled={isUnassigned || selectedJob.status === JobStatus.READY}
                                                         onClick={(e) => {

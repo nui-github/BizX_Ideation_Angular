@@ -269,6 +269,8 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   where an unread Packing List was showing values: `job-plinv-b` PL read; `job-plnoinv-b` PL + BL read and compared (status `NEW`
   to `PENDING`); `job-010a` PL read. Swept all 42 openable sub-jobs (11,707 rows): no values under unread columns, no judged row
   without a Main cell on open jobs (finished jobs do not show the MAIN chip).
+- **Column header upload tooltip** (2026-12-24, `DataComparison.tsx`) — now "อัปโหลดไฟล์" / "Upload file" (was
+  "อัปโหลดไฟล์ใหม่ (Replace)"); the modal it opens is unchanged and still offers replace or add.
 - **Column file list opens the OCR preview** (2026-12-24, `DataComparison.tsx`) — each row of the "ไฟล์ในคอลัมน์นี้ N ไฟล์"
   popover opens `?docPreview=1&jobId=&doc=&file=N` in a new tab (N = 1-based position in the list) on that file. There
   `getSubFilesForDoc` mirrors the column's file list (ids `<doc>_file_N`, on purpose not `_sub_N`, which makes up different values),
