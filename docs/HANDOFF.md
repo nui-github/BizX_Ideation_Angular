@@ -269,6 +269,12 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   where an unread Packing List was showing values: `job-plinv-b` PL read; `job-plnoinv-b` PL + BL read and compared (status `NEW`
   to `PENDING`); `job-010a` PL read. Swept all 42 openable sub-jobs (11,707 rows): no values under unread columns, no judged row
   without a Main cell on open jobs (finished jobs do not show the MAIN chip).
+- **Own addresses for the shipment and job pages** (2026-12-25, `components/shipmentRoute.ts`, `DataComparison.tsx`) —
+  `/shipment/<slug>` (jobs of one shipment) and `/shipment/<slug>/<job number>`, e.g. `/shipment/pl-without-invoice-no/SDM-0002`.
+  Refresh and browser back / forward stay on the page; a locked job's address falls back to its shipment, an unknown shipment to
+  `/`. The slug comes from the shipment name (Thai kept), so a rename replaces the address. Comment pins still treat these pages
+  as `/` (`appPath()`), so older pins keep working. The OCR preview stays on `/?docPreview=1…`. No new rewrite needed (Vercel
+  already serves `index.html` for any path). Demo limit: in-memory changes (rename, unlocking the next job) are gone on refresh.
 - **Uploaded files count in the column header** (2026-12-25, `DataComparison.tsx`: `uploadedColumnFiles`, `getColumnFiles`) —
   files uploaded into a column are counted on top of the demo ones ("N ไฟล์" and its list, tagged "ใหม่"). "รวมกับชุดเดิม" is now
   the default in the upload modal (was "ทับชุดเดิม") and the confirm button names the chosen action; "ทับชุดเดิม" leaves only the

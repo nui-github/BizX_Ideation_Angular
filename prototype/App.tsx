@@ -20,6 +20,7 @@ import { OcrTuningTrackingPage } from './components/OcrTuningTrackingPage';
 import { Agent, AgentStatus, AgentType, AuditLog, UserRole, Language, TrackingItem, TrackingSource, ReviewStatus, SendStatus, Workflow, DocType, JobPreset } from './types';
 import { TRANSLATIONS } from './translations';
 import { useViewPart } from './comments/viewBridge';
+import { isShipmentPath } from './components/shipmentRoute';
 import { MOCK_PRESETS } from './mock-data/preset.mock';
 import { CheckCircle2, AlertCircle, Trash2, Power } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1242,12 +1243,20 @@ function App() {
       window.history.pushState({}, '', target);
     } else if (!target && (path === '/ocr-turning' || path === '/doc-type-settings')) {
       window.history.pushState({}, '', '/');
+    } else if (!target && currentView !== 'DATA_COMPARISON_JOBS' && isShipmentPath(path)) {
+      // left the job pages through the menu: their address no longer describes the screen
+      window.history.pushState({}, '', '/');
     }
   }, [currentView]);
 
   React.useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.replace(/\/+$/, '');
+      // 'change-view' also moves the menu highlight, which setCurrentView alone would leave behind
+      if (isShipmentPath(path)) {
+        window.dispatchEvent(new CustomEvent('change-view', { detail: 'DATA_COMPARISON_JOBS' }));
+        return;
+      }
       setCurrentView(prev => {
         if (path === '/ocr-turning') return prev === 'SETTINGS_OCR_TUNING' ? prev : 'SETTINGS_OCR_TUNING_TRACKING';
         if (path === '/doc-type-settings') return prev === 'SETTINGS_LABEL_SCHEMA' ? prev : 'SETTINGS_DOC_TYPE_MASTER';

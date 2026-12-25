@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { appPath } from '../components/shipmentRoute';
 
 // The app switches screens with React state, so the URL alone does not say which screen a pin is on.
 // Each screen publishes its part here (useViewPart); a pin stores those parts in its `page` value and the
@@ -31,7 +32,7 @@ export function useViewPart(key: ViewKey, value: string | null | undefined, rest
 }
 
 export const currentPage = (): string => {
-  const path = (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.hash;
+  const path = appPath() + window.location.hash;
   const parts = KEYS
     .filter(k => current[k] && current[k] !== DEFAULTS[k])
     .map(k => `${k}=${encodeURIComponent(current[k]!)}`);

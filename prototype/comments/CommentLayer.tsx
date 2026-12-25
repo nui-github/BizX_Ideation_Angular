@@ -9,6 +9,7 @@ import { UI_ATTR, anchorPoint, buildSelector, elementText, isCommentUi, packSele
 import { Step, findStep, playStep, startTrail, trailFor } from './openTrail';
 import { captureAround } from './capture';
 import { currentPage, goToView, parsePage, pinPage } from './viewBridge';
+import { appPath } from '../components/shipmentRoute';
 import { PinListPanel } from './PinListPanel';
 
 // Comment mode for the shared demo link: anyone can switch it on, pin a comment on any element
@@ -566,7 +567,7 @@ export const CommentLayer: React.FC = () => {
     setToast(null); setListOpen(false); setNotice(''); setHidePins(false); setDraft(null); setPicking(false); setOpenId(null); setGuest(null); setLostId(null);
     toggleMode(true);
     const target = parsePage(pinPage(c));
-    const herePath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const herePath = appPath();
     // /docs and /design-process are separate pages: moving to or from them needs a page load
     if (target.path !== herePath && (STANDALONE.includes(target.path) || STANDALONE.includes(herePath))) {
       sessionStorage.setItem(GOTO_KEY, JSON.stringify(c));

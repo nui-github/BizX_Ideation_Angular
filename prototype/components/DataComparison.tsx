@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { diffChars } from 'diff';
 import * as XLSX from 'xlsx';
@@ -20,6 +20,7 @@ import { CreateJobModal } from './CreateJobModal';
 import { GenerateReportModal } from './GenerateReportModal';
 import { Tooltip } from './Tooltip';
 import { useViewPart } from '../comments/viewBridge';
+import { buildShipmentPath, isShipmentPath, parseShipmentPath, toShipmentSlug } from './shipmentRoute';
 import { ensureIncotermValueGroupsSeeded, ensureItemMatchSeeded } from './compareRulesSeed';
 import {
   Language, ComparisonFile, FieldMapping, TrackingItem, ReviewStatus,
@@ -4758,6 +4759,50 @@ const mockWorkflows: Workflow[] = [
     setStep(job ? 1 : 0);
   });
 
+  // The shipment page and the job page have their own addresses (see shipmentRoute.ts).
+  const jobNumberOf = (job: ComparisonJob) => {
+    const seqIndex = jobs.filter(j => j.reference === job.reference).findIndex(j => j.id === job.id);
+    return `${getWorkflowPrefix(job.workflowName)}-${String(seqIndex + 1).padStart(4, '0')}`;
+  };
+  // Open the screen an address points at (on load and on browser back / forward).
+  const openAddress = (pathname: string) => {
+    const address = parseShipmentPath(pathname);
+    const reference = address ? jobs.find(j => j.reference && toShipmentSlug(j.reference) === address.slug)?.reference : undefined;
+    const shipmentJobs = reference ? jobs.filter(j => j.reference === reference) : [];
+    const index = shipmentJobs.findIndex(j => jobNumberOf(j).toLowerCase() === address?.jobNumber?.toLowerCase());
+    // a job that is still locked cannot be opened from the list, so not by its address either
+    const locked = index > 0 && shipmentJobs.slice(0, index).some(j => j.status !== JobStatus.READY);
+    const job = index >= 0 && !locked ? shipmentJobs[index] : null;
+    setSelectedShipment(reference ?? null);
+    setSelectedJob(job);
+    setStep(job ? 1 : 0);
+    // an address that leads nowhere is corrected, so it does not stay in the bar
+    if (isShipmentPath(pathname) && (!reference || (address?.jobNumber && !job))) {
+      window.history.replaceState({}, '', reference ? buildShipmentPath(reference) : '/');
+    }
+  };
+  const openAddressRef = useRef(openAddress);
+  openAddressRef.current = openAddress;
+  const [addressRead, setAddressRead] = useState(false);
+  useLayoutEffect(() => {
+    if (standaloneDocPreview) return;   // the OCR preview tab keeps its ?docPreview address
+    if (isShipmentPath(window.location.pathname)) openAddressRef.current(window.location.pathname);
+    setAddressRead(true);
+    const onPopState = () => openAddressRef.current(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  // ...and keep the address in step with the screen.
+  useEffect(() => {
+    if (!addressRead) return;
+    const target = step === 1 && selectedJob
+      ? buildShipmentPath(selectedJob.reference || 'UNKNOWN', jobNumberOf(selectedJob))
+      : selectedShipment ? buildShipmentPath(selectedShipment) : '/';
+    const here = window.location.pathname;
+    if (here === target || (target === '/' && !isShipmentPath(here))) return;
+    window.history.pushState({}, '', target);
+  }, [addressRead, step, selectedJob?.id, selectedJob?.reference, selectedShipment]);
+
   // Jump straight into a job from a notification bell click (see Layout.tsx).
   useEffect(() => {
     if (!targetJobId) return;
@@ -4829,6 +4874,7 @@ const mockWorkflows: Workflow[] = [
 
   const openDocPreviewInNewTab = (jobId: string, docName: string, focus?: 'invoiceNo', file?: number) => {
     const url = new URL(window.location.href);
+    url.pathname = '/';
     url.search = '';
     url.searchParams.set('docPreview', '1');
     url.searchParams.set('jobId', jobId);
@@ -7405,6 +7451,7 @@ const mockWorkflows: Workflow[] = [
       alert(language === 'TH' ? `มีชุดงานชื่อ "${trimmed}" อยู่แล้ว กรุณาใช้ชื่ออื่น` : `A shipment named "${trimmed}" already exists — please use a different name.`);
       return;
     }
+    window.history.replaceState({}, '', buildShipmentPath(trimmed));
     setJobs(prev => prev.map(j => j.reference === selectedShipment ? { ...j, reference: trimmed } : j));
     setSelectedShipment(trimmed);
   };
