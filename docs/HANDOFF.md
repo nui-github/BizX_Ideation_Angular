@@ -269,6 +269,12 @@ Additions since then (as of 2026-10-20), all in `DataComparison.tsx`:
   where an unread Packing List was showing values: `job-plinv-b` PL read; `job-plnoinv-b` PL + BL read and compared (status `NEW`
   to `PENDING`); `job-010a` PL read. Swept all 42 openable sub-jobs (11,707 rows): no values under unread columns, no judged row
   without a Main cell on open jobs (finished jobs do not show the MAIN chip).
+- **Uploaded files count in the column header** (2026-12-25, `DataComparison.tsx`: `uploadedColumnFiles`, `getColumnFiles`) —
+  files uploaded into a column are counted on top of the demo ones ("N ไฟล์" and its list, tagged "ใหม่"). "รวมกับชุดเดิม" is now
+  the default in the upload modal (was "ทับชุดเดิม") and the confirm button names the chosen action; "ทับชุดเดิม" leaves only the
+  new files and hides that column's Σ icons. Kept in memory only, so a refresh goes back to the demo files (not localStorage, on
+  purpose). The OCR preview tab gets the list through `sessionStorage` `bizx_uploaded_column_files`, which only the preview reads.
+  Demo limit: table values do not change with the uploaded file's content.
 - **Where a footer total came from** (2026-12-24, `DataComparison.tsx`: `getFooterSumFiles`, `splitTotal`, `getFooterSumParts`) —
   in Shipping Doc Matching (flow 2), numeric footer fields starting with "Total" in the Invoice and Packing List columns have a Σ
   icon beside the value: hover shows the files of the shown invoice no., each value and the sum; click opens the file list (the

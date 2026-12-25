@@ -444,6 +444,9 @@ const writeStoredList = (key: string, list: unknown[]) => {
   try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage full or blocked: keep working in memory */ }
 };
 const BL_DOC_KINDS_STORAGE_KEY = 'bizx_bl_doc_kinds';
+// Hands the files uploaded in this tab over to the OCR preview tab it opens (window.open copies sessionStorage).
+// Only the preview tab reads it, so a refresh of the app goes back to the demo files.
+const UPLOADED_FILES_HANDOFF_KEY = 'bizx_uploaded_column_files';
 
 // Per-dataset field value overrides for jobs whose uploaded file(s) bundle more than one
 // dataset (see ComparisonJob.datasets and the dataset-selector UI). Keyed by job id, then by
@@ -1094,13 +1097,25 @@ export const DataComparison: React.FC<DataComparisonProps> = ({ language, tracki
     // file = 1-based position in the column's file list, set when a file was picked there
     return { jobId: params.get('jobId') || '', docName: params.get('doc') || '', focus: params.get('focus') || '', file: Number(params.get('file')) || 0 };
   });
+  // Files uploaded into a column in this session, keyed `${jobId}::${docName}`. Kept in memory on purpose:
+  // a refresh goes back to the demo files. `keepDemo` is false once the column's files were replaced.
+  const [uploadedColumnFiles, setUploadedColumnFiles] = useState<Record<string, { keepDemo: boolean; names: string[] }>>(() => {
+    if (!standaloneDocPreview) return {};
+    try { return JSON.parse(sessionStorage.getItem(UPLOADED_FILES_HANDOFF_KEY) || '{}'); } catch { return {}; }
+  });
+  // The files of one column: the demo ones (unless replaced) followed by the uploaded ones.
+  const getColumnFiles = (job: ComparisonJob | null | undefined, docName: string): { name: string; added: boolean }[] => {
+    const uploaded = job ? uploadedColumnFiles[`${job.id}::${docName}`] : undefined;
+    const demo = uploaded && !uploaded.keepDemo ? [] : getDemoColumnFiles(job, docName).map(name => ({ name, added: false }));
+    return [...demo, ...(uploaded?.names ?? []).map(name => ({ name, added: true }))];
+  };
   const getSubFilesForDoc = (docName: string) => {
     if (!docName) return [];
     // Show the same files as the column's file list when its names are real, or when the tab was opened from that list.
     const fromList = !!standaloneDocPreview?.file && docName === standaloneDocPreview.docName;
-    if (fromList || (selectedJob && (getFooterSumFiles(selectedJob, docName) || SUMMARY_DEMO_DOC_FILES[selectedJob.id]?.[docName]))) {
-      const files = getDemoColumnFiles(selectedJob, docName);
-      return files.map((name, i) => ({
+    if (fromList || (selectedJob && (uploadedColumnFiles[`${selectedJob.id}::${docName}`] || getFooterSumFiles(selectedJob, docName) || SUMMARY_DEMO_DOC_FILES[selectedJob.id]?.[docName]))) {
+      const files = getColumnFiles(selectedJob, docName);
+      return files.map(({ name }, i) => ({
         // "_file_", not "_sub_": getSubFileFieldValue makes up different values for _sub_2 / _sub_3
         id: files.length === 1 ? docName : `${docName}_file_${i + 1}`,
         listed: true,
@@ -2367,7 +2382,7 @@ const mockWorkflows: Workflow[] = [
     if (kinds.length > 1) return 'BL / AWB';
     return kinds[0] === 'AWB' ? 'Air Waybill' : 'Bill of Lading';
   };
-  const [replaceMode, setReplaceMode] = useState<'replace' | 'merge'>('replace');
+  const [replaceMode, setReplaceMode] = useState<'replace' | 'merge'>('merge');
   const [replaceUploadedFiles, setReplaceUploadedFiles] = useState<{
     id: string;
     name: string;
@@ -2785,6 +2800,18 @@ const mockWorkflows: Workflow[] = [
       });
     }
 
+    // Count the new files in the column: added to what is there, or instead of it.
+    const addToExisting = replaceIsResubmission && replaceMode === 'merge';
+    const uploadKey = `${selectedJob.id}::${replaceTargetColumn}`;
+    const uploadedNames = replaceUploadedFiles.map(f => f.name);
+    setUploadedColumnFiles(prev => ({
+      ...prev,
+      [uploadKey]: {
+        keepDemo: addToExisting ? (prev[uploadKey]?.keepDemo ?? true) : false,
+        names: addToExisting ? [...(prev[uploadKey]?.names ?? []), ...uploadedNames] : uploadedNames,
+      },
+    }));
+
     // Add activity log for new version
     const newLog = {
       id: Math.random().toString(36).substr(2, 9),
@@ -2850,7 +2877,7 @@ const mockWorkflows: Workflow[] = [
     setReplaceUploadedFiles([]);
     setReplacePreviewFileId(null);
     setReplaceIsResubmission(false);
-    setReplaceMode('replace');
+    setReplaceMode('merge');
   };
 
   // --- Custom Handlers for User File Upload & Grouping ---
@@ -4809,6 +4836,7 @@ const mockWorkflows: Workflow[] = [
     // focus=invoiceNo: the preview tab scrolls to the packing list's Invoice No. field and focuses it.
     if (focus) url.searchParams.set('focus', focus);
     if (file) url.searchParams.set('file', String(file));
+    try { sessionStorage.setItem(UPLOADED_FILES_HANDOFF_KEY, JSON.stringify(uploadedColumnFiles)); } catch { /* storage blocked: the preview shows the demo files */ }
     const newTab = window.open(url.toString(), '_blank');
     // A blocked popup (browser popup-blocker, or a sandboxed embedding context with no
     // window.open access) returns null/undefined instead of throwing — fall back to
@@ -8316,7 +8344,9 @@ const mockWorkflows: Workflow[] = [
         >
           {(() => {
             const sum = colFilesPopover.sum;
-            const files = sum ? sum.parts : getDemoColumnFiles(selectedJob, colFilesPopover.docName).map((name, i) => ({ name, fileNo: i + 1, value: '' }));
+            const files = sum
+              ? sum.parts.map(p => ({ ...p, added: false }))
+              : getColumnFiles(selectedJob, colFilesPopover.docName).map((f, i) => ({ ...f, fileNo: i + 1, value: '' }));
             const label = docLabel(colFilesPopover.docName);
             return (
               <>
@@ -8331,9 +8361,9 @@ const mockWorkflows: Workflow[] = [
                   )}
                 </div>
                 <div className="py-1 max-h-[260px] overflow-y-auto">
-                  {files.map(({ name, fileNo, value }) => (
+                  {files.map(({ name, fileNo, value, added }) => (
                     <button
-                      key={name}
+                      key={`${fileNo}-${name}`}
                       type="button"
                       title={language === 'TH' ? `เปิดข้อมูล OCR ของ ${name} ในแท็บใหม่` : `Open the OCR data of ${name} in a new tab`}
                       onClick={() => {
@@ -8346,6 +8376,11 @@ const mockWorkflows: Workflow[] = [
                         {sum ? name : `[${label} ${language === 'TH' ? `ไฟล์ที่ ${fileNo}` : `file ${fileNo}`}] ${name}`}
                       </span>
                       {sum && <span className="ml-auto font-mono font-bold shrink-0">{value}</span>}
+                      {added && (
+                        <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded-[4px] bg-blue-100 text-[#1f5df9] text-[9px] font-bold">
+                          {language === 'TH' ? 'ใหม่' : 'New'}
+                        </span>
+                      )}
                       <ExternalLink size={13} className="text-slate-400 shrink-0 group-hover/file:text-[#1f5df9]" />
                     </button>
                   ))}
@@ -8750,7 +8785,7 @@ const mockWorkflows: Workflow[] = [
                   setReplaceUploadedFiles([]);
                   setReplacePreviewFileId(null);
                   setReplaceIsResubmission(false);
-                  setReplaceMode('replace');
+                  setReplaceMode('merge');
                 }}
                 className="p-2 hover:bg-slate-100 rounded-[4px] text-slate-400 transition-colors"
                 id="close-replace-modal-btn"
@@ -9130,7 +9165,11 @@ const mockWorkflows: Workflow[] = [
                 disabled={replaceUploadedFiles.length === 0 || replaceUploadedFiles.some(f => (f.pageMode === 'custom' && !f.pageRange.trim()) || !f.templateName)}
                 id="submit-replace-import-btn"
               >
-                {LOCAL_T[language].btnConfirmReplace}
+                {!replaceIsResubmission
+                  ? (language === 'TH' ? 'ยืนยันการอัปโหลดและรอ OCR' : 'Confirm upload & wait for OCR')
+                  : replaceMode === 'merge'
+                    ? (language === 'TH' ? 'ยืนยันการเพิ่มไฟล์และรอ OCR' : 'Confirm adding files & wait for OCR')
+                    : LOCAL_T[language].btnConfirmReplace}
                 {replaceUploadedFiles.length > 0 && (
                   language === 'TH'
                     ? ` (${replaceUploadedFiles.length} ไฟล์)`
@@ -13354,7 +13393,7 @@ const mockWorkflows: Workflow[] = [
 
                                  // "N files" button of the column header (opens the file-list popover). Shown in both the
                                  // expanded header and, smaller, next to the name once the header collapses on scroll.
-                                 const colFiles = getDemoColumnFiles(selectedJob, docName);
+                                 const colFiles = getColumnFiles(selectedJob, docName);
                                  const renderColFilesBtn = (compact: boolean) => (
                                    <button
                                      type="button"
@@ -13396,7 +13435,7 @@ const mockWorkflows: Workflow[] = [
                                                if (docStatus === ComparisonDocStatus.MISSING) {
                                                   setReplaceTargetColumn(docName);
                                                   setReplaceIsResubmission(false);
-                                                  setReplaceMode('replace');
+                                                  setReplaceMode('merge');
                                                   setShowReplaceModal(true);
                                                } else {
                                                   handleOCRFiles(selectedJob.id, [docName]);
@@ -13543,7 +13582,7 @@ const mockWorkflows: Workflow[] = [
                                                           e.stopPropagation();
                                                           setReplaceTargetColumn(docName);
                                                           setReplaceIsResubmission(true);
-                                                          setReplaceMode('replace');
+                                                          setReplaceMode('merge');
                                                           setShowReplaceModal(true);
                                                         }}
                                                         className={`p-1 flex items-center justify-center rounded-[4px] transition-all ${
@@ -14178,7 +14217,7 @@ const mockWorkflows: Workflow[] = [
                                                 {(res as any).part === 'Footer' && target.status !== 'WAITING' && target.status !== 'NA' && (() => {
                                                   const group = selectedJob?.datasets?.length ? (selectedDatasetKey ?? selectedJob.datasets[0].key) : undefined;
                                                   const parts = getFooterSumParts(selectedJob, docName, res.fieldName, String(target.value ?? ''), group);
-                                                  if (!parts) return null;
+                                                  if (!parts || uploadedColumnFiles[`${selectedJob?.id}::${docName}`]?.keepDemo === false) return null;
                                                   const isOpen = colFilesPopover?.docName === docName && colFilesPopover?.sum?.fieldName === res.fieldName;
                                                   return (
                                                     // no tooltip while the file list is open, the two would sit on top of each other
